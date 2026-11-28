@@ -1,6 +1,6 @@
 from django.test import SimpleTestCase
 from django.urls import reverse, resolve
-from gigs import views
+from gigs import directory, views
 
 class TestUrls(SimpleTestCase):
     """EDGE CASE: Verifying that URL routing resolves to the correct view functions."""
@@ -36,20 +36,20 @@ class TestUrls(SimpleTestCase):
     # --- Profile & Browsing URLs ---
     def test_musicians_list_url_resolves(self):
         url = reverse('gigs:musicians_list')
-        self.assertEqual(resolve(url).func, views.musicians_list)
+        self.assertEqual(resolve(url).func, directory.musicians_list)
 
     def test_musician_detail_url_resolves(self):
         """EDGE CASE: Testing URL with an integer parameter for a musician profile"""
         url = reverse('gigs:musician_detail', args=[5])
-        self.assertEqual(resolve(url).func, views.musician_detail)
+        self.assertEqual(resolve(url).func, directory.musician_detail)
 
     def test_bands_list_url_resolves(self):
         url = reverse('gigs:bands_list')
-        self.assertEqual(resolve(url).func, views.bands_list)
+        self.assertEqual(resolve(url).func, directory.bands_list)
 
     def test_band_detail_url_resolves(self):
         url = reverse('gigs:band_detail', args=[3])
-        self.assertEqual(resolve(url).func, views.band_detail)
+        self.assertEqual(resolve(url).func, directory.band_detail)
 
     # --- Dashboard Management URLs ---
     def test_my_applications_url_resolves(self):
