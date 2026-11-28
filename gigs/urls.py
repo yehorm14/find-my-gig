@@ -1,7 +1,7 @@
 from django.urls import path, reverse_lazy
 from django.contrib.auth import views as auth_views
 
-from gigs import views, demo
+from gigs import demo, directory, views
 
 # Application namespace to prevent URL naming conflicts
 app_name = 'gigs'
@@ -27,11 +27,11 @@ urlpatterns = [
     # ==========================================
     # --- 2. USER PROFILES ROUTING ---
     # ==========================================
-    path('musicians/', views.musicians_list, name='musicians_list'),
-    path('musicians/<int:id>/', views.musician_detail, name='musician_detail'), 
+    path('musicians/', directory.musicians_list, name='musicians_list'),
+    path('musicians/<int:id>/', directory.musician_detail, name='musician_detail'),
     
-    path('bands/', views.bands_list, name='bands_list'), 
-    path('bands/<int:id>/', views.band_detail, name='band_detail'),
+    path('bands/', directory.bands_list, name='bands_list'),
+    path('bands/<int:id>/', directory.band_detail, name='band_detail'),
 
 
     # ==========================================
