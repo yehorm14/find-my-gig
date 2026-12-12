@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.contrib.auth.models import User
 from datetime import date, timedelta
@@ -22,9 +22,57 @@ class ViewBaseTestCase(TestCase):
         )
 
 class PublicViewTests(ViewBaseTestCase):
-    def test_home_page_loads_for_anonymous_user(self):
+    def test_home_shows_an_open_gig_with_links_and_context(self):
+        today = timezone.localdate()
+        Listing.objects.create(
+            band=self.band, title='Expired listing', deadline=today - timedelta(days=1),
+            is_urgent=False, location='Paisley', req_instruments='Bass',
+        )
+        due_today = Listing.objects.create(
+            band=self.band, title='Drummer for a Friday set', deadline=today,
+            is_urgent=False, location='Glasgow', req_instruments='Drums',
+        )
+
         response = self.client.get(reverse('gigs:home'))
-        self.assertEqual(response.status_code, 200)
+
+        self.assertEqual(response.context['featured_gig'], due_today)
+        self.assertContains(response, f'href="{reverse("gigs:gig_listings")}"')
+        detail_url = reverse('gigs:gig_detail', args=[due_today.id])
+        self.assertContains(response, f'<a class="home-gig-link" href="{detail_url}">{due_today.title}</a>', html=True)
+        self.assertContains(response, due_today.band.name)
+        self.assertContains(response, due_today.location)
+        self.assertContains(response, due_today.req_instruments)
+        self.assertContains(response, f'datetime="{today.isoformat()}"')
+        self.assertNotContains(response, 'Expired listing')
+
+    def test_home_keeps_browse_link_without_open_gigs(self):
+        Listing.objects.filter(pk=self.listing.pk).update(deadline=timezone.localdate() - timedelta(days=1))
+
+        response = self.client.get(reverse('gigs:home'))
+
+        self.assertIsNone(response.context['featured_gig'])
+        self.assertContains(response, 'No open gigs right now')
+        self.assertNotContains(response, self.listing.title)
+        self.assertContains(response, f'href="{reverse("gigs:gig_listings")}"')
+
+    @override_settings(DEMO_MODE=True)
+    def test_home_identifies_sample_gig_and_keeps_both_demo_roles(self):
+        response = self.client.get(reverse('gigs:home'))
+
+        self.assertContains(response, 'Sample gig')
+        for role in ('musician', 'band'):
+            self.assertContains(response, f'action="{reverse("gigs:demo_start", args=[role])}"')
+
+    def test_home_keeps_account_links_in_normal_mode(self):
+        response = self.client.get(reverse('gigs:home'))
+
+        self.assertContains(response, f'href="{reverse("gigs:login")}"')
+        self.assertContains(response, f'href="{reverse("gigs:signup")}"')
+        self.assertNotContains(response, 'Sample gig')
+
+    def test_home_redirects_signed_in_users_to_dashboard(self):
+        self.client.force_login(self.musician_user)
+        self.assertRedirects(self.client.get(reverse('gigs:home')), reverse('gigs:dashboard'))
 
     def test_gig_detail_invalid_id_returns_404(self):
         """EDGE CASE: Looking up a gig that does not exist"""
