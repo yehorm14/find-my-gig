@@ -34,3 +34,6 @@ htmlcov/
 .pytest_cache/
 dist/
 build/
+
+# dev-team onboarding: private security notes, never commit
+docs/onboarding/SECURITY-PRIVATE.md
