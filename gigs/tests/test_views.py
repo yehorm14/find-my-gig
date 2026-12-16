@@ -539,6 +539,7 @@ class SubresourceIntegrityTests(ViewBaseTestCase):
     def test_cdn_tags_have_integrity(self):
         import re
         from pathlib import Path
+
         from django.conf import settings
         tags = []
         for path in Path(settings.BASE_DIR, 'templates').rglob('*.html'):
