@@ -1,4 +1,5 @@
-from gigs.models import Musician, Band
+from gigs.models import Band, Musician
+
 
 def profile_type(request):
     """

@@ -15,3 +15,11 @@ class DashboardProfileJsTests(SimpleTestCase):
         script = Path(__file__).parent / 'js' / 'dashboard_profile.test.js'
         result = subprocess.run([node, str(script)], capture_output=True, text=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_401_redirects_to_login_and_stops_callers(self):
+        node = shutil.which('node')
+        if node is None:
+            self.skipTest('node is not installed')
+        script = Path(__file__).parent / 'js' / 'auth_redirect.test.js'
+        result = subprocess.run([node, str(script)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

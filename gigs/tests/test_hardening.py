@@ -1,4 +1,5 @@
 import json
+import os
 from datetime import date
 from unittest import mock
 
@@ -106,6 +107,50 @@ class GeocodingLifecycle(ViewBaseTestCase):
         self.assertEqual(get.call_count, 1)
         self.assertIsNone(listing.latitude)
 
+    def test_venue_change_without_backend_key_clears_old_coordinates(self):
+        """Issue #35: a changed venue never keeps the previous venue's map pin."""
+        listing = self.new_listing()
+        with mock.patch("gigs.models.requests.get", return_value=fake_geocode_response(55.8, -4.2)):
+            listing.save()
+        listing.location = "Edinburgh"
+        with self.settings(GOOGLE_MAPS_BACKEND_KEY=""), mock.patch("gigs.models.requests.get") as get:
+            listing.save()
+        get.assert_not_called()
+        listing.refresh_from_db()
+        self.assertIsNone(listing.latitude)
+        self.assertIsNone(listing.longitude)
+        # Still eligible for a lookup once the key is back.
+        with mock.patch("gigs.models.requests.get", return_value=fake_geocode_response(55.95, -3.19)) as get:
+            listing.save()
+        get.assert_called_once()
+        self.assertEqual(listing.latitude, 55.95)
+
+    def test_venue_changed_back_without_key_is_geocoded_once_a_key_is_set(self):
+        """Editing a venue away and back again while no key is set must not leave it without a pin."""
+        listing = self.new_listing()
+        with mock.patch("gigs.models.requests.get", return_value=fake_geocode_response(55.8, -4.2)):
+            listing.save()
+        original = listing.location
+        with self.settings(GOOGLE_MAPS_BACKEND_KEY=""), mock.patch("gigs.models.requests.get"):
+            listing.location = "Edinburgh"
+            listing.save()
+            listing.location = original
+            listing.save()
+        self.assertIsNone(listing.latitude)
+        with mock.patch("gigs.models.requests.get", return_value=fake_geocode_response(55.8, -4.2)) as get:
+            listing.save()
+        get.assert_called_once()
+        self.assertEqual(listing.latitude, 55.8)
+
+    def test_venue_change_with_seeded_zero_coordinates_and_no_key_clears_them(self):
+        listing = self.new_listing(latitude=0.0, longitude=0.0)
+        with mock.patch("gigs.models.requests.get"):
+            listing.save()
+        listing.location = "Leeds"
+        with self.settings(GOOGLE_MAPS_BACKEND_KEY=""):
+            listing.save()
+        self.assertIsNone(listing.latitude)
+
     def test_zero_coordinates_count_as_geocoded(self):
         listing = self.new_listing(latitude=0.0, longitude=0.0)
         with mock.patch("gigs.models.requests.get") as get:
@@ -130,6 +175,40 @@ class PopulationScriptGuard(TestCase):
         import population_script
         with mock.patch.object(population_script, "download_image", return_value=None):
             population_script.populate(**kwargs)
+
+    def test_seed_smoke_with_seed_skip_images(self):
+        """Issue #42: the seed that runs on every Render start works offline on an empty DB."""
+        import population_script
+        with mock.patch.dict(os.environ, {"SEED_SKIP_IMAGES": "true"}), \
+                mock.patch.object(population_script.requests, "get") as get:
+            population_script.populate()
+        get.assert_not_called()
+        self.assertEqual(Band.objects.count(), 10)
+        self.assertEqual(Musician.objects.count(), 30)
+        self.assertEqual(Listing.objects.count(), 30)
+        self.assertTrue(Application.objects.exists())
+        # A second start finds users and leaves the data alone.
+        population_script.populate()
+        self.assertEqual(Band.objects.count(), 10)
+        self.assertEqual(Listing.objects.count(), 30)
+
+    def test_skipped_seed_locks_published_demo_passwords_outside_debug(self):
+        """A database seeded by an older version loses the published demo password on the next start."""
+        old = User.objects.create_user(username="musician_1", password="published-demo-password")
+        real = User.objects.create_user(username="real_user", password="pw12345!")
+        with self.settings(DEBUG=False):
+            self.run_populate()
+        old.refresh_from_db()
+        real.refresh_from_db()
+        self.assertFalse(old.has_usable_password())
+        self.assertTrue(real.check_password("pw12345!"))
+
+    def test_skipped_seed_keeps_demo_passwords_in_debug(self):
+        old = User.objects.create_user(username="musician_1", password="published-demo-password")
+        with self.settings(DEBUG=True):
+            self.run_populate()
+        old.refresh_from_db()
+        self.assertTrue(old.has_usable_password())
 
     def test_does_not_wipe_existing_users_without_reset(self):
         User.objects.create_user(username="real_user", password="pw12345!")
@@ -159,11 +238,25 @@ class PopulationScriptGuard(TestCase):
         self.assertEqual(Listing.objects.count(), 30)
         self.assertFalse(Listing.objects.filter(deadline__lt=timezone.localdate()).exists())
 
-    def test_only_demo_accounts_have_usable_passwords(self):
+    def usable_password_users(self):
+        return set(User.objects.filter(is_superuser=False).exclude(password__startswith="!")
+                   .values_list("username", flat=True))
+
+    def test_only_demo_accounts_have_usable_passwords_in_debug(self):
+        with self.settings(DEBUG=True):
+            self.run_populate()
+        self.assertEqual(self.usable_password_users(), {"band_user_1", "musician_1"})
+
+    def test_no_seeded_account_has_a_usable_password_when_debug_is_off(self):
+        with self.settings(DEBUG=False):
+            self.run_populate()
+        self.assertEqual(self.usable_password_users(), set())
+
+    def test_seeded_emails_use_the_reserved_example_domain(self):
         self.run_populate()
-        usable = set(User.objects.filter(is_superuser=False).exclude(password__startswith="!")
-                     .values_list("username", flat=True))
-        self.assertEqual(usable, {"band_user_1", "musician_1"})
+        emails = User.objects.filter(is_superuser=False).values_list("email", flat=True)
+        self.assertTrue(emails)
+        self.assertTrue(all(e.endswith("@example.com") for e in emails))
 
 
 class AjaxErrorStatusCodes(ViewBaseTestCase):

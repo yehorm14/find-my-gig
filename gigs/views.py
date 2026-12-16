@@ -3,33 +3,29 @@ import functools
 import json
 import logging
 
-from django.shortcuts import render, redirect, get_object_or_404
-from django.urls import reverse
-from django.http import JsonResponse
 from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Prefetch
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.contrib.auth import login, logout
-from django.contrib.auth.models import User
-from django.contrib.auth.decorators import login_required
-from django.contrib import messages 
+
+from gigs.forms import (
+    BAND_NAME_MAX_LENGTH,
+    AccountEditForm,
+    BandEditForm,
+    InterestMessageForm,
+    ListingCreateForm,
+    MusicianEditForm,
+    UserSignUpForm,
+)
 
 # Local App Imports
-from gigs.models import (
-    Musician, 
-    Band, 
-    Listing, 
-    Application, 
-    Review, 
-    MediaLink, 
-    BandInterest
-)
-from gigs.forms import (
-    UserSignUpForm, MusicianProfileForm, BandProfileForm,
-    AccountEditForm, MusicianEditForm, BandEditForm,
-)
+from gigs.models import Application, Band, BandInterest, Listing, MediaLink, Musician, Review
 from gigs.pagination import paginate_list
 from gigs.reviews import ReviewForm, gig_review_problem, musician_review_problem
 
@@ -280,6 +276,25 @@ def create_gig(request):
     return render(request, 'gigs/create_gig.html')
 
 
+def login_required_error():
+    """JSON answer for an anonymous call to an AJAX endpoint (the JS sends the user to login)."""
+    return JsonResponse({'success': False, 'error': 'login_required'}, status=401)
+
+
+def json_login_required(view_func):
+    """
+    Like @login_required, but for JSON endpoints: an anonymous request gets a
+    401 JSON error instead of a 302 to the HTML login page, which fetch would
+    follow and then fail to parse.
+    """
+    @functools.wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return login_required_error()
+        return view_func(request, *args, **kwargs)
+    return wrapper
+
+
 # ==============================================================================
 # --- 3. AUTHENTICATION & SETTINGS ---
 # ==============================================================================
@@ -305,6 +320,17 @@ def signup_choice(request):
                 'error_message': 'Please select an account type.'
             })
 
+        band_name = request.POST.get('band_name', '').strip()
+        if user_type == 'band' and not (0 < len(band_name) <= BAND_NAME_MAX_LENGTH):
+            user_form.is_valid()  # still show any account field errors
+            return render(request, 'gigs/signup.html', {
+                'user_form': user_form,
+                'error_message': f'Please enter a band or venue name of up to {BAND_NAME_MAX_LENGTH} characters.',
+                'user_type': user_type,
+                'band_name': band_name[:BAND_NAME_MAX_LENGTH],
+                'band_name_max_length': BAND_NAME_MAX_LENGTH,
+            })
+
         if user_form.is_valid():
             user = user_form.save()
             
@@ -312,18 +338,22 @@ def signup_choice(request):
             if user_type == 'musician':
                 Musician.objects.create(user=user)
             elif user_type == 'band':
-                band_name = request.POST.get('band_name', '').strip()
                 Band.objects.create(user=user, name=band_name)
 
             login(request, user)
             return redirect('gigs:my_profile')
 
-        return render(request, 'gigs/signup.html', {'user_form': user_form})
+        return render(request, 'gigs/signup.html', {
+            'user_form': user_form,
+            'user_type': user_type,
+            'band_name': band_name[:BAND_NAME_MAX_LENGTH],
+            'band_name_max_length': BAND_NAME_MAX_LENGTH,
+        })
 
-    return render(request, 'gigs/signup.html')
+    return render(request, 'gigs/signup.html', {'band_name_max_length': BAND_NAME_MAX_LENGTH})
 
 
-@login_required
+@json_login_required
 def update_profile(request):
     """
     Handles saving profile edits (bio, picture, instruments, etc.) via AJAX.
@@ -414,7 +444,7 @@ def update_profile(request):
     return json_success(media_links=[{'id': link.id, 'url': link.url} for link in saved_links])
 
 
-@login_required
+@json_login_required
 def delete_account(request):
     """Permanently deletes the logged-in user and their cascaded profile."""
     if request.method == 'POST':
@@ -429,7 +459,7 @@ def delete_account(request):
 # --- 4. AJAX ACTIONS (Gigs, Apps, Bookmarks) ---
 # ==============================================================================
 
-@login_required
+@json_login_required
 def create_gig_listing(request):
     """
     Allows a Band to post a new Gig via an AJAX payload.
@@ -441,25 +471,29 @@ def create_gig_listing(request):
         data = parse_json_body(request)
         if data is None:
             return json_error('invalid_json', 400)
-        title = str(data.get('title', '')).strip()
-        req_instruments = str(data.get('req_instruments', '')).strip()
-        deadline = data.get('date', '')
-        description = str(data.get('description', '')).strip()
-        location = str(data.get('location', '')).strip()
-
-        if not all([title, req_instruments, deadline, description, location]):
+        if not isinstance(data, dict):
+            return json_error('invalid_json', 400)
+        fields = ('title', 'req_instruments', 'date', 'description', 'location')
+        raw = {name: str(data.get(name) or '').strip() for name in fields}
+        if not all(raw.values()):
             return json_error('missing_fields', 400)
 
+        form = ListingCreateForm(raw)
+        if not form.is_valid():
+            too_long = any(e.code == 'max_length' for errs in form.errors.as_data().values() for e in errs)
+            return json_error('field_too_long' if too_long else 'invalid_data', 400)
+        cleaned = form.cleaned_data
+        if cleaned['date'] < timezone.localdate():
+            return json_error('invalid_data')
+
         try:
-            if datetime.date.fromisoformat(str(deadline)) < timezone.localdate():
-                return json_error('invalid_data')
             listing = Listing.objects.create(
                 band=request.user.band,
-                title=title,
-                req_instruments=req_instruments,
-                deadline=deadline,
-                description=description,
-                location=location,
+                title=cleaned['title'],
+                req_instruments=cleaned['req_instruments'],
+                deadline=cleaned['date'],
+                description=cleaned['description'],
+                location=cleaned['location'],
                 is_urgent=False
             )
         except (ValidationError, ValueError):
@@ -480,7 +514,7 @@ def create_gig_listing(request):
     return json_error('Invalid request method', 405)
 
     
-@login_required
+@json_login_required
 def delete_listing(request, listing_id):
     """Allows a Band to delete their own listing."""
     if request.method == 'POST':
@@ -498,8 +532,8 @@ def delete_listing(request, listing_id):
 def json_error(error, status=400):
     """
     Standard failure payload for the AJAX endpoints. The HTTP status says what
-    kind of failure it was: 400 bad input, 403 not allowed (wrong role or not
-    logged in), 404 not found, 405 wrong method.
+    kind of failure it was: 400 bad input, 401 not logged in, 403 not allowed
+    (wrong role), 404 not found, 405 wrong method.
     """
     return JsonResponse({'success': False, 'error': error}, status=status)
 
@@ -529,7 +563,7 @@ def listing_action(view_func):
         if request.method != 'POST':
             return json_error('Invalid request', 405)
         if not request.user.is_authenticated:
-            return json_error('not_logged_in', 403)
+            return login_required_error()
         try:
             listing = Listing.objects.get(id=gig_id)
         except Listing.DoesNotExist:
@@ -568,7 +602,7 @@ def _set_application_status(request, application_id, status):
     if request.method != 'POST':
         return json_error('invalid_request', 405)
     if not request.user.is_authenticated:
-        return json_error('not_logged_in', 403)
+        return login_required_error()
     if not hasattr(request.user, 'band'):
         return json_error('not_a_band', 403)
     try:
@@ -686,7 +720,7 @@ def submit_musician_review(request, musician_id):
     return render(request, 'gigs/musician_review.html', {'musician': musician, 'form': form}, status=status)
 
 
-@login_required
+@json_login_required
 def send_interest(request, musician_id):
     """Allows a Band to send a simple interest message to a Musician via AJAX."""
     if request.method == 'POST':
@@ -701,10 +735,14 @@ def send_interest(request, musician_id):
         data = parse_json_body(request)
         if data is None:
             return json_error('invalid_json', 400)
-        message = str(data.get('message', '')).strip()
+        message = str(data.get('message', '') if isinstance(data, dict) else '').strip()
 
         if not message:
             return json_error('Message cannot be empty.', 400)
+        form = InterestMessageForm({'message': message})
+        if not form.is_valid():
+            return json_error('message_too_long', 400)
+        message = form.cleaned_data['message']
 
         if BandInterest.objects.filter(band=band, musician=musician).exists():
             return json_error('You have already reached out to this musician.', 400)
@@ -725,7 +763,7 @@ def my_inbox(request):
     return render(request, 'gigs/my_inbox.html', {'messages': messages})
 
 
-@login_required
+@json_login_required
 def delete_interest(request, interest_id):
     """Allows a Musician to delete an interest message from their inbox via AJAX."""
     if request.method == 'POST':

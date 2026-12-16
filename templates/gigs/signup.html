@@ -40,13 +40,13 @@
             <div class="d-flex gap-3 justify-content-center">
               
               <div class="form-check form-check-inline m-0 p-0 w-50">
-                <input class="btn-check" type="radio" name="user_type" id="radio-musician" value="musician" checked
+                <input class="btn-check" type="radio" name="user_type" id="radio-musician" value="musician" {% if user_type != 'band' %}checked{% endif %}
                        onclick="document.getElementById('band-name-field').style.display='none'" />
                 <label class="btn btn-outline-light rounded-pill w-100 py-2" for="radio-musician">🎸 Musician</label>
               </div>
 
               <div class="form-check form-check-inline m-0 p-0 w-50">
-                <input class="btn-check" type="radio" name="user_type" id="radio-band" value="band" 
+                <input class="btn-check" type="radio" name="user_type" id="radio-band" value="band" {% if user_type == 'band' %}checked{% endif %}
                        onclick="document.getElementById('band-name-field').style.display='block'" />
                 <label class="btn btn-outline-light rounded-pill w-100 py-2" for="radio-band">🥁 Band / Venue</label>
               </div>
@@ -65,9 +65,9 @@
               <span id="username-error" class="field-error text-danger small"></span>
             </div>
 
-            <div class="col-12" id="band-name-field" style="display: none;">
+            <div class="col-12" id="band-name-field" style="display: {% if user_type == 'band' %}block{% else %}none{% endif %};">
               <label for="band-name" class="detail-label">Band / Venue Name</label>
-              <input type="text" class="form-control" id="band-name" name="band_name" placeholder="What is your group called?" />
+              <input type="text" class="form-control" id="band-name" name="band_name" maxlength="{{ band_name_max_length }}" value="{{ band_name|default:'' }}" placeholder="What is your group called?" />
               <span id="band-name-error" class="field-error text-danger small"></span>
             </div>
 

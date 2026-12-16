@@ -1,5 +1,6 @@
 from django.contrib import admin
-from gigs.models import Musician, Band, Listing, Application, Review, MediaLink, BandInterest
+
+from gigs.models import Application, Band, BandInterest, Listing, MediaLink, Musician, Review
 
 # ==========================================
 # --- USER PROFILES ---

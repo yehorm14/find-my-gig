@@ -15,7 +15,7 @@ Django web app where bands post gigs and musicians find, apply for and review th
 - Test (full suite): `DJANGO_SECRET_KEY=dev-team-test-only python manage.py test`
 - Test (one area): `DJANGO_SECRET_KEY=dev-team-test-only python manage.py test gigs.tests.test_views`
 - Migration check (CI runs it): `DJANGO_SECRET_KEY=dev-team-test-only python manage.py makemigrations --check --dry-run`
-- Lint / format: none configured yet (see `docs/onboarding/issue-triage.md`). Follow the existing style by hand.
+- Lint: `pip install -r requirements-dev.txt && ruff check .` (CI runs it before the tests; `ruff check . --fix` fixes imports). Formatting is not enforced.
 
 ## Rules
 - Never commit to or push `main`. Work on `task/<issue>-<slug>` branches from `dev`.

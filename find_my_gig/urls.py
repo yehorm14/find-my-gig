@@ -2,9 +2,9 @@
 Main URL Configuration for the find_my_gig project.
 Routes traffic to the primary 'gigs' application.
 """
-from django.contrib import admin
 from django.conf import settings
 from django.conf.urls.static import static
+from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.static import serve
 

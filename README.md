@@ -59,7 +59,7 @@ python population_script.py # optional demo data
 python manage.py runserver
 ```
 
-Open http://127.0.0.1:8000/. Demo logins: musician `musician_1`, band `band_user_1`, password `Password123!`. Configuration and deployment: [docs/DEPLOY.md](docs/DEPLOY.md).
+Open http://127.0.0.1:8000/. With `DEBUG=true` in `.env`, the demo logins are musician `musician_1` and band `band_user_1`, password `Password123!`. Configuration and deployment: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 The app is set up for deployment on Render (see `render.yaml`); [docs/DEPLOY.md](docs/DEPLOY.md) has the details.
 
