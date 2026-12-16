@@ -4,7 +4,7 @@ from django import forms
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
-from gigs.models import Musician, Band
+from gigs.models import Musician, Band, BandInterest, Listing
 
 # ==========================================
 # --- HELPER MIXINS ---
@@ -137,7 +137,7 @@ class MusicianEditForm(forms.Form):
             # The page may include placeholder ids such as "pending-1" for links not yet saved.
             if isinstance(item, int) and not isinstance(item, bool):
                 ids.append(item)
-            elif isinstance(item, str) and item.isdigit():
+            elif isinstance(item, str) and item.isascii() and item.isdigit():
                 ids.append(int(item))
         return ids
 
@@ -147,3 +147,28 @@ class BandEditForm(forms.Form):
     # Blank means "leave the saved name unchanged", as before.
     band_name = forms.CharField(max_length=50, required=False)
     profile_picture = forms.ImageField(required=False)
+
+
+# ==========================================
+# --- JSON ENDPOINT FORMS ---
+# ==========================================
+
+def _model_max_length(model, field):
+    return model._meta.get_field(field).max_length
+
+
+class ListingCreateForm(forms.Form):
+    """Validates the JSON body of create_gig_listing against the Listing model's limits."""
+    title = forms.CharField(max_length=_model_max_length(Listing, 'title'))
+    req_instruments = forms.CharField(max_length=_model_max_length(Listing, 'req_instruments'))
+    date = forms.DateField(input_formats=['%Y-%m-%d'])
+    description = forms.CharField(max_length=_model_max_length(Listing, 'description'))
+    location = forms.CharField(max_length=_model_max_length(Listing, 'location'))
+
+
+class InterestMessageForm(forms.Form):
+    """Validates a band's reach-out message (capped at the model's max_length)."""
+    message = forms.CharField(max_length=_model_max_length(BandInterest, 'message'))
+
+
+BAND_NAME_MAX_LENGTH = _model_max_length(Band, 'name')
