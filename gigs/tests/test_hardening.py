@@ -159,11 +159,25 @@ class PopulationScriptGuard(TestCase):
         self.assertEqual(Listing.objects.count(), 30)
         self.assertFalse(Listing.objects.filter(deadline__lt=timezone.localdate()).exists())
 
-    def test_only_demo_accounts_have_usable_passwords(self):
+    def usable_password_users(self):
+        return set(User.objects.filter(is_superuser=False).exclude(password__startswith="!")
+                   .values_list("username", flat=True))
+
+    def test_only_demo_accounts_have_usable_passwords_in_debug(self):
+        with self.settings(DEBUG=True):
+            self.run_populate()
+        self.assertEqual(self.usable_password_users(), {"band_user_1", "musician_1"})
+
+    def test_no_seeded_account_has_a_usable_password_when_debug_is_off(self):
+        with self.settings(DEBUG=False):
+            self.run_populate()
+        self.assertEqual(self.usable_password_users(), set())
+
+    def test_seeded_emails_use_the_reserved_example_domain(self):
         self.run_populate()
-        usable = set(User.objects.filter(is_superuser=False).exclude(password__startswith="!")
-                     .values_list("username", flat=True))
-        self.assertEqual(usable, {"band_user_1", "musician_1"})
+        emails = User.objects.filter(is_superuser=False).values_list("email", flat=True)
+        self.assertTrue(emails)
+        self.assertTrue(all(e.endswith("@example.com") for e in emails))
 
 
 class AjaxErrorStatusCodes(ViewBaseTestCase):
