@@ -79,6 +79,7 @@ class GeocodingTest(TestCase):
     def test_unmocked_network_attempt_fails_the_test(self):
         """The offline runner must turn a real request into an error, not a silent fallback."""
         import requests
+
         from find_my_gig.test_runner import NetworkBlockedError
         with self.assertRaises(NetworkBlockedError):
             requests.get("https://maps.googleapis.com/maps/api/geocode/json", timeout=1)

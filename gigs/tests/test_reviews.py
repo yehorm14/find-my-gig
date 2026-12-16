@@ -1,10 +1,9 @@
 from datetime import date
-import importlib
 
 from django.contrib.auth.models import User
 from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
-from django.test import TestCase, TransactionTestCase
+from django.test import TransactionTestCase
 from django.urls import reverse
 
 from gigs.models import Application, Band, Listing, Musician, Review

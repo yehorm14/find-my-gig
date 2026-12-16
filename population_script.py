@@ -20,22 +20,25 @@ fixed, so the dataset is the same on every run.
 """
 import argparse
 import os
-import shutil
 import random
-import requests
+import shutil
 from datetime import timedelta
+
+import requests
 from django.utils import timezone
 
 # 1. SET UP THE DJANGO ENVIRONMENT FIRST
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'find_my_gig.settings')
 import django
+
 django.setup()
 
 # 2. NOW IMPORT DJANGO UTILS AND MODELS
 from django.conf import settings
-from django.core.files.base import ContentFile
 from django.contrib.auth.models import User
-from gigs.models import Musician, Band, Listing, Review, Application, MediaLink, BandInterest
+from django.core.files.base import ContentFile
+
+from gigs.models import Application, Band, Listing, MediaLink, Musician, Review
 
 # ==========================================
 # 1. HELPER DATA & FUNCTIONS
@@ -160,7 +163,7 @@ def clear_media():
                     os.unlink(file_path)
                 elif os.path.isdir(file_path):
                     shutil.rmtree(file_path)
-            except Exception as e:
+            except Exception:
                 pass
     else:
         os.makedirs(media_dir, exist_ok=True)
@@ -236,7 +239,7 @@ def populate(reset=False):
         
         user = User.objects.create_user(username=username, email=f"{username}@example.com")
         set_seeded_password(user)
-        user.first_name = f"Talent"
+        user.first_name = "Talent"
         user.last_name = f"Num{i+1}"
         user.save()
         
