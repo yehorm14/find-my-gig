@@ -27,7 +27,8 @@ python -c "from django.core.management.utils import get_random_secret_key; print
 `python population_script.py` seeds 10 bands, 30 musicians, gigs, applications and reviews. It downloads profile pictures from picsum.photos and skips them when offline.
 
 - It only seeds when no non-admin users exist. `--reset` deletes all non-admin users first.
-- Only `band_user_1` and `musician_1` can log in (password `Password123!`). All other seeded users have unusable passwords.
+- With `DEBUG=true` (local development), only `band_user_1` and `musician_1` can log in (password `Password123!`). With `DEBUG` off, as on Render, every seeded account has an unusable password; the read-only demo signs visitors in without one.
+- Seeded users have `@example.com` emails, a domain reserved for examples, so no mail can reach a real inbox.
 
 ## Read-only portfolio demo
 

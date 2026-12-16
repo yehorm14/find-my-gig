@@ -8,9 +8,12 @@ Run after `python manage.py migrate`:
     python population_script.py            # seeds only if no non-admin users exist
     python population_script.py --reset    # deletes all non-admin users first
 
-Only two seeded accounts can log in: band_user_1 and musician_1, both with the
-password 'Password123!'. All other seeded users get unusable passwords.
-Demo use only.
+With DEBUG=true (local development) two seeded accounts can log in:
+band_user_1 and musician_1, both with the password 'Password123!'. With DEBUG
+off (any deploy), every seeded account gets an unusable password, so nobody can
+sign in with the published password; the read-only demo (DEMO_MODE=true) signs
+visitors in without a password. Seeded emails use the reserved example.com
+domain. Demo use only.
 
 Set SEED_SKIP_IMAGES=true to skip the picture downloads. The random seed is
 fixed, so the dataset is the same on every run.
@@ -167,6 +170,21 @@ def clear_media():
 # ==========================================
 # 2. POPULATION SCRIPT
 # ==========================================
+def seeded_password_for(username):
+    """The published demo password, only for local development (DEBUG=true)."""
+    if settings.DEBUG and username in DEMO_USERNAMES:
+        return DEMO_PASSWORD
+    return None
+
+
+def set_seeded_password(user):
+    password = seeded_password_for(user.username)
+    if password:
+        user.set_password(password)
+    else:
+        user.set_unusable_password()
+
+
 def populate(reset=False):
     # Fixed seed so every deploy / cold start produces the same demo dataset.
     random.seed(20260101)
@@ -188,11 +206,8 @@ def populate(reset=False):
         band_name = BAND_NAMES[i]
         home_base = random.choice(UK_VENUES)
         
-        user = User.objects.create_user(username=username, email=f"{username}@test.com")
-        if username in DEMO_USERNAMES:
-            user.set_password(DEMO_PASSWORD)
-        else:
-            user.set_unusable_password()
+        user = User.objects.create_user(username=username, email=f"{username}@example.com")
+        set_seeded_password(user)
         user.first_name = "Band"
         user.last_name = f"Manager {i+1}"
         user.save()
@@ -219,11 +234,8 @@ def populate(reset=False):
     for i in range(30):
         username = f"musician_{i+1}"
         
-        user = User.objects.create_user(username=username, email=f"{username}@test.com")
-        if username in DEMO_USERNAMES:
-            user.set_password(DEMO_PASSWORD)
-        else:
-            user.set_unusable_password()
+        user = User.objects.create_user(username=username, email=f"{username}@example.com")
+        set_seeded_password(user)
         user.first_name = f"Talent"
         user.last_name = f"Num{i+1}"
         user.save()
@@ -312,7 +324,10 @@ def populate(reset=False):
     print("  - Applications and Reviews generated successfully.")
 
     print("\nPOPULATION COMPLETE! ")
-    print("Demo logins: band_user_1 or musician_1, password: Password123!")
+    if settings.DEBUG:
+        print("Demo logins: band_user_1 or musician_1, password: Password123!")
+    else:
+        print("Seeded accounts have no usable password (DEBUG is off).")
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Seed the database with demo data.')
