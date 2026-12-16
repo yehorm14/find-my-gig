@@ -46,13 +46,22 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.environ.get('EMAIL_USER')
 
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_PASS')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL') or 'Find My Gig <noreply@findmygig.local>'
 
-# Password-reset emails go through SMTP when credentials are set,
-# otherwise they are printed to the console.
-if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
-    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-else:
-    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+
+def email_backend_for(debug, user, password):
+    """Pick the email backend.
+
+    SMTP when credentials are set. Otherwise the console backend in local
+    development (DEBUG true), and the dummy backend everywhere else, so a
+    deploy without SMTP never writes password-reset links to its logs. The
+    gigs.W001 system check warns about that case at startup.
+    """
+    if user and password:
+        return 'django.core.mail.backends.smtp.EmailBackend'
+    if debug:
+        return 'django.core.mail.backends.console.EmailBackend'
+    return 'django.core.mail.backends.dummy.EmailBackend'
 
 
 # All deployment-specific values come from environment variables
@@ -70,6 +79,7 @@ if not SECRET_KEY:
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = env_bool('DEBUG')
+EMAIL_BACKEND = email_backend_for(DEBUG, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD)
 TESTING = 'test' in sys.argv  # running `manage.py test`
 
 ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', '127.0.0.1,localhost' if DEBUG else '')
