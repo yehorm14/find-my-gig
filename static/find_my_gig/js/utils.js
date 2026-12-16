@@ -26,7 +26,8 @@ function readJson(response) {
     if (response.status === 401) {
         // Session expired or signed out in another tab: go to login and come back.
         redirectToLogin();
-        return Promise.resolve({ success: false, error: 'login_required' });
+        // Never settles: the page is leaving, so callers must not show an error first.
+        return new Promise(function () {});
     }
     return response.json().catch(function () {
         return { success: false, error: 'Something went wrong (' + response.status + ')' };

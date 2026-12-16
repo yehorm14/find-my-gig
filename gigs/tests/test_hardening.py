@@ -125,6 +125,23 @@ class GeocodingLifecycle(ViewBaseTestCase):
         get.assert_called_once()
         self.assertEqual(listing.latitude, 55.95)
 
+    def test_venue_changed_back_without_key_is_geocoded_once_a_key_is_set(self):
+        """Editing a venue away and back again while no key is set must not leave it without a pin."""
+        listing = self.new_listing()
+        with mock.patch("gigs.models.requests.get", return_value=fake_geocode_response(55.8, -4.2)):
+            listing.save()
+        original = listing.location
+        with self.settings(GOOGLE_MAPS_BACKEND_KEY=""), mock.patch("gigs.models.requests.get"):
+            listing.location = "Edinburgh"
+            listing.save()
+            listing.location = original
+            listing.save()
+        self.assertIsNone(listing.latitude)
+        with mock.patch("gigs.models.requests.get", return_value=fake_geocode_response(55.8, -4.2)) as get:
+            listing.save()
+        get.assert_called_once()
+        self.assertEqual(listing.latitude, 55.8)
+
     def test_venue_change_with_seeded_zero_coordinates_and_no_key_clears_them(self):
         listing = self.new_listing(latitude=0.0, longitude=0.0)
         with mock.patch("gigs.models.requests.get"):
@@ -174,6 +191,24 @@ class PopulationScriptGuard(TestCase):
         population_script.populate()
         self.assertEqual(Band.objects.count(), 10)
         self.assertEqual(Listing.objects.count(), 30)
+
+    def test_skipped_seed_locks_published_demo_passwords_outside_debug(self):
+        """A database seeded by an older version loses the published demo password on the next start."""
+        old = User.objects.create_user(username="musician_1", password="published-demo-password")
+        real = User.objects.create_user(username="real_user", password="pw12345!")
+        with self.settings(DEBUG=False):
+            self.run_populate()
+        old.refresh_from_db()
+        real.refresh_from_db()
+        self.assertFalse(old.has_usable_password())
+        self.assertTrue(real.check_password("pw12345!"))
+
+    def test_skipped_seed_keeps_demo_passwords_in_debug(self):
+        old = User.objects.create_user(username="musician_1", password="published-demo-password")
+        with self.settings(DEBUG=True):
+            self.run_populate()
+        old.refresh_from_db()
+        self.assertTrue(old.has_usable_password())
 
     def test_does_not_wipe_existing_users_without_reset(self):
         User.objects.create_user(username="real_user", password="pw12345!")
