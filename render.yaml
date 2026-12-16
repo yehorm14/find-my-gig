@@ -18,6 +18,9 @@ services:
         value: "true"
       - key: SERVE_MEDIA
         value: "true"
+      # Public read-only portfolio demo (see docs/DEPLOY.md). Remove for a normal site.
+      - key: DEMO_MODE
+        value: "true"
       - key: ALLOWED_HOSTS
         sync: false
       - key: CSRF_TRUSTED_ORIGINS

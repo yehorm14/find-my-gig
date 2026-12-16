@@ -10,7 +10,7 @@ A Django web app where bands post gigs and musicians find, apply for and review 
 
 ## Portfolio demo
 
-No live demo URL is published yet. The repo includes a read-only, no-signup demo mode (`DEMO_MODE=true`, sample data, one-click musician and band views, edits not saved). See [docs/DEPLOY.md](docs/DEPLOY.md#read-only-portfolio-demo); the link will go here once it is deployed and verified.
+**Live demo: [find-my-gig.onrender.com](https://find-my-gig.onrender.com)**. No sign-up: use **Try as musician** or **Try as band** in the banner. It runs in read-only demo mode with generated sample data, so nothing you do is saved. It is on Render's free plan, so the first visit after a quiet spell can take about a minute while it wakes up. Details: [docs/DEPLOY.md](docs/DEPLOY.md#read-only-portfolio-demo).
 
 ## Screenshots
 
