@@ -9,7 +9,7 @@ Find My Gig is a small, well-kept Django monolith (about 1,600 lines of app Pyth
 | Area | Rating (good / ok / weak / missing) | One-line reason |
 |---|---|---|
 | Runs locally from the README | good | Clear venv, `.env.example`, migrate, seed and runserver steps; demo logins documented. |
-| Tests and coverage | good (CI evidence; local run pending) | 197 tests over views, models, reviews, auth, demo, hardening, geocoding; forms, context processors and the seed script only covered indirectly. |
+| Tests and coverage | good | 197 tests over views, models, reviews, auth, demo, hardening, geocoding; forms, context processors and the seed script only covered indirectly. |
 | Code structure | ok | Sensible split into reviews, directory, demo and forms, but `views.py` is 739 lines mixing HTML and JSON endpoints. |
 | Error handling | ok | Geocoding failures logged, JSON errors consistent; some JSON endpoints skip length checks and logged-out AJAX calls get an HTML redirect. |
 | Security | ok | CSRF, ownership checks, no XSS sinks, strict secret handling; findings shared privately with the owner. |
@@ -19,8 +19,8 @@ Find My Gig is a small, well-kept Django monolith (about 1,600 lines of app Pyth
 | Deployment | weak | Render free plan with SQLite, `DEMO_MODE` not set (demo mode fails open), seeded gigs expire, no live URL. |
 
 ## Baseline
-- Install: pending owner OK for a local run (see Open questions). CI installs `requirements.txt` cleanly on Python 3.12.
-- Tests: `DJANGO_SECRET_KEY=dev-team-test-only python manage.py test`: local run pending. CI on `main` (2026-11-28, commit for #33) passed; PR #36 (2026-12-12) reports 201 tests passing.
+- Install: 2026-12-16, `pip install -r requirements.txt` into a Python 3.12 venv succeeded. Python 3.10 or newer is required (Django 5.2); the macOS system Python 3.9 cannot install it.
+- Tests: `DJANGO_SECRET_KEY=dev-team-test-only python manage.py test` on 2026-12-16, commit 7978226: 197 tests, all passing, 25.9 s. CI on `main` also passes; PR #36 (2026-12-12) reports 201 tests passing.
 - Migrations: CI runs `makemigrations --check --dry-run` and passes.
 - Lint: no linter or formatter configured.
 
@@ -74,6 +74,5 @@ Ordered by severity. Each has evidence (file:line or command output).
 ## Open questions for the owner
 - Is the deployed app only a portfolio demo, or should it ever keep real user data? This decides H2 and ADR-002.
 - Is a Render service live today, and is `DEMO_MODE` set there?
-- OK to run `pip install` and the test suite locally for a baseline?
 - Licence (#19): has the team agreed on MIT?
 - Product rules: may a musician withdraw an accepted application? Should bands be limited in how often they message the same musician?
