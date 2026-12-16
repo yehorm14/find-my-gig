@@ -106,6 +106,33 @@ class GeocodingLifecycle(ViewBaseTestCase):
         self.assertEqual(get.call_count, 1)
         self.assertIsNone(listing.latitude)
 
+    def test_venue_change_without_backend_key_clears_old_coordinates(self):
+        """Issue #35: a changed venue never keeps the previous venue's map pin."""
+        listing = self.new_listing()
+        with mock.patch("gigs.models.requests.get", return_value=fake_geocode_response(55.8, -4.2)):
+            listing.save()
+        listing.location = "Edinburgh"
+        with self.settings(GOOGLE_MAPS_BACKEND_KEY=""), mock.patch("gigs.models.requests.get") as get:
+            listing.save()
+        get.assert_not_called()
+        listing.refresh_from_db()
+        self.assertIsNone(listing.latitude)
+        self.assertIsNone(listing.longitude)
+        # Still eligible for a lookup once the key is back.
+        with mock.patch("gigs.models.requests.get", return_value=fake_geocode_response(55.95, -3.19)) as get:
+            listing.save()
+        get.assert_called_once()
+        self.assertEqual(listing.latitude, 55.95)
+
+    def test_venue_change_with_seeded_zero_coordinates_and_no_key_clears_them(self):
+        listing = self.new_listing(latitude=0.0, longitude=0.0)
+        with mock.patch("gigs.models.requests.get"):
+            listing.save()
+        listing.location = "Leeds"
+        with self.settings(GOOGLE_MAPS_BACKEND_KEY=""):
+            listing.save()
+        self.assertIsNone(listing.latitude)
+
     def test_zero_coordinates_count_as_geocoded(self):
         listing = self.new_listing(latitude=0.0, longitude=0.0)
         with mock.patch("gigs.models.requests.get") as get:
