@@ -233,4 +233,5 @@ class ProfileUpdateTests(ViewBaseTestCase):
 
     def test_requires_login(self):
         response = self.post_json(self.musician_payload())
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json()['error'], 'login_required')
