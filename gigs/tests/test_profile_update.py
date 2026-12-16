@@ -197,6 +197,13 @@ class ProfileUpdateTests(ViewBaseTestCase):
         self.assertFalse(MediaLink.objects.filter(pk=self.own_link.pk).exists())
         self.assertTrue(MediaLink.objects.filter(pk=self.other_link.pk).exists())
 
+    def test_delete_media_ignores_non_ascii_digit_strings(self):
+        """Issue #37: "²" passes str.isdigit() but int() rejects it; it must not raise."""
+        self.client.login(username="musicianuser", password="pass123")
+        response = self.post_json(self.musician_payload(delete_media=['\u00b2', '\u0663', str(self.own_link.pk)]))
+        self.assertTrue(response.json()['success'])
+        self.assertFalse(MediaLink.objects.filter(pk=self.own_link.pk).exists())
+
     def test_edit_does_not_touch_other_profiles(self):
         self.client.login(username="musicianuser", password="pass123")
         self.post_json(self.musician_payload(media_links=['https://example.com/new']))

@@ -29,6 +29,7 @@ from gigs.models import (
 from gigs.forms import (
     UserSignUpForm, MusicianProfileForm, BandProfileForm,
     AccountEditForm, MusicianEditForm, BandEditForm,
+    ListingCreateForm, InterestMessageForm, BAND_NAME_MAX_LENGTH,
 )
 from gigs.pagination import paginate_list
 from gigs.reviews import ReviewForm, gig_review_problem, musician_review_problem
@@ -305,6 +306,14 @@ def signup_choice(request):
                 'error_message': 'Please select an account type.'
             })
 
+        band_name = request.POST.get('band_name', '').strip()
+        if user_type == 'band' and not (0 < len(band_name) <= BAND_NAME_MAX_LENGTH):
+            user_form.is_valid()  # still show any account field errors
+            return render(request, 'gigs/signup.html', {
+                'user_form': user_form,
+                'error_message': f'Please enter a band or venue name of up to {BAND_NAME_MAX_LENGTH} characters.',
+            })
+
         if user_form.is_valid():
             user = user_form.save()
             
@@ -312,7 +321,6 @@ def signup_choice(request):
             if user_type == 'musician':
                 Musician.objects.create(user=user)
             elif user_type == 'band':
-                band_name = request.POST.get('band_name', '').strip()
                 Band.objects.create(user=user, name=band_name)
 
             login(request, user)
@@ -441,25 +449,29 @@ def create_gig_listing(request):
         data = parse_json_body(request)
         if data is None:
             return json_error('invalid_json', 400)
-        title = str(data.get('title', '')).strip()
-        req_instruments = str(data.get('req_instruments', '')).strip()
-        deadline = data.get('date', '')
-        description = str(data.get('description', '')).strip()
-        location = str(data.get('location', '')).strip()
-
-        if not all([title, req_instruments, deadline, description, location]):
+        if not isinstance(data, dict):
+            return json_error('invalid_json', 400)
+        fields = ('title', 'req_instruments', 'date', 'description', 'location')
+        raw = {name: str(data.get(name) or '').strip() for name in fields}
+        if not all(raw.values()):
             return json_error('missing_fields', 400)
 
+        form = ListingCreateForm(raw)
+        if not form.is_valid():
+            too_long = any(e.code == 'max_length' for errs in form.errors.as_data().values() for e in errs)
+            return json_error('field_too_long' if too_long else 'invalid_data', 400)
+        cleaned = form.cleaned_data
+        if cleaned['date'] < timezone.localdate():
+            return json_error('invalid_data')
+
         try:
-            if datetime.date.fromisoformat(str(deadline)) < timezone.localdate():
-                return json_error('invalid_data')
             listing = Listing.objects.create(
                 band=request.user.band,
-                title=title,
-                req_instruments=req_instruments,
-                deadline=deadline,
-                description=description,
-                location=location,
+                title=cleaned['title'],
+                req_instruments=cleaned['req_instruments'],
+                deadline=cleaned['date'],
+                description=cleaned['description'],
+                location=cleaned['location'],
                 is_urgent=False
             )
         except (ValidationError, ValueError):
@@ -701,10 +713,14 @@ def send_interest(request, musician_id):
         data = parse_json_body(request)
         if data is None:
             return json_error('invalid_json', 400)
-        message = str(data.get('message', '')).strip()
+        message = str(data.get('message', '') if isinstance(data, dict) else '').strip()
 
         if not message:
             return json_error('Message cannot be empty.', 400)
+        form = InterestMessageForm({'message': message})
+        if not form.is_valid():
+            return json_error('message_too_long', 400)
+        message = form.cleaned_data['message']
 
         if BandInterest.objects.filter(band=band, musician=musician).exists():
             return json_error('You have already reached out to this musician.', 400)
