@@ -1,5 +1,6 @@
 from django.apps import AppConfig
 
+
 class GigsConfig(AppConfig):
     """
     Configuration for the primary 'gigs' application.

@@ -1,11 +1,13 @@
+import json
+from datetime import timedelta
+
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
-from django.contrib.auth.models import User
-from datetime import date, timedelta
 from django.utils import timezone
-import json
 
-from gigs.models import Musician, Band, Listing, Application, Review
+from gigs.models import Application, Band, Listing, Musician, Review
+
 
 class ViewBaseTestCase(TestCase):
     @classmethod

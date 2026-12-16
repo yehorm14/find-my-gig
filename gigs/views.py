@@ -3,34 +3,29 @@ import functools
 import json
 import logging
 
-from django.shortcuts import render, redirect, get_object_or_404
-from django.urls import reverse
-from django.http import JsonResponse
 from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Prefetch
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.contrib.auth import login, logout
-from django.contrib.auth.models import User
-from django.contrib.auth.decorators import login_required
-from django.contrib import messages 
+
+from gigs.forms import (
+    BAND_NAME_MAX_LENGTH,
+    AccountEditForm,
+    BandEditForm,
+    InterestMessageForm,
+    ListingCreateForm,
+    MusicianEditForm,
+    UserSignUpForm,
+)
 
 # Local App Imports
-from gigs.models import (
-    Musician, 
-    Band, 
-    Listing, 
-    Application, 
-    Review, 
-    MediaLink, 
-    BandInterest
-)
-from gigs.forms import (
-    UserSignUpForm, MusicianProfileForm, BandProfileForm,
-    AccountEditForm, MusicianEditForm, BandEditForm,
-    ListingCreateForm, InterestMessageForm, BAND_NAME_MAX_LENGTH,
-)
+from gigs.models import Application, Band, BandInterest, Listing, MediaLink, Musician, Review
 from gigs.pagination import paginate_list
 from gigs.reviews import ReviewForm, gig_review_problem, musician_review_problem
 

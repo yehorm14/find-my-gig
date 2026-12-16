@@ -1,10 +1,11 @@
 import json
 
 from django import forms
-from django.contrib.auth.validators import UnicodeUsernameValidator
-from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
-from gigs.models import Musician, Band, BandInterest, Listing
+from django.contrib.auth.models import User
+from django.contrib.auth.validators import UnicodeUsernameValidator
+
+from gigs.models import Band, BandInterest, Listing, Musician
 
 # ==========================================
 # --- HELPER MIXINS ---
