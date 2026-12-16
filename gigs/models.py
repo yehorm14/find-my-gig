@@ -209,7 +209,7 @@ class Review(models.Model):
     reviewee = models.ForeignKey(User, on_delete=models.CASCADE, related_name="reviews_received")
     listing = models.ForeignKey(Listing, on_delete=models.CASCADE, null=True, blank=True, related_name='reviews')
     rating = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
-    comment = models.TextField(200)
+    comment = models.TextField()
 
     class Meta:
         constraints = [
