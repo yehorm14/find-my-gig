@@ -46,3 +46,7 @@ Conventions found in the repo (no formatter or linter is configured yet; match t
 
 ## Decisions
 Architecture decisions are recorded as ADRs in `docs/decisions/` and reviewed by the senior advisor.
+
+## CI and repository settings
+- `.github/workflows/ci.yml` runs with read-only `contents` permission, pins every action to a full commit SHA (tag in a comment), and has a 15-minute timeout. Dependabot (`.github/dependabot.yml`) updates the pinned actions and the pip requirements weekly.
+- Repository settings the owner keeps on (GitHub Settings): branch protection on `main` requiring the `test` check and blocking force pushes and deletion, with no required reviewers (solo maintainer); Dependabot alerts and security updates; CodeQL default setup; secret scanning and push protection.
