@@ -1,4 +1,5 @@
 import json
+import os
 from datetime import date
 from unittest import mock
 
@@ -157,6 +158,22 @@ class PopulationScriptGuard(TestCase):
         import population_script
         with mock.patch.object(population_script, "download_image", return_value=None):
             population_script.populate(**kwargs)
+
+    def test_seed_smoke_with_seed_skip_images(self):
+        """Issue #42: the seed that runs on every Render start works offline on an empty DB."""
+        import population_script
+        with mock.patch.dict(os.environ, {"SEED_SKIP_IMAGES": "true"}), \
+                mock.patch.object(population_script.requests, "get") as get:
+            population_script.populate()
+        get.assert_not_called()
+        self.assertEqual(Band.objects.count(), 10)
+        self.assertEqual(Musician.objects.count(), 30)
+        self.assertEqual(Listing.objects.count(), 30)
+        self.assertTrue(Application.objects.exists())
+        # A second start finds users and leaves the data alone.
+        population_script.populate()
+        self.assertEqual(Band.objects.count(), 10)
+        self.assertEqual(Listing.objects.count(), 30)
 
     def test_does_not_wipe_existing_users_without_reset(self):
         User.objects.create_user(username="real_user", password="pw12345!")
