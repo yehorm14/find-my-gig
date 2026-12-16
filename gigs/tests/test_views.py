@@ -531,3 +531,18 @@ class InputValidationTests(ViewBaseTestCase):
     def test_band_signup_with_a_50_character_name_works(self):
         self.assertEqual(self.band_signup('x' * 50).status_code, 302)
         self.assertTrue(Band.objects.filter(user__username='new_band').exists())
+class SubresourceIntegrityTests(ViewBaseTestCase):
+    """Issue #43: every CDN asset carries integrity and crossorigin attributes."""
+
+    def test_cdn_tags_have_integrity(self):
+        import re
+        from pathlib import Path
+        from django.conf import settings
+        tags = []
+        for path in Path(settings.BASE_DIR, 'templates').rglob('*.html'):
+            tags += re.findall(r'<(?:link|script)[^>]*https://cdn\.[^>]*>', path.read_text())
+        self.assertTrue(tags)
+        for tag in tags:
+            with self.subTest(tag=tag[:80]):
+                self.assertRegex(tag, r'integrity="sha384-[A-Za-z0-9+/=]{64}"')
+                self.assertIn('crossorigin="anonymous"', tag)
