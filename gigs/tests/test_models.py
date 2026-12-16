@@ -1,9 +1,12 @@
+from datetime import date
+
+from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.test import TestCase
-from django.contrib.auth.models import User
 from django.utils import timezone
-from datetime import date
-from gigs.models import Musician, Band, Listing, Review, Application, MediaLink, BandInterest
+
+from gigs.models import Application, Band, BandInterest, Listing, MediaLink, Musician, Review
+
 
 class BaseTestCase(TestCase):
     @classmethod

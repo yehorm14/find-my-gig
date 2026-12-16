@@ -23,7 +23,7 @@ A task is done when all of these hold:
 - The Node test `gigs/tests/js/dashboard_profile.test.js` runs from `test_dashboard_js.py` and is skipped when `node` is missing; install Node locally if you change dashboard JS.
 
 ## Code standards
-Conventions found in the repo (no formatter or linter is configured yet; match the surrounding code):
+Conventions found in the repo. `ruff check .` (config in `pyproject.toml`: pyflakes, pycodestyle errors and isort; migrations excluded) runs in CI before the tests; there is no formatter, so match the surrounding code:
 - **Layout:** one Django app, `gigs`. Views in `gigs/views.py` (plus `directory.py` for public lists and `demo.py` for demo mode), validation in `gigs/forms.py`, review eligibility in `gigs/reviews.py`, shared helpers in `gigs/pagination.py` and `gigs/context_processors.py`. Tests in `gigs/tests/test_<area>.py`, one file per area.
 - **Python:** PEP 8 style, 4-space indents, snake_case functions, PascalCase models, function-based views with docstrings. Imports grouped stdlib, Django, local. Use `logging.getLogger(__name__)`, not `print`.
 - **URLs:** named routes in the `gigs` namespace (`gigs:dashboard`); refer to them with `reverse()` and `{% url %}`, never hard-coded paths.
@@ -46,3 +46,7 @@ Conventions found in the repo (no formatter or linter is configured yet; match t
 
 ## Decisions
 Architecture decisions are recorded as ADRs in `docs/decisions/` and reviewed by the senior advisor.
+
+## CI and repository settings
+- `.github/workflows/ci.yml` runs with read-only `contents` permission, pins every action to a full commit SHA (tag in a comment), and has a 15-minute timeout. Dependabot (`.github/dependabot.yml`) updates the pinned actions and the pip requirements weekly.
+- Repository settings the owner keeps on (GitHub Settings): branch protection on `main` requiring the `test` check and blocking force pushes and deletion, with no required reviewers (solo maintainer); Dependabot alerts and security updates; CodeQL default setup; secret scanning and push protection.

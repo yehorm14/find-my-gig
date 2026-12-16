@@ -14,7 +14,8 @@ Read from the environment or a local `.env` file (see `.env.example`).
 | `SECURE_SSL` | Defaults to true when `DEBUG=false`: secure cookies, HTTPS redirect and a one-hour HSTS header. Set `false` to run a production-mode build over plain http locally. |
 | `DEMO_MODE` | `true` turns the site into a read-only portfolio demo (see below). Defaults to false. |
 | `GOOGLE_MAPS_FRONTEND_KEY`, `GOOGLE_MAPS_BACKEND_KEY` | Optional. Enable maps and geocoding. Without them geocoding is skipped and maps show a placeholder. |
-| `EMAIL_USER`, `EMAIL_PASS` | Optional. Without them password-reset emails print to the console. |
+| `EMAIL_USER`, `EMAIL_PASS` | Optional. Gmail SMTP credentials. Without them, password-reset emails print to the console when `DEBUG=true`; with `DEBUG` off they are not sent at all (so reset links never reach the logs), and startup shows system check warning `gigs.W001`. |
+| `DEFAULT_FROM_EMAIL` | Optional. Sender address for outgoing email. Default `Find My Gig <noreply@findmygig.local>`. |
 
 Generate a secret key:
 
@@ -27,7 +28,8 @@ python -c "from django.core.management.utils import get_random_secret_key; print
 `python population_script.py` seeds 10 bands, 30 musicians, gigs, applications and reviews. It downloads profile pictures from picsum.photos and skips them when offline.
 
 - It only seeds when no non-admin users exist. `--reset` deletes all non-admin users first.
-- Only `band_user_1` and `musician_1` can log in (password `Password123!`). All other seeded users have unusable passwords.
+- With `DEBUG=true` (local development), only `band_user_1` and `musician_1` can log in (password `Password123!`). With `DEBUG` off, as on Render, every seeded account has an unusable password; the read-only demo signs visitors in without one.
+- Seeded users have `@example.com` emails, a domain reserved for examples, so no mail can reach a real inbox.
 
 ## Read-only portfolio demo
 

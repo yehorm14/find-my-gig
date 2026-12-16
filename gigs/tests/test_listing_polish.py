@@ -4,8 +4,8 @@ from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
-from gigs.models import Band, Listing
 import population_script
+from gigs.models import Band, Listing
 
 
 class SeedCoherenceTests(SimpleTestCase):

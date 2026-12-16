@@ -1,10 +1,10 @@
 import logging
-import requests
 
-from django.db import models
-from django.contrib.auth.models import User
+import requests
 from django.conf import settings
-from django.core.validators import MinValueValidator, MaxValueValidator
+from django.contrib.auth.models import User
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
 
 logger = logging.getLogger(__name__)
 
@@ -121,18 +121,22 @@ class Listing(models.Model):
     def _geocode(self):
         """
         Look up latitude/longitude for self.location and remember which
-        location string was looked up. Does nothing when no backend API key
-        is configured (so a key added later still works). Failures are
+        location string was looked up. Without a backend API key it only
+        clears the outdated coordinates (so a key added later still works). Failures are
         logged, never raised, so saving a listing always works.
         """
+        # Old coordinates belong to the old location text, so they go either way.
+        self.latitude = None
+        self.longitude = None
+
         api_key = settings.GOOGLE_MAPS_BACKEND_KEY
         if not api_key:
+            # Forget which text was geocoded, so any location (even one that was
+            # geocoded before) gets a lookup once a key is configured.
+            self.geocoded_location = ''
             logger.info("GOOGLE_MAPS_BACKEND_KEY not set; skipping geocoding for '%s'", self.location)
             return
 
-        # Old coordinates belong to the old location text.
-        self.latitude = None
-        self.longitude = None
         self.geocoded_location = self.location
 
         try:

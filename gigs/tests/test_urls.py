@@ -1,6 +1,8 @@
 from django.test import SimpleTestCase
-from django.urls import reverse, resolve
+from django.urls import resolve, reverse
+
 from gigs import directory, views
+
 
 class TestUrls(SimpleTestCase):
     """EDGE CASE: Verifying that URL routing resolves to the correct view functions."""

@@ -417,6 +417,11 @@ document.addEventListener('DOMContentLoaded', function () {
  * through even on a non-2xx status, so structured API errors can be shown.
  */
 function readJsonResponse(response) {
+    if (response.status === 401 && typeof redirectToLogin === 'function') {
+        redirectToLogin();
+        // Never settles: the page is leaving, so callers must not show an error first.
+        return new Promise(function () {});
+    }
     const contentType = response.headers && response.headers.get ? (response.headers.get('content-type') || '') : 'application/json';
     if (response.redirected || !contentType.includes('json')) {
         return Promise.reject(new Error('Unexpected non-JSON response'));
