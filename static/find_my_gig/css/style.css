@@ -356,3 +356,43 @@ body {
 @media (max-width: 400px) {
     #filter-instrument { width: 100% !important; }
 }
+
+/* Public landing page */
+.home-title {
+    color: #fff;
+    font-size: clamp(2.4rem, 5.5vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+}
+
+.home-intro {
+    font-size: 1.125rem;
+}
+
+.home-gig {
+    overflow-wrap: anywhere;
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-dim);
+    border-inline-start: 3px solid var(--neon-cyan);
+    border-radius: 12px;
+}
+
+.home-gig-link {
+    color: #fff;
+    text-decoration-color: var(--neon-cyan);
+    text-underline-offset: 0.18em;
+}
+
+.home-gig-link:hover {
+    color: var(--neon-cyan);
+}
+
+.home-landing a:focus-visible {
+    outline: 2px solid var(--neon-cyan);
+    outline-offset: 3px;
+}
+
+.home-directories {
+    border-top: 1px solid var(--border-dim);
+}

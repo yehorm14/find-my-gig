@@ -5,7 +5,7 @@ from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from django.contrib.auth.validators import UnicodeUsernameValidator
 
-from gigs.models import Band, BandInterest, Listing, Musician
+from gigs.models import Band, BandInterest, Listing
 
 # ==========================================
 # --- HELPER MIXINS ---
@@ -48,32 +48,6 @@ class UserSignUpForm(StyledFormMixin, UserCreationForm):
         for field_name, field in self.fields.items():
             if field.label:
                 field.widget.attrs['placeholder'] = f'Enter your {field.label.lower()}'
-
-
-# ==========================================
-# --- PROFILE MANAGEMENT FORMS ---
-# ==========================================
-
-class MusicianProfileForm(StyledFormMixin, forms.ModelForm):
-    """Form for editing a Musician's profile details."""
-    class Meta:
-        model = Musician
-        fields = ['instruments', 'bio', 'age', 'profile_picture', 'media_link', 'location']
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.apply_custom_styles()
-
-
-class BandProfileForm(StyledFormMixin, forms.ModelForm):
-    """Form for editing a Band or Venue's profile details."""
-    class Meta:
-        model = Band
-        fields = ['name', 'location', 'bio', 'profile_picture']
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.apply_custom_styles()
 
 
 # ==========================================
