@@ -23,6 +23,11 @@ function getCookie(name) {
  * reading data.success / data.error.
  */
 function readJson(response) {
+    if (response.status === 401) {
+        // Session expired or signed out in another tab: go to login and come back.
+        redirectToLogin();
+        return Promise.resolve({ success: false, error: 'login_required' });
+    }
     return response.json().catch(function () {
         return { success: false, error: 'Something went wrong (' + response.status + ')' };
     });
@@ -56,8 +61,8 @@ function isLoggedIn() {
  * Redirects unauthenticated users to the login page, retaining their current destination.
  */
 function redirectToLogin() {
-    const currentPage = window.location.pathname;
-    window.location.href = '/login/?next=' + currentPage;
+    const currentPage = window.location.pathname + window.location.search;
+    window.location.href = '/login/?next=' + encodeURIComponent(currentPage);
 }
 
 /**
