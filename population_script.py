@@ -188,11 +188,22 @@ def set_seeded_password(user):
         user.set_unusable_password()
 
 
+def lock_published_demo_passwords():
+    """Outside DEBUG, a database seeded by an older version must not keep the published password."""
+    if settings.DEBUG:
+        return
+    for user in User.objects.filter(username__in=DEMO_USERNAMES):
+        if user.has_usable_password():
+            user.set_unusable_password()
+            user.save(update_fields=["password"])
+
+
 def populate(reset=False):
     # Fixed seed so every deploy / cold start produces the same demo dataset.
     random.seed(20260101)
     if User.objects.filter(is_superuser=False).exists() and not reset:
         print("Database already has users; skipping. Use --reset to wipe them and reseed.")
+        lock_published_demo_passwords()
         return
 
     clear_data()

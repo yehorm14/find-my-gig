@@ -419,7 +419,8 @@ document.addEventListener('DOMContentLoaded', function () {
 function readJsonResponse(response) {
     if (response.status === 401 && typeof redirectToLogin === 'function') {
         redirectToLogin();
-        return Promise.resolve({ success: false, error: 'login_required' });
+        // Never settles: the page is leaving, so callers must not show an error first.
+        return new Promise(function () {});
     }
     const contentType = response.headers && response.headers.get ? (response.headers.get('content-type') || '') : 'application/json';
     if (response.redirected || !contentType.includes('json')) {
