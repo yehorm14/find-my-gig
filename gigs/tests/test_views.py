@@ -464,3 +464,70 @@ class PaginationTests(ViewBaseTestCase):
     def test_no_pagination_nav_when_one_page(self):
         response = self.client.get(reverse('gigs:gig_listings'), {'instrument': 'Drums'})
         self.assertNotContains(response, 'Page navigation')
+
+
+class InputValidationTests(ViewBaseTestCase):
+    """Issue #37: listing, reach-out and signup input stays within the model limits."""
+
+    def post_listing(self, **overrides):
+        payload = {'title': 'Drummer wanted', 'req_instruments': 'Drums', 'description': 'Weekly rehearsals',
+                   'location': 'Glasgow', 'date': str(timezone.localdate() + timedelta(days=5))}
+        payload.update(overrides)
+        self.client.login(username='banduser', password='pass123')
+        return self.client.post(reverse('gigs:create_gig_listing'), data=json.dumps(payload),
+                                content_type='application/json')
+
+    def test_valid_listing_is_created(self):
+        self.assertTrue(self.post_listing().json()['success'])
+
+    def test_each_over_long_listing_field_is_rejected(self):
+        before = Listing.objects.count()
+        for field, limit in (('title', 50), ('req_instruments', 100), ('location', 100), ('description', 1000)):
+            with self.subTest(field=field):
+                response = self.post_listing(**{field: 'x' * (limit + 1)})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json(), {'success': False, 'error': 'field_too_long'})
+        self.assertEqual(Listing.objects.count(), before)
+
+    def test_listing_fields_at_the_limit_are_accepted(self):
+        response = self.post_listing(title='x' * 50, description='y' * 1000)
+        self.assertTrue(response.json()['success'])
+
+    def test_listing_with_a_bad_date_is_invalid_data(self):
+        response = self.post_listing(date='not-a-date')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()['error'], 'invalid_data')
+
+    def test_listing_json_that_is_not_an_object_is_rejected(self):
+        self.client.login(username='banduser', password='pass123')
+        response = self.client.post(reverse('gigs:create_gig_listing'), data=json.dumps(['x']),
+                                    content_type='application/json')
+        self.assertEqual(response.status_code, 400)
+
+    def test_over_long_reach_out_message_is_rejected(self):
+        from gigs.models import BandInterest
+        self.client.login(username='banduser', password='pass123')
+        url = reverse('gigs:send_interest', args=[self.musician.id])
+        response = self.client.post(url, data=json.dumps({'message': 'x' * 501}), content_type='application/json')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()['error'], 'message_too_long')
+        self.assertFalse(BandInterest.objects.exists())
+        response = self.client.post(url, data=json.dumps({'message': 'x' * 500}), content_type='application/json')
+        self.assertTrue(response.json()['success'])
+
+    def band_signup(self, band_name):
+        return self.client.post(reverse('gigs:signup'), data={
+            'username': 'new_band', 'email': 'nb@example.com', 'password1': 'SecurePassword123!',
+            'password2': 'SecurePassword123!', 'user_type': 'band', 'band_name': band_name})
+
+    def test_band_signup_needs_a_band_name(self):
+        for name in ('', '   ', 'x' * 51):
+            with self.subTest(name=name[:5]):
+                response = self.band_signup(name)
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, 'band or venue name')
+                self.assertFalse(User.objects.filter(username='new_band').exists())
+
+    def test_band_signup_with_a_50_character_name_works(self):
+        self.assertEqual(self.band_signup('x' * 50).status_code, 302)
+        self.assertTrue(Band.objects.filter(user__username='new_band').exists())
