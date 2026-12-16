@@ -1,10 +1,10 @@
 import logging
-import requests
 
-from django.db import models
-from django.contrib.auth.models import User
+import requests
 from django.conf import settings
-from django.core.validators import MinValueValidator, MaxValueValidator
+from django.contrib.auth.models import User
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
 
 logger = logging.getLogger(__name__)
 

@@ -1,0 +1,14 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = ["gigs/migrations", "media", "staticfiles"]
+
+[tool.ruff.lint]
+# pyflakes, pycodestyle errors, isort
+select = ["F", "E", "I"]
+# Long lines are left alone until the owner agrees to a repo-wide reformat.
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# Django must be set up before the models can be imported.
+"population_script.py" = ["E402"]

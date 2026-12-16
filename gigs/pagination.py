@@ -1,6 +1,5 @@
 from django.core.paginator import Paginator
 
-
 LIST_PAGE_SIZE = 20
 
 

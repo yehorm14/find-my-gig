@@ -9,7 +9,7 @@ from django.test import override_settings
 from django.urls import reverse
 from PIL import Image
 
-from gigs.models import Band, MediaLink, Musician
+from gigs.models import MediaLink, Musician
 from gigs.tests.test_views import ViewBaseTestCase
 
 
