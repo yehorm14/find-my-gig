@@ -326,6 +326,9 @@ def signup_choice(request):
             return render(request, 'gigs/signup.html', {
                 'user_form': user_form,
                 'error_message': f'Please enter a band or venue name of up to {BAND_NAME_MAX_LENGTH} characters.',
+                'user_type': user_type,
+                'band_name': band_name[:BAND_NAME_MAX_LENGTH],
+                'band_name_max_length': BAND_NAME_MAX_LENGTH,
             })
 
         if user_form.is_valid():
@@ -340,9 +343,14 @@ def signup_choice(request):
             login(request, user)
             return redirect('gigs:my_profile')
 
-        return render(request, 'gigs/signup.html', {'user_form': user_form})
+        return render(request, 'gigs/signup.html', {
+            'user_form': user_form,
+            'user_type': user_type,
+            'band_name': band_name[:BAND_NAME_MAX_LENGTH],
+            'band_name_max_length': BAND_NAME_MAX_LENGTH,
+        })
 
-    return render(request, 'gigs/signup.html')
+    return render(request, 'gigs/signup.html', {'band_name_max_length': BAND_NAME_MAX_LENGTH})
 
 
 @json_login_required

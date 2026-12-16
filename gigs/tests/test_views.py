@@ -530,6 +530,21 @@ class InputValidationTests(ViewBaseTestCase):
                 self.assertContains(response, 'band or venue name')
                 self.assertFalse(User.objects.filter(username='new_band').exists())
 
+    def test_failed_band_signup_stays_a_band_signup(self):
+        """A rejected band name re-renders with Band selected and the field shown, so a retry is not a musician signup."""
+        response = self.band_signup('x' * 51)
+        html = response.content.decode()
+        self.assertRegex(html, r'id="radio-band" value="band"\s+checked')
+        self.assertNotRegex(html, r'id="radio-musician" value="musician"\s+checked')
+        self.assertIn('id="band-name-field" style="display: block;"', html)
+        self.assertIn('maxlength="50"', html)
+        self.assertIn('value="' + 'x' * 50 + '"', html)
+
+    def test_signup_page_defaults_to_musician(self):
+        html = self.client.get(reverse('gigs:signup')).content.decode()
+        self.assertRegex(html, r'id="radio-musician" value="musician"\s+checked')
+        self.assertIn('id="band-name-field" style="display: none;"', html)
+
     def test_band_signup_with_a_50_character_name_works(self):
         self.assertEqual(self.band_signup('x' * 50).status_code, 302)
         self.assertTrue(Band.objects.filter(user__username='new_band').exists())

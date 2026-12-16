@@ -131,8 +131,9 @@ class Listing(models.Model):
 
         api_key = settings.GOOGLE_MAPS_BACKEND_KEY
         if not api_key:
-            # geocoded_location keeps the old text, so the new location stays
-            # eligible for a lookup once a key is configured.
+            # Forget which text was geocoded, so any location (even one that was
+            # geocoded before) gets a lookup once a key is configured.
+            self.geocoded_location = ''
             logger.info("GOOGLE_MAPS_BACKEND_KEY not set; skipping geocoding for '%s'", self.location)
             return
 
