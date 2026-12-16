@@ -37,16 +37,17 @@ logger = logging.getLogger(__name__)
 # --- 1. CORE PAGES (Browsing & Viewing) ---
 # ==============================================================================
 
+def _open_gigs():
+    return Listing.objects.filter(deadline__gte=timezone.localdate())
+
+
 def home(request):
-    """
-    Handles the main landing page (/). 
-    Redirects logged-in users directly to their dashboard.
-    """
+    """Show an open gig to visitors and send signed-in users to their dashboard."""
     if request.user.is_authenticated:
         return redirect('gigs:dashboard')
-        
-    context = {'welcome_message': 'Welcome to Find My Gig!'}
-    return render(request, 'gigs/home.html', context)
+
+    featured_gig = _open_gigs().select_related('band').order_by('deadline', 'id').first()
+    return render(request, 'gigs/home.html', {'featured_gig': featured_gig})
 
 
 def gig_listings(request):
@@ -54,11 +55,8 @@ def gig_listings(request):
     Handles the main Gig list page with dropdown filtering and sorting.
     Gigs whose deadline has passed are hidden unless ?show_past=1 is given.
     """
-    gigs_queryset = Listing.objects.all()
-
     show_past = request.GET.get('show_past') == '1'
-    if not show_past:
-        gigs_queryset = gigs_queryset.filter(deadline__gte=timezone.localdate())
+    gigs_queryset = Listing.objects.all() if show_past else _open_gigs()
 
     # Extract filter and sort parameters from URL
     instrument_filter = request.GET.get('instrument', '')
