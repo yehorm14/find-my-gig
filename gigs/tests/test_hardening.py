@@ -8,7 +8,7 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from gigs.models import Application, Band, Listing
+from gigs.models import Application, Band, Listing, Musician
 from gigs.tests.test_views import ViewBaseTestCase
 
 
