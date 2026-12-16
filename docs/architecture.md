@@ -57,7 +57,7 @@ flowchart LR
 | `gigs/pagination.py`, `gigs/context_processors.py` | Shared pagination helper; profile type and demo flags for templates | models | indirect only |
 | `gigs/admin.py` | Django admin registrations | models | `test_demo.py` |
 | `templates/gigs/` | 27 pages extending `base.html`, plus `_pagination.html` and reset emails | static | via view tests |
-| `static/find_my_gig/` | `style.css`; JS for auth pages, dashboard, gigs, filters, navbar, utils, media state (`review.js` is unreferenced) | backend JSON endpoints | `gigs/tests/js/dashboard_profile.test.js` (Node, run from `test_dashboard_js.py`) |
+| `static/find_my_gig/` | `style.css`; JS for auth pages, dashboard, gigs, filters, navbar, utils, media state | backend JSON endpoints | `gigs/tests/js/dashboard_profile.test.js` (Node, run from `test_dashboard_js.py`) |
 | `population_script.py` | Seeds 10 bands, 30 musicians, 30 listings, applications, reviews; two demo logins | models, picsum.photos | none |
 
 ## Data flow
