@@ -143,9 +143,9 @@ class SecurityViewTests(TestCase):
     def test_ajax_apply_requires_login(self):
         """EDGE CASE: Anonymous user trying to hit the apply endpoint"""
         response = self.client.post(reverse('gigs:apply_gig', args=[self.listing.id]))
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 401)
         self.assertEqual(response.json()['success'], False)
-        self.assertEqual(response.json()['error'], 'not_logged_in')
+        self.assertEqual(response.json()['error'], 'login_required')
 
 class AccountManagementTests(TestCase):
     """EDGE CASE: Verifying that users can successfully register and update their profiles."""
@@ -256,8 +256,8 @@ class ApplicationDecisionTests(ViewBaseTestCase):
     def test_anonymous_cannot_change_status(self):
         for action in ('accept', 'decline'):
             response = self.client.post(self.url(action))
-            self.assertEqual(response.status_code, 403)
-            self.assertEqual(response.json(), {'success': False, 'error': 'not_logged_in'})
+            self.assertEqual(response.status_code, 401)
+            self.assertEqual(response.json(), {'success': False, 'error': 'login_required'})
             self.assertEqual(self.status(), 'Pending')
 
     def test_get_is_rejected_and_changes_nothing(self):
@@ -546,3 +546,32 @@ class SubresourceIntegrityTests(ViewBaseTestCase):
             with self.subTest(tag=tag[:80]):
                 self.assertRegex(tag, r'integrity="sha384-[A-Za-z0-9+/=]{64}"')
                 self.assertIn('crossorigin="anonymous"', tag)
+
+
+class AnonymousJsonEndpointTests(ViewBaseTestCase):
+    """Issue #39: logged-out calls to JSON endpoints get a JSON 401, not a login redirect."""
+
+    def test_every_json_endpoint_answers_401_json(self):
+        from gigs.models import BandInterest
+        interest = BandInterest.objects.create(band=self.band, musician=self.musician, message='hi')
+        application = Application.objects.create(applicant=self.musician_user, listing=self.listing)
+        urls = [
+            reverse('gigs:update_profile'),
+            reverse('gigs:delete_account'),
+            reverse('gigs:create_gig_listing'),
+            reverse('gigs:delete_listing', args=[self.listing.id]),
+            reverse('gigs:send_interest', args=[self.musician.id]),
+            reverse('gigs:delete_interest', args=[interest.id]),
+            reverse('gigs:accept_application', args=[application.id]),
+            reverse('gigs:decline_application', args=[application.id]),
+            reverse('gigs:apply_gig', args=[self.listing.id]),
+            reverse('gigs:save_gig', args=[self.listing.id]),
+        ]
+        for url in urls:
+            with self.subTest(url=url):
+                response = self.client.post(url, data='{}', content_type='application/json')
+                self.assertEqual(response.status_code, 401)
+                self.assertEqual(response.json(), {'success': False, 'error': 'login_required'})
+        self.assertTrue(Listing.objects.filter(id=self.listing.id).exists())
+        self.assertTrue(BandInterest.objects.filter(id=interest.id).exists())
+        self.assertEqual(User.objects.filter(id=self.band_user.id).count(), 1)

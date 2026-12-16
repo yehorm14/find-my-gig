@@ -281,6 +281,25 @@ def create_gig(request):
     return render(request, 'gigs/create_gig.html')
 
 
+def login_required_error():
+    """JSON answer for an anonymous call to an AJAX endpoint (the JS sends the user to login)."""
+    return JsonResponse({'success': False, 'error': 'login_required'}, status=401)
+
+
+def json_login_required(view_func):
+    """
+    Like @login_required, but for JSON endpoints: an anonymous request gets a
+    401 JSON error instead of a 302 to the HTML login page, which fetch would
+    follow and then fail to parse.
+    """
+    @functools.wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return login_required_error()
+        return view_func(request, *args, **kwargs)
+    return wrapper
+
+
 # ==============================================================================
 # --- 3. AUTHENTICATION & SETTINGS ---
 # ==============================================================================
@@ -331,7 +350,7 @@ def signup_choice(request):
     return render(request, 'gigs/signup.html')
 
 
-@login_required
+@json_login_required
 def update_profile(request):
     """
     Handles saving profile edits (bio, picture, instruments, etc.) via AJAX.
@@ -422,7 +441,7 @@ def update_profile(request):
     return json_success(media_links=[{'id': link.id, 'url': link.url} for link in saved_links])
 
 
-@login_required
+@json_login_required
 def delete_account(request):
     """Permanently deletes the logged-in user and their cascaded profile."""
     if request.method == 'POST':
@@ -437,7 +456,7 @@ def delete_account(request):
 # --- 4. AJAX ACTIONS (Gigs, Apps, Bookmarks) ---
 # ==============================================================================
 
-@login_required
+@json_login_required
 def create_gig_listing(request):
     """
     Allows a Band to post a new Gig via an AJAX payload.
@@ -492,7 +511,7 @@ def create_gig_listing(request):
     return json_error('Invalid request method', 405)
 
     
-@login_required
+@json_login_required
 def delete_listing(request, listing_id):
     """Allows a Band to delete their own listing."""
     if request.method == 'POST':
@@ -510,8 +529,8 @@ def delete_listing(request, listing_id):
 def json_error(error, status=400):
     """
     Standard failure payload for the AJAX endpoints. The HTTP status says what
-    kind of failure it was: 400 bad input, 403 not allowed (wrong role or not
-    logged in), 404 not found, 405 wrong method.
+    kind of failure it was: 400 bad input, 401 not logged in, 403 not allowed
+    (wrong role), 404 not found, 405 wrong method.
     """
     return JsonResponse({'success': False, 'error': error}, status=status)
 
@@ -541,7 +560,7 @@ def listing_action(view_func):
         if request.method != 'POST':
             return json_error('Invalid request', 405)
         if not request.user.is_authenticated:
-            return json_error('not_logged_in', 403)
+            return login_required_error()
         try:
             listing = Listing.objects.get(id=gig_id)
         except Listing.DoesNotExist:
@@ -580,7 +599,7 @@ def _set_application_status(request, application_id, status):
     if request.method != 'POST':
         return json_error('invalid_request', 405)
     if not request.user.is_authenticated:
-        return json_error('not_logged_in', 403)
+        return login_required_error()
     if not hasattr(request.user, 'band'):
         return json_error('not_a_band', 403)
     try:
@@ -698,7 +717,7 @@ def submit_musician_review(request, musician_id):
     return render(request, 'gigs/musician_review.html', {'musician': musician, 'form': form}, status=status)
 
 
-@login_required
+@json_login_required
 def send_interest(request, musician_id):
     """Allows a Band to send a simple interest message to a Musician via AJAX."""
     if request.method == 'POST':
@@ -741,7 +760,7 @@ def my_inbox(request):
     return render(request, 'gigs/my_inbox.html', {'messages': messages})
 
 
-@login_required
+@json_login_required
 def delete_interest(request, interest_id):
     """Allows a Musician to delete an interest message from their inbox via AJAX."""
     if request.method == 'POST':
