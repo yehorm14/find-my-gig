@@ -757,8 +757,8 @@ def my_inbox(request):
     if not hasattr(request.user, 'musician'):
         return redirect('gigs:dashboard')
 
-    messages = request.user.musician.received_interests.all().order_by('-created_at')
-    return render(request, 'gigs/my_inbox.html', {'messages': messages})
+    interests = request.user.musician.received_interests.all().order_by('-created_at')
+    return render(request, 'gigs/my_inbox.html', {'interests': interests})
 
 
 @json_login_required
