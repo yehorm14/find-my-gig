@@ -8,7 +8,12 @@ from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.static import serve
 
+from find_my_gig.health import healthz
+
 urlpatterns = [
+    # Health check for the host
+    path('healthz', healthz, name='healthz'),
+
     # Admin Panel
     path('admin/', admin.site.urls),
     
@@ -17,7 +22,7 @@ urlpatterns = [
 ]
 
 # Uploaded media (profile pictures). Served by Django in development, or in
-# production when SERVE_MEDIA=true (demo deployments only, see settings.py).
+# production when SERVE_MEDIA=true (see settings.py).
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 elif settings.SERVE_MEDIA:

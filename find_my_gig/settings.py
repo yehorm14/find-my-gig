@@ -36,6 +36,12 @@ def env_list(name, default=''):
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Where the database and uploaded pictures live. The project folder by default;
+# on a host with a persistent disk, the disk's mount path. It is never created
+# here: if the disk is missing the app must fail instead of silently writing to
+# storage that the next deploy throws away.
+DATA_DIR = Path(os.environ.get('DATA_DIR') or BASE_DIR)
+
 LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/dashboard/'
 LOGOUT_REDIRECT_URL = '/'
@@ -103,6 +109,7 @@ if not DEBUG and not TESTING and env_bool('SECURE_SSL', True):
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = True
+    SECURE_REDIRECT_EXEMPT = [r'^healthz$']  # so the host's health check reaches the view
     SECURE_HSTS_SECONDS = 3600  # modest: one hour
     SECURE_CONTENT_TYPE_NOSNIFF = True
 
@@ -164,7 +171,15 @@ TEST_RUNNER = 'find_my_gig.test_runner.OfflineDiscoverRunner'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': str(BASE_DIR / 'db.sqlite3'),
+        'NAME': str(DATA_DIR / 'db.sqlite3'),
+        'OPTIONS': {
+            # Several gunicorn threads write at once. WAL lets reads continue
+            # during a write; IMMEDIATE plus the timeout makes writers queue
+            # instead of failing with "database is locked".
+            'timeout': 20,
+            'transaction_mode': 'IMMEDIATE',
+            'init_command': 'PRAGMA journal_mode=WAL;',
+        },
     }
 }
 
@@ -220,10 +235,10 @@ STORAGES = {
 
 # Media Files
 MEDIA_URL = '/media/'
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
-# Serve uploaded media through Django when DEBUG is false. Only suitable for a
-# demo: it is slow and the files live on the host's disk (ephemeral on Render).
-# Use object storage (S3 etc.) for anything real.
+MEDIA_ROOT = str(DATA_DIR / 'media')
+# Serve uploaded media through Django when DEBUG is false. Fine for low traffic
+# with DATA_DIR on a persistent disk (ADR-006). Move to object storage (S3 etc.)
+# before running more than one instance.
 SERVE_MEDIA = env_bool('SERVE_MEDIA')
 
 # Default primary key field type
