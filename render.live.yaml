@@ -1,0 +1,53 @@
+# Proposed writable site with a persistent disk (ADR-006). Nothing uses this file
+# until someone creates a Render Blueprint with this path. It is a PAID setup of
+# about 8.25 USD a month. The read-only demo stays in render.yaml.
+# Read "Release" and "Undo" in docs/DEPLOY.md first.
+services:
+  - type: web
+    name: find-my-gig-live
+    region: frankfurt
+    branch: main
+    runtime: python
+    # Smallest paid plan. Free services cannot have a disk or send email (SMTP).
+    plan: 0.5c-512mb
+    # No migrate or seeding here: the disk is not attached during the build.
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: ./scripts/start.sh
+    healthCheckPath: /healthz
+    # Each deploy stops the site for a short time (single disk), so only deploy
+    # commits that passed CI.
+    autoDeployTrigger: checksPass
+    disk:
+      name: find-my-gig-data
+      mountPath: /var/data
+      sizeGB: 5 # can be increased later, never decreased
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATA_DIR
+        value: /var/data
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "false"
+      - key: BEHIND_PROXY
+        value: "true"
+      - key: SERVE_MEDIA
+        value: "true"
+      - key: DEMO_MODE
+        value: "false"
+      # Render asks for sync: false values only when the Blueprint is created.
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: EMAIL_USER
+        sync: false
+      - key: EMAIL_PASS
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: GOOGLE_MAPS_FRONTEND_KEY
+        sync: false
+      - key: GOOGLE_MAPS_BACKEND_KEY
+        sync: false

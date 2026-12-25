@@ -3,7 +3,7 @@
 _Last updated: 2026-12-15_
 
 ## Overview
-Find My Gig is a two-sided marketplace: bands post gig listings, musicians browse, apply, bookmark and review them, and bands browse a musician directory and send reach-out messages. It is a single Django project (`find_my_gig`) with one app (`gigs`) that renders server-side templates; a few JSON endpoints are called from vanilla JavaScript with `fetch`. Data lives in SQLite. Google Maps (geocoding on save, a map on each gig) is optional. It deploys to Render's free plan and has a read-only demo mode for portfolio visitors.
+Find My Gig is a two-sided marketplace: bands post gig listings, musicians browse, apply, bookmark and review them, and bands browse a musician directory and send reach-out messages. It is a single Django project (`find_my_gig`) with one app (`gigs`) that renders server-side templates; a few JSON endpoints are called from vanilla JavaScript with `fetch`. Data lives in SQLite. Google Maps (geocoding on save, a map on each gig) is optional. It deploys to Render's free plan as a read-only demo for portfolio visitors. A setup for a writable site is prepared but not in use (ADR-006, proposed).
 
 ```mermaid
 flowchart LR
@@ -40,7 +40,7 @@ flowchart LR
 | Database | SQLite | bundled | no `DATABASE_URL` support |
 | Frontend | Bootstrap 5.3.0, Bootstrap Icons 1.11.1, vanilla ES6 | CDN, pinned | no build step |
 | CI | GitHub Actions | `ci.yml` | migration check, collectstatic, tests |
-| Hosting | Render (free plan) | `render.yaml` | ephemeral disk |
+| Hosting | Render (free plan) | `render.yaml` | ephemeral disk. `render.live.yaml` is the proposed writable service with a persistent disk |
 
 ## Modules
 | Module / path | Responsibility | Depends on | Tests |
@@ -90,13 +90,13 @@ flowchart LR
 ## Running and deploying
 - **Locally:** see `CLAUDE.md` commands and `README.md`. Tests need only `DJANGO_SECRET_KEY`; they run offline.
 - **CI:** `.github/workflows/ci.yml` on push to `main` and on every pull request: `makemigrations --check --dry-run`, `collectstatic`, `manage.py test` on Python 3.12.
-- **Deploy:** Render blueprint `render.yaml`. Build: install, collectstatic, migrate, seed. Start: migrate, seed (skips if users exist), `gunicorn find_my_gig.wsgi`. `DEMO_MODE` is not set in the blueprint. No live URL is published yet (`docs/DEPLOY.md`).
+- **Deploy:** the demo uses the Render blueprint `render.yaml` with `DEMO_MODE=true`. Build: install, collectstatic, migrate, seed. Start: migrate, seed (skips if users exist), `gunicorn find_my_gig.wsgi`. The proposed writable site uses `render.live.yaml` and `scripts/start.sh` (back up the database, migrate, gunicorn), with the database and pictures in `DATA_DIR` on a disk. See `docs/DEPLOY.md`.
 
 ## Known limits
-- SQLite and uploaded media sit on Render's free-plan disk. Data is not durable across deploys; restarts most likely return to the build-time snapshot (unverified on the live service). Fine for a demo, not for real users.
+- The demo's SQLite file and uploads sit on an ephemeral disk and reset on each deploy. The proposed writable site keeps both on one persistent disk, so it runs as a single instance and stops for a short time on each deploy (ADR-006).
 - Seeded gig deadlines are 1 to 60 days after the seed run, and past gigs are hidden, so a database that is not reseeded shows no gigs after about 60 days.
-- `DEMO_MODE` is off by default and not set in `render.yaml`, so the public service is writable unless the variable is set by hand.
-- Geocoding is a blocking HTTP call inside `Listing.save()` (up to 5 s on the request path). gunicorn runs with default workers (`render.yaml:9`), so one slow call can stall the whole site.
+- Profile pictures have no size limit, are served at full size, and stay on disk after they are replaced or the account is deleted.
+- Geocoding is a blocking HTTP call inside `Listing.save()` (up to 5 s on the request path). The demo runs gunicorn's default single worker, so one slow call can stall it. The writable site runs 2 workers with 4 threads (`scripts/start.sh`).
 - One 739-line `views.py` mixes HTML views, JSON endpoints and validation; JSON endpoints behind `@login_required` answer logged-out calls with an HTML redirect.
 - No linter or formatter; style is kept by hand.
 - Without SMTP settings, password reset emails go to the console in production.
