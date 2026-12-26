@@ -19,8 +19,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
 
-            const firstname = document.getElementById('firstname')?.value.trim() || '';   
-            const surname = document.getElementById('surname')?.value.trim() || ''; 
+            // Bands have no name fields. Leaving them out keeps the saved names.
+            const names = {};
+            ['firstname', 'surname'].forEach(function (id) {
+                const input = document.getElementById(id);
+                if (input) { names[id] = input.value.trim(); }
+            });
             const bandName = document.getElementById('band-name')?.value.trim() || '';
             const profileAbout = document.getElementById('profile-about')?.value.trim() || '';
             const profileAge = document.getElementById('profile-age')?.value || '';
@@ -46,8 +50,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (hasPicture){
                 const formData = new FormData();
                 formData.append('username', username);
-                formData.append('firstname', firstname);
-                formData.append('surname', surname);
+                Object.entries(names).forEach(([name, value]) => formData.append(name, value));
                 formData.append('band_name', bandName);
                 formData.append('about', profileAbout);
                 formData.append('age', profileAge);
@@ -60,8 +63,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 requestConfig.headers['Content-Type'] = 'application/json';
                 requestConfig.body = JSON.stringify({
                     username: username,
-                    firstname: firstname,   
-                    surname: surname, 
+                    ...names,
                     band_name: bandName,
                     about: profileAbout,
                     age: profileAge,
@@ -104,7 +106,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 .join('; ');
             showStatusMessage('status-message', `Please fix: ${details}`, 'error');
         } else {
-            showStatusMessage('status-message', 'Something went wrong, try again', 'error');
+            showStatusMessage('status-message', data.message || 'Something went wrong, try again', 'error');
         }
     }
 
@@ -195,9 +197,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 .then(data => {
                     if (data.success) {
                         window.location.href = '/';
+                    } else {
+                        showStatusMessage('status-message', data.message || 'Could not delete your account', 'error');
                     }
                 })
-                .catch(() => window.location.href = '/');
+                .catch(() => showStatusMessage('status-message', 'Could not reach the site. Your account has not been confirmed as deleted. Reload the page to check.', 'error'));
             }
         });
     }
@@ -227,13 +231,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         applicationCard.remove();
                         showStatusMessage('status-message', 'Application withdrawn', 'success');
                     } else {
-                        showStatusMessage('status-message', data.error || data.message || 'Could not withdraw application', 'error');
+                        showStatusMessage('status-message', data.message || data.error || 'Could not withdraw application', 'error');
                     }
                 })
-                .catch(() => {
-                    applicationCard.remove();
-                    showStatusMessage('status-message', 'Application withdrawn', 'success');
-                });
+                .catch(() => showStatusMessage('status-message', 'Could not reach the site. Your application has not been confirmed as withdrawn. Reload the page to check.', 'error'));
             }
         });
     });
@@ -293,6 +294,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 location: gigLocation
             };
 
+            createGigBtn.disabled = true;
             fetch('/dashboard/my-listings/create/', {
                 method: 'POST',
                 headers: {
@@ -307,10 +309,14 @@ document.addEventListener('DOMContentLoaded', function () {
                     showStatusMessage('status-message', 'Gig listing created successfully', 'success');
                     window.location.href = '/dashboard/my-listings/';
                 } else {
-                    showStatusMessage('status-message', 'Something went wrong, try again', 'error');
+                    createGigBtn.disabled = false;
+                    showStatusMessage('status-message', data.message || 'Something went wrong, try again', 'error');
                 }
             })
-            .catch(() => showStatusMessage('status-message', 'Network error', 'error'));
+            .catch(() => {
+                createGigBtn.disabled = false;
+                showStatusMessage('status-message', 'Could not reach the site. Check My Listings before trying again, because the gig may have been posted.', 'error');
+            });
         });
     }
 
@@ -336,12 +342,11 @@ document.addEventListener('DOMContentLoaded', function () {
                         if (data.success) {
                             listingCard.remove();
                             showStatusMessage('status-message', 'Listing deleted', 'success');
+                        } else {
+                            showStatusMessage('status-message', data.message || 'Could not delete the listing', 'error');
                         }
                     })
-                    .catch(() => {
-                        listingCard.remove();
-                        showStatusMessage('status-message', 'Listing deleted', 'success');
-                    });
+                    .catch(() => showStatusMessage('status-message', 'Could not reach the site. The listing has not been confirmed as deleted. Reload the page to check.', 'error'));
                 }
             }
         });
@@ -475,6 +480,7 @@ function addMediaLinkToList(url, mediaId){
         link.target = '_blank';
 
         const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';  // otherwise Enter in any profile field presses it
         deleteBtn.textContent = 'Delete File';
         deleteBtn.classList.add('delete-media-btn');
         deleteBtn.dataset.mediaId = mediaId;

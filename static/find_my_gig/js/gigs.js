@@ -36,19 +36,16 @@ document.addEventListener('DOMContentLoaded', function () {
                         const listingCard = applyBtn.closest('.listing-card') || applyBtn.closest('.card');
                         if (listingCard) {
                             const reviewBtn = listingCard.querySelector('.review-btn');
-                            if (reviewBtn) {
-                                if (isApplying) {
-                                    reviewBtn.classList.remove('d-none'); // Unhide on Apply
-                                } else {
-                                    reviewBtn.classList.add('d-none');    // Hide on Withdraw
-                                }
+                            // Only an accepted application can be reviewed, so applying never shows it.
+                            if (reviewBtn && !isApplying) {
+                                reviewBtn.classList.add('d-none');
                             }
                         }
                         // --------------------------------------------
 
                         showStatusMessage('status-message', isApplying ? 'Application submitted!' : 'Application withdrawn.', 'success');
                     } else {
-                        showStatusMessage('status-message', data.error || 'Something went wrong', 'error');
+                        showStatusMessage('status-message', data.message || data.error || 'Something went wrong', 'error');
                     }
                 })
                 .catch(() => showStatusMessage('status-message', 'Network error.', 'error'));
@@ -78,7 +75,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         bookmarkBtn.classList.toggle('btn-light');
                         showStatusMessage('status-message', isSaving ? 'Gig saved!' : 'Removed from saved.', 'success');
                     } else {
-                        showStatusMessage('status-message', data.error || 'Something went wrong', 'error');
+                        showStatusMessage('status-message', data.message || data.error || 'Something went wrong', 'error');
                     }
                 })
                 .catch(() => showStatusMessage('status-message', 'Network error.', 'error'));
@@ -113,18 +110,15 @@ document.addEventListener('DOMContentLoaded', function () {
                     btn.className = isApplied ? 'btn apply-btn rounded-pill px-4 py-2' : 'btn withdraw-btn rounded-pill px-4 py-2';
                     
                     const reviewBtn = document.getElementById('gig-detail-review-btn');
-                    if (reviewBtn) {
-                        if (isApplied) {
-                            reviewBtn.classList.add('d-none');    // Hide on Withdraw
-                        } else {
-                            reviewBtn.classList.remove('d-none'); // Unhide on Apply
-                        }
+                    // Only an accepted application can be reviewed, so applying never shows it.
+                    if (reviewBtn && isApplied) {
+                        reviewBtn.classList.add('d-none');
                     }
                     // --------------------------------------------
 
                     showStatusMessage('gig-detail-status', isApplied ? 'Application withdrawn.' : 'Application submitted!', 'success');
                 } else {
-                    showStatusMessage('gig-detail-status', data.error || 'Something went wrong', 'error');
+                    showStatusMessage('gig-detail-status', data.message || data.error || 'Something went wrong', 'error');
                 }
             })
             .catch(() => showStatusMessage('gig-detail-status', 'Network Error', 'error'));
