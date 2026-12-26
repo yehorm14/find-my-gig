@@ -448,7 +448,8 @@ class PastGigTests(ViewBaseTestCase):
                    'date': str(timezone.localdate() - timedelta(days=1))}
         response = self.client.post(reverse('gigs:create_gig_listing'), data=json.dumps(payload),
                                     content_type='application/json')
-        self.assertEqual(response.json(), {'success': False, 'error': 'invalid_data'})
+        self.assertEqual(response.json(), {
+            'success': False, 'error': 'invalid_data', 'message': 'The date cannot be in the past.'})
         self.assertFalse(Listing.objects.filter(title='t').exists())
 
     def test_posting_today_is_allowed(self):
@@ -536,7 +537,8 @@ class InputValidationTests(ViewBaseTestCase):
             with self.subTest(field=field):
                 response = self.post_listing(**{field: 'x' * (limit + 1)})
                 self.assertEqual(response.status_code, 400)
-                self.assertEqual(response.json(), {'success': False, 'error': 'field_too_long'})
+                self.assertEqual(response.json()['error'], 'field_too_long')
+                self.assertIn('at most', response.json()['message'])
         self.assertEqual(Listing.objects.count(), before)
 
     def test_listing_fields_at_the_limit_are_accepted(self):
