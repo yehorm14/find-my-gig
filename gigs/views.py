@@ -9,7 +9,7 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -36,6 +36,12 @@ logger = logging.getLogger(__name__)
 # ==============================================================================
 # --- 1. CORE PAGES (Browsing & Viewing) ---
 # ==============================================================================
+
+LISTING_FIELD_LABELS = {
+    'title': 'Title', 'req_instruments': 'Position', 'date': 'Date',
+    'description': 'Description', 'location': 'Location',
+}
+
 
 def _open_gigs():
     return Listing.objects.filter(deadline__gte=timezone.localdate())
@@ -65,7 +71,11 @@ def gig_listings(request):
 
     # Apply filters
     if instrument_filter:
-        gigs_queryset = gigs_queryset.filter(req_instruments__icontains=instrument_filter)
+        matches = Q(req_instruments__icontains=instrument_filter)
+        if instrument_filter == 'Keys/Synth':
+            # The posting form used to save this choice as "piano".
+            matches |= Q(req_instruments__icontains='piano')
+        gigs_queryset = gigs_queryset.filter(matches)
     if date_query:
         try:
             deadline_filter = datetime.date.fromisoformat(date_query)
@@ -403,8 +413,11 @@ def update_profile(request):
     try:
         with transaction.atomic():
             user.username = account['username']
-            user.first_name = account['firstname']
-            user.last_name = account['surname']
+            # A page without these fields (the band profile) leaves them out: keep the saved names.
+            if 'firstname' in data:
+                user.first_name = account['firstname']
+            if 'surname' in data:
+                user.last_name = account['surname']
             user.save()
 
             if is_musician:
@@ -474,15 +487,16 @@ def create_gig_listing(request):
         fields = ('title', 'req_instruments', 'date', 'description', 'location')
         raw = {name: str(data.get(name) or '').strip() for name in fields}
         if not all(raw.values()):
-            return json_error('missing_fields', 400)
+            return json_error('missing_fields', 400, message='Please fill out all fields.')
 
         form = ListingCreateForm(raw)
         if not form.is_valid():
             too_long = any(e.code == 'max_length' for errs in form.errors.as_data().values() for e in errs)
-            return json_error('field_too_long' if too_long else 'invalid_data', 400)
+            details = ' '.join(f"{LISTING_FIELD_LABELS[name]}: {' '.join(errs)}" for name, errs in form.errors.items())
+            return json_error('field_too_long' if too_long else 'invalid_data', 400, message=details)
         cleaned = form.cleaned_data
         if cleaned['date'] < timezone.localdate():
-            return json_error('invalid_data')
+            return json_error('invalid_data', message='The date cannot be in the past.')
 
         try:
             listing = Listing.objects.create(
@@ -527,13 +541,16 @@ def delete_listing(request, listing_id):
     return json_error('invalid_request', 405)
 
 
-def json_error(error, status=400):
+def json_error(error, status=400, message=None):
     """
     Standard failure payload for the AJAX endpoints. The HTTP status says what
     kind of failure it was: 400 bad input, 401 not logged in, 403 not allowed
-    (wrong role), 404 not found, 405 wrong method.
+    (wrong role), 404 not found, 405 wrong method. `message` is text for the user.
     """
-    return JsonResponse({'success': False, 'error': error}, status=status)
+    payload = {'success': False, 'error': error}
+    if message:
+        payload['message'] = message
+    return JsonResponse(payload, status=status)
 
 
 def json_success(**extra):
@@ -607,9 +624,10 @@ def _set_application_status(request, application_id, status):
         application = Application.objects.get(id=application_id, listing__band=request.user.band)
     except Application.DoesNotExist:
         return json_error('not_found', 404)
-    application.status = status
-    application.save(update_fields=['status'])
-    return json_success(status=application.status)
+    # update() reports 0 rows if the musician withdrew in the meantime, where save() would crash.
+    if not Application.objects.filter(id=application.id).update(status=status):
+        return json_error('not_found', 404)
+    return json_success(status=status)
 
 
 def accept_application(request, application_id):
