@@ -1,7 +1,7 @@
 [tool.ruff]
 target-version = "py312"
 line-length = 120
-extend-exclude = ["gigs/migrations", "media", "staticfiles"]
+extend-exclude = ["gigs/migrations", "media", "staticfiles", ".github/devteam"]
 
 [tool.ruff.lint]
 # pyflakes, pycodestyle errors, isort
@@ -12,3 +12,58 @@ ignore = ["E501"]
 [tool.ruff.lint.per-file-ignores]
 # Django must be set up before the models can be imported.
 "population_script.py" = ["E402"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["gigs", "find_my_gig", "population_script.py"]
+exclude = ["/migrations/", "/tests/"]
+plugins = ["mypy_django_plugin.main"]
+check_untyped_defs = true
+
+# Errors that existed when the check was added. Remove an entry when its module is clean.
+[[tool.mypy.overrides]]
+module = "gigs.models"
+disable_error_code = ["call-arg"]
+
+[[tool.mypy.overrides]]
+module = "gigs.forms"
+disable_error_code = ["attr-defined"]
+
+[[tool.mypy.overrides]]
+module = "gigs.views"
+disable_error_code = ["var-annotated", "assignment", "arg-type"]
+
+[[tool.mypy.overrides]]
+module = "find_my_gig.urls"
+disable_error_code = ["arg-type", "list-item"]
+
+[[tool.mypy.overrides]]
+module = "find_my_gig.test_runner"
+disable_error_code = ["attr-defined"]
+
+[[tool.mypy.overrides]]
+module = "population_script"
+disable_error_code = ["misc"]
+
+[tool.django-stubs]
+django_settings_module = "find_my_gig.settings"
+
+[tool.importlinter]
+root_packages = ["gigs", "find_my_gig"]
+
+[[tool.importlinter.contracts]]
+name = "Pages use rules and forms, rules and forms use models, never the other way round"
+type = "layers"
+layers = [
+    "gigs.urls",
+    "gigs.views | gigs.directory | gigs.demo | gigs.admin",
+    "gigs.reviews | gigs.forms | gigs.pagination | gigs.context_processors",
+    "gigs.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "The app reads settings through django.conf, not from the project package"
+type = "forbidden"
+source_modules = ["gigs"]
+forbidden_modules = ["find_my_gig"]
+ignored_imports = ["gigs.tests.** -> find_my_gig.**"]
