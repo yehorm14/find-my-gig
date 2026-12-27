@@ -34,6 +34,12 @@ htmlcov/
 .pytest_cache/
 dist/
 build/
+.mypy_cache/
+.ruff_cache/
+.import_linter_cache/
+
+# Agent worktrees
+.claude/worktrees/
 
 # dev-team onboarding: private security notes, never commit
 docs/onboarding/SECURITY-PRIVATE.md
