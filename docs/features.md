@@ -1,0 +1,88 @@
+# Features
+
+What a person can do, and how to see it work. A verifier follows this page word for word.
+
+## Run the app
+
+- Install: `uv venv --allow-existing --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt -r requirements-dev.txt`
+- Fresh data: `rm -f db.sqlite3`, only in a task worktree, never in the owner's checkout
+- Start: `export DJANGO_SECRET_KEY=dev-team-test-only DEBUG=true SEED_SKIP_IMAGES=true PYTHONUNBUFFERED=1; .venv/bin/python manage.py migrate && .venv/bin/python population_script.py && .venv/bin/python manage.py runserver --noreload 127.0.0.1:8000`
+- Ready when: the output shows `Starting development server at http://127.0.0.1:8000/`
+- Stop: Ctrl-C, or `kill` with the id of the process you started. The address then refuses connections
+- Test data: 10 bands, 30 musicians and 30 gigs. `musician_1` and `band_user_1` sign in with the published sample password in the [README](../README.md#run-locally). `band_user_1` owns gig 7, "Bassist for corporate function". `musician_1` has not applied to it
+
+The sample gigs close 1 to 60 days after the data was made.
+
+## What it does
+
+### Sign up
+
+- Open: http://127.0.0.1:8000/signup/
+- Do: choose Musician or Band / Venue, fill in the form and send it. A band also needs a name
+- Expect: you are signed in and see your own profile page
+- Also try: a username that is taken, and a band without a name. Both show a message and make no account
+- Code: `gigs/views.py#signup_choice`, `gigs/forms.py#UserSignUpForm`
+- Diagram: [Sign-up](diagrams/signup.md)
+
+### Find a gig
+
+- Open: http://127.0.0.1:8000/gigs/
+- Do: choose Bass in the instrument filter and press Filter
+- Expect: only gigs for bass, the soonest deadline first
+- Also try: `?date=nonsense` in the address, which is ignored, and `?show_past=1`, which adds closed gigs
+- Code: `gigs/views.py#gig_listings`, `static/find_my_gig/js/filter.js`
+- Diagram: none, because it is one page read from one table
+
+### Apply for a gig
+
+- Open: http://127.0.0.1:8000/gigs/7/ signed in as `musician_1`
+- Do: press Apply Now
+- Expect: "Application submitted!", and the button becomes Withdraw Application, also after a reload
+- Also try: signed out, the button leads to the login page and back. A band sees no button, and the server refuses it with 403
+- Code: `gigs/views.py#apply_gig`, `static/find_my_gig/js/gigs.js`
+- Diagram: [Apply](diagrams/apply.md)
+
+### Accept or decline a musician
+
+- Open: http://127.0.0.1:8000/dashboard/my-listings/ signed in as `band_user_1`, after `musician_1` applied to gig 7
+- Do: press Accept next to `musician_1`, then Decline
+- Expect: the badge changes to Accepted, then to Declined, and stays after a reload
+- Also try: another band calling the same address gets 404 and nothing changes
+- Code: `gigs/views.py#accept_application`, `gigs/views.py#decline_application`
+- Diagram: [Accept or decline](diagrams/accept.md)
+
+### Post a gig
+
+- Open: http://127.0.0.1:8000/create-gig/ signed in as `band_user_1`
+- Do: fill in every field with a future date and press Post Gig
+- Expect: My Listings opens and shows the new gig
+- Also try: a date in the past, and a title over 50 characters sent to the server. Both are refused with a message
+- Code: `gigs/views.py#create_gig_listing`, `gigs/models.py#Listing`
+- Diagram: [Post a gig](diagrams/post-gig.md)
+
+### Review a gig
+
+- Open: http://127.0.0.1:8000/gigs/7/ signed in as `musician_1`, after `band_user_1` accepted the application
+- Do: press Leave a Review, choose a rating, write a comment and press Submit Review
+- Expect: "Your review has been successfully published!" on the gig page
+- Also try: a second review, and a review without an accepted application. Both are refused with a message
+- Code: `gigs/views.py#submit_review`, `gigs/reviews.py#gig_review_problem`
+- Diagram: [Review](diagrams/review.md)
+
+### Reach out to a musician
+
+- Open: http://127.0.0.1:8000/musicians/1/ signed in as `band_user_1`
+- Do: press Reach Out, write a message and press Send Message
+- Expect: "Message sent successfully!", and `musician_1` sees it at http://127.0.0.1:8000/dashboard/inbox/
+- Also try: a second message to the same musician, which is refused
+- Code: `gigs/views.py#send_interest`, `gigs/views.py#my_inbox`
+- Diagram: none, because it is one request that adds one row
+
+### Look around the read-only demo
+
+- Open: http://127.0.0.1:8000/ after starting the app with `DEMO_MODE=true` exported as well
+- Do: press Try as musician in the banner, open gig 7 and press Apply Now
+- Expect: the musician dashboard first, then a message that this is a read-only demo. Nothing is saved
+- Also try: signing up or logging in with a password. Both show the read-only page with status 403
+- Code: `gigs/demo.py#ReadOnlyDemoMiddleware`, `gigs/demo.py#demo_start`
+- Diagram: [Read-only demo](diagrams/demo.md)

@@ -1,0 +1,17 @@
+{
+  "base_branch": "dev",
+  "release_branch": "main",
+  "land": "pr",
+  "setup": "uv venv --quiet --allow-existing --python 3.12 .venv && uv pip install --quiet --python .venv/bin/python -r requirements.txt -r requirements-dev.txt",
+  "checks": [
+    { "name": "lint", "run": ".venv/bin/ruff check ." },
+    { "name": "structure", "run": ".venv/bin/lint-imports" },
+    { "name": "types", "run": "DJANGO_SECRET_KEY=dev-team-test-only .venv/bin/mypy" },
+    { "name": "migrations", "run": "DJANGO_SECRET_KEY=dev-team-test-only .venv/bin/python manage.py makemigrations --check --dry-run" },
+    { "name": "tests", "run": "DJANGO_SECRET_KEY=dev-team-test-only .venv/bin/python manage.py test" }
+  ],
+  "timeout_seconds": 900,
+  "source_dirs": ["gigs", "find_my_gig", "static/find_my_gig/js"],
+  "high_risk_paths": [],
+  "comments": "few"
+}
