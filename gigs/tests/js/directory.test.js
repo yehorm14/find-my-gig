@@ -80,6 +80,28 @@ test('the forward button opens a closed sheet again without another request', as
     assert.deepStrictEqual([bands.shown().gig, bands.sheet.open, bands.address(), bands.requests.length], ['2', true, '/bands/?band=2', 1]);
 });
 
+test('the Sign in link of the menu leads back to the list with the profile that is open', async () => {
+    for (const [kind, query] of [['band', 'page=2'], ['musician', 'instrument=Bass']]) {
+        for (const wide of [true, false]) {
+            const list = `/${kind}s/?${query}`;
+            const page = load({ kind, first: showing('1'), wide, address: list });
+            page.click('2');
+            page.requests[0].show(showing('2'));
+            await tick();
+            assert.strictEqual(page.wayBack(), `${list}&${kind}=2`);
+            if (!wide) {
+                page.sheet.close();
+                await tick(10);
+                assert.strictEqual(page.wayBack(), list, 'no profile is open any more');
+            }
+            page.click('3');
+            page.requests[1].show({ says: 'fewer', rows: ['1', '2'], gig: '1' });
+            await tick(10);
+            assert.strictEqual(page.wayBack(), list, 'the profile is gone');
+        }
+    }
+});
+
 test('slow, failed and removed profiles are named for what they are', async () => {
     for (const kind of ['band', 'musician']) {
         const page = load({ kind, first: showing('1'), controls: null });

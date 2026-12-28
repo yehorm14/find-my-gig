@@ -4,6 +4,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+from urllib.parse import urlencode
 
 from django.contrib.auth.models import User
 from django.db import connection
@@ -184,6 +185,23 @@ class ProfileTests(DirectoryTestCase):
         for person, user in ((self.band, self.band_user), (self.musician, self.musician_user)):
             self.assertIn('This is your profile.', self.on_page(person, user))
         self.assertNotIn('This is your profile.', self.on_page(self.band))
+
+
+class WayBackTests(DirectoryTestCase):
+    def test_signing_in_leads_back_to_the_list_the_open_profile_or_the_page(self):
+        self.band_user.set_password('Password123!')
+        self.band_user.save()
+        login = reverse('gigs:login')
+        bands, musicians = reverse('gigs:bands_list'), reverse('gigs:musicians_list')
+        for page in (bands, f'{bands}?band={self.band.id}', reverse('gigs:band_detail', args=[self.band.id]),
+                     f'{musicians}?instrument=Guitar', f'{musicians}?instrument=Guitar&musician={self.musician.id}',
+                     reverse('gigs:musician_detail', args=[self.musician.id])):
+            with self.subTest(page=page):
+                self.assertContains(self.client.get(page), f'<a href="{login}?{urlencode({"next": page})}">Sign in</a>', html=True)
+                signed_in = self.client.post(login, {'username': self.band_user.username, 'password': 'Password123!', 'next': page})
+                self.assertRedirects(signed_in, page)
+                self.assertEqual('id="reach-out-form"' in self.client.get(page).content.decode(), page.startswith(musicians))
+                self.client.logout()
 
 
 class ReachOutTests(DirectoryTestCase):
