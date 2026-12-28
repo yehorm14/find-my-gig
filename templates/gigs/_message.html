@@ -1,0 +1,8 @@
+<li class="detail" id="message-{{ message.id }}" data-item-id="{{ message.id }}">
+  <h2><a class="link" href="{{ address }}">{{ name }}</a></h2>
+  <small>{{ message.created_at|date:"j M Y" }}</small>
+  <p class="desc">{{ message.message }}</p>
+  {% if can_delete %}
+  <button type="button" class="btn small line" id="message-delete-{{ message.id }}" data-done="Message deleted." data-url="{% url 'gigs:delete_interest' message.id %}" data-question="Delete the message from {{ name }}? You cannot undo this.">Delete<span class="sr"> the message from {{ name }}</span></button>
+  {% endif %}
+</li>

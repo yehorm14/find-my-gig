@@ -140,15 +140,14 @@ test('ui: deleting a submitted link during a save queues deletion of its persist
 
 test('ui: pages without the profile script still wire dashboard handlers', () => {
     let initialize;
-    const withdrawApplication = new El('button');
+    const createGig = new El('button');
     const document = {
         addEventListener: (type, callback) => { initialize = callback; },
-        getElementById: () => null,
-        querySelectorAll: selector => selector === '.withdraw-application-btn' ? [withdrawApplication] : []
+        getElementById: id => (id === 'create-gig-btn' ? createGig : null),
     };
     vm.runInNewContext(fs.readFileSync(path.join(jsDir, 'dashboard.js'), 'utf8'), { document });
     initialize();
-    assert.strictEqual(withdrawApplication.listeners.click?.length, 1);
+    assert.strictEqual(createGig.listeners.click?.length, 1);
 });
 
 test('ui: saved link can then be deleted by its persisted id', async () => {

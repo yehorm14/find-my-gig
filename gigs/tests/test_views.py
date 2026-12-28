@@ -303,21 +303,6 @@ class ApplicationDecisionTests(ViewBaseTestCase):
         self.assertEqual(client.post(self.url('accept')).status_code, 403)
         self.assertEqual(self.status(), 'Pending')
 
-    def test_band_listings_page_shows_applicants_and_buttons(self):
-        self.client.login(username='banduser', password='pass123')
-        response = self.client.get(reverse('gigs:my_listings'))
-        self.assertContains(response, 'accept-application-btn')
-        self.assertContains(response, 'decline-application-btn')
-        self.assertContains(response, 'musicianuser')
-
-    def test_musician_sees_status_on_my_applications(self):
-        self.client.login(username='musicianuser', password='pass123')
-        self.assertContains(self.client.get(reverse('gigs:my_applications')), 'Status: Pending')
-        Application.objects.update(status=Application.ACCEPTED)
-        self.assertContains(self.client.get(reverse('gigs:my_applications')), 'Status: Accepted')
-        Application.objects.update(status=Application.DECLINED)
-        self.assertContains(self.client.get(reverse('gigs:my_applications')), 'Status: Declined')
-
 
 class DateFilterTests(ViewBaseTestCase):
     def test_invalid_date_is_ignored(self):

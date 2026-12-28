@@ -8,7 +8,7 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import F, Prefetch
+from django.db.models import F
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -25,15 +25,21 @@ from gigs.forms import (
 
 # Local App Imports
 from gigs.gig_filters import (
+    ANSWERS,
     NO_FILTERS,
+    applied_gigs,
     cities_with_open_gigs,
     count_by_instrument,
     describe_applicants,
     describe_closing_day,
     describe_gigs,
+    describe_loss,
     gigs_for_any_instrument,
+    gigs_of,
+    open_gigs,
     read_gig_filters,
     rows_for,
+    saved_gigs,
     spelled_like_choice,
 )
 from gigs.models import Application, Band, BandInterest, Listing, MediaLink, Musician, Review
@@ -80,15 +86,11 @@ def gig_listings(request):
     else:
         gigs_queryset = gigs_queryset.order_by('deadline', 'id')
     
-    gigs_page, page_query = paginate_list(request, gigs_queryset, leave_out=['gig'])
-    chosen_gig = chosen_item(request, 'gig', Listing.objects.select_related('band')) or next(iter(gigs_page), None)
+    gig_list = _list_and_details(request, gigs_queryset)
 
     context = {
-        'gigs': gigs_page,
-        'rows': rows_for(gigs_page, request.user),
-        'heading': describe_gigs(filters, city, gigs_page.paginator.count),
-        'page_obj': gigs_page,
-        'page_query': page_query,
+        **gig_list,
+        'heading': describe_gigs(filters, city, gig_list['gigs'].paginator.count),
         'instrument_choices': count_by_instrument(gigs_for_counts),
         'selected_instrument': filters.instrument.value,
         'cities': cities,
@@ -100,12 +102,24 @@ def gig_listings(request):
         'show_past': filters.show_past,
         'is_filtered': filters != NO_FILTERS,
         'is_musician': hasattr(request.user, 'musician'),
-        'chosen_gig': chosen_gig,
     }
-    if chosen_gig:
-        context.update(_details_of(chosen_gig, request.user))
-
     return render(request, 'gigs/gig_listings.html', context)
+
+
+def _list_and_details(request, gigs, to_choose_from=None):
+    """One page of a list of gigs, and the details of the gig named in the address, else of the first one."""
+    gigs_page, page_query = paginate_list(request, gigs, leave_out=['gig'])
+    if to_choose_from is None:
+        to_choose_from = Listing.objects.select_related('band')
+    chosen_gig = chosen_item(request, 'gig', to_choose_from) or next(iter(gigs_page), None)
+    return {
+        'gigs': gigs_page,
+        'rows': rows_for(gigs_page, request.user),
+        'page_obj': gigs_page,
+        'page_query': page_query,
+        'chosen_gig': chosen_gig,
+        **(_details_of(chosen_gig, request.user) if chosen_gig else {}),
+    }
 
 
 def gig_detail(request, gig_id):
@@ -142,89 +156,102 @@ def _details_of(gig, user):
 # --- 2. USER DASHBOARD & MANAGEMENT ---
 # ==============================================================================
 
+DASHBOARD_ROWS = 5
+DASHBOARD_MESSAGES = 3
+
+
 @login_required
 def dashboard(request):
-    """
-    The main hub for a logged-in user. Routes to the appropriate 
-    Musician or Band template based on their profile type.
-    """
+    """The start page of a musician or band, with what needs an answer or comes next on top."""
     if hasattr(request.user, 'musician'):
-        return render(request, 'gigs/musician_dashboard.html', {
-            'profile': request.user.musician,
-            'profile_type': 'musician'
-        })
-    elif hasattr(request.user, 'band'):
-        return render(request, 'gigs/band_dashboard.html', {
-            'profile': request.user.band,
-            'profile_type': 'band'
-        })
-        
-    return redirect('gigs:home')
+        return render(request, 'gigs/musician_dashboard.html', _musician_overview(request.user))
+    if hasattr(request.user, 'band'):
+        return render(request, 'gigs/band_dashboard.html', _band_overview(request.user))
+    return render(request, 'gigs/no_profile.html')
 
-    
+
+def _musician_overview(user):
+    applied = applied_gigs(user)
+    received = user.musician.received_interests.select_related('band').order_by('-created_at', '-id')
+    return {
+        'answers': _first_rows(applied.filter(pk__in=open_gigs()).exclude(answer=Application.PENDING), user),
+        'pending': _first_rows(applied.filter(answer=Application.PENDING), user),
+        'received': received[:DASHBOARD_MESSAGES],
+        'application_count': applied.count(),
+        'saved_count': user.saved_gigs.count(),
+        'message_count': received.count(),
+        'review_count': user.reviews_received.count(),
+    }
+
+
+def _band_overview(user):
+    gigs = gigs_of(user.band)
+    return {
+        'waiting': _first_rows(gigs.filter(waiting__gt=0), user),
+        'open': _first_rows(gigs.filter(waiting=0, pk__in=open_gigs()), user),
+        'gig_count': gigs.count(),
+        'sent_count': BandInterest.objects.filter(band=user.band).count(),
+        'review_count': user.reviews_received.count(),
+    }
+
+
+def _first_rows(gigs, user):
+    return {'rows': rows_for(gigs[:DASHBOARD_ROWS], user), 'count': gigs.count(), 'shown': DASHBOARD_ROWS}
+
+
 @login_required
 def my_applications(request):
-    """
-    Shows a Musician all the gigs they have applied for.
-    """
+    """The gigs a musician applied for, with the answers."""
     if not hasattr(request.user, 'musician'):
         return redirect('gigs:dashboard')
 
-    user_applications = Application.objects.filter(applicant=request.user)
-    context = {
-        'applications': user_applications,
-        'google_maps_frontend_key': settings.GOOGLE_MAPS_FRONTEND_KEY,
-    }
+    applied = applied_gigs(request.user)
+    context = _list_and_details(request, applied)
+    chosen = applied.filter(pk=context['chosen_gig'].pk).first() if context['chosen_gig'] else None
+    context['answer'] = ANSWERS[chosen.answer] if chosen else ''
     return render(request, 'gigs/my_applications.html', context)
 
 
 @login_required
 def my_bookmarks(request):
-    """
-    Shows a Musician their saved gigs.
-    """
+    """The gigs a musician saved."""
     if not hasattr(request.user, 'musician'):
         return redirect('gigs:dashboard')
-        
-    context = {
-        'profile_type': 'musician',
-        'saved_gigs': request.user.saved_gigs.all()
-    }
-    return render(request, 'gigs/my_bookmarks.html', context)
+
+    return render(request, 'gigs/my_bookmarks.html', _list_and_details(request, saved_gigs(request.user)))
 
 
 @login_required
 def my_reviews(request):
-    """Shows a user both the reviews they have received and written."""
-    
-    received_reviews = Review.objects.filter(reviewee=request.user).order_by('-id')
-    
-    written_reviews = Review.objects.filter(reviewer=request.user).order_by('-id')
-    
-    profile_type = 'musician' if hasattr(request.user, 'musician') else 'band'
-    
-    context = {
-        'received_reviews': received_reviews,
-        'written_reviews': written_reviews,
-        'profile_type': profile_type
-    }
-    return render(request, 'gigs/my_reviews.html', context)
+    """The reviews about this user, or with ?show=written the ones this user wrote."""
+    is_written = request.GET.get('show') == 'written'
+    reviews = request.user.reviews_written if is_written else request.user.reviews_received
+    reviews_page, page_query = paginate_list(request, reviews.select_related(
+        'reviewer__band', 'reviewee__band', 'listing').order_by('-id'))
+    return render(request, 'gigs/my_reviews.html', {
+        'reviews': reviews_page,
+        'page_obj': reviews_page,
+        'page_query': page_query,
+        'is_written': is_written,
+        'is_musician': hasattr(request.user, 'musician'),
+        'is_band': hasattr(request.user, 'band'),
+    })
 
 
 @login_required
 def my_listings(request):
-    """
-    Shows a Band all the gigs they have currently posted.
-    """
-    try:
-        band = request.user.band
-        listings = Listing.objects.filter(band=band).prefetch_related(
-            Prefetch('applications_received',
-                     queryset=Application.objects.select_related('applicant__musician').order_by('date_applied')))
-    except Band.DoesNotExist:
-        listings = []
-        
-    return render(request, 'gigs/my_listings.html', {'listings': listings})
+    """The gigs of a band, with the applicants of the chosen one."""
+    if not hasattr(request.user, 'band'):
+        return redirect('gigs:dashboard')
+
+    gigs = gigs_of(request.user.band)
+    context = _list_and_details(request, gigs, to_choose_from=gigs)
+    chosen = context['chosen_gig']
+    if chosen:
+        applications = chosen.applications_received.select_related('applicant__musician').order_by('date_applied', 'id')
+        context['applications'] = applications
+        context['loss'] = describe_loss(len(applications), chosen.reviews.count())
+    return render(request, 'gigs/my_listings.html', context)
 
 
 @login_required
@@ -252,20 +279,17 @@ def my_profile(request):
 
 @login_required
 def my_reach_outs(request):
-    """View for a Band to see the musicians they have contacted."""
-    
-    # Security check: Ensure the user actually has a band profile
+    """The messages a band sent to musicians, newest first."""
     if not hasattr(request.user, 'band'):
-        return redirect('gigs:dashboard') 
-        
-    # Fetch all interests sent by this band, newest first
-    reach_outs = BandInterest.objects.filter(band=request.user.band).order_by('-created_at')
-    
-    context = {
-        'reach_outs': reach_outs
-    }
-    
-    return render(request, 'gigs/my_reach_outs.html', context)
+        return redirect('gigs:dashboard')
+
+    sent = BandInterest.objects.filter(band=request.user.band).select_related('musician__user')
+    return render(request, 'gigs/my_reach_outs.html', _page_of_messages(request, sent))
+
+
+def _page_of_messages(request, interests):
+    messages_page, page_query = paginate_list(request, interests.order_by('-created_at', '-id'))
+    return {'interests': messages_page, 'page_obj': messages_page, 'page_query': page_query}
 
 
 @login_required
@@ -780,8 +804,8 @@ def my_inbox(request):
     if not hasattr(request.user, 'musician'):
         return redirect('gigs:dashboard')
 
-    interests = request.user.musician.received_interests.all().order_by('-created_at')
-    return render(request, 'gigs/my_inbox.html', {'interests': interests})
+    received = request.user.musician.received_interests.select_related('band')
+    return render(request, 'gigs/my_inbox.html', _page_of_messages(request, received))
 
 
 @json_login_required

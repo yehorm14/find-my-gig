@@ -1,0 +1,9 @@
+<section>
+  <h2 class="h2">{{ title }}</h2>
+  {% if section.rows %}
+  <ul class="rows">{% include 'gigs/_gig_rows.html' with rows=section.rows %}</ul>
+  {% if section.count > section.shown %}<a class="link" href="{{ all }}">See all {{ section.count }}</a>{% endif %}
+  {% else %}
+  <p class="none">{{ none }}</p>
+  {% endif %}
+</section>

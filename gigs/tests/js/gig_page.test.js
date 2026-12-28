@@ -32,7 +32,7 @@ function details(words, kept = []) {
 
 function gigPage(fresh) {
     const part = details('Apply');
-    const page = { messages: [], requests: [], ended: 0, part, window: target({ location: { pathname: '/gigs/7/', assign() {} } }) };
+    const page = { messages: [], requests: [], ended: 0, part, window: target({ location: { pathname: '/dashboard/inbox/', search: '?page=2', assign() {} } }) };
     page.document = target({ body: { className: '' }, activeElement: null, querySelectorAll: () => [part] });
     page.reply = () => ({ ok: true, text: async () => ({ body: { className: '' }, getElementById: () => fresh }) });
     return page;
@@ -42,12 +42,12 @@ const changed = page => page.document.fire('details-changed', { detail: { failur
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 
-test('after a change the full page takes the new details from its own address', async () => {
+test('after a change a page without a chosen item takes the new parts from its own address', async () => {
     const page = gigPage(details('Withdraw'));
     load(['live_parts.js', 'details_page.js'], page);
     changed(page);
     await tick();
-    assert.deepStrictEqual([page.requests, page.part.words, page.messages, page.ended], [['/gigs/7/'], 'Withdraw', [], 1]);
+    assert.deepStrictEqual([page.requests, page.part.words, page.messages, page.ended], [['/dashboard/inbox/?page=2'], 'Withdraw', [], 1]);
 });
 
 test('when that fails the details stay and the person is told', async () => {

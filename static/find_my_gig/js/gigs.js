@@ -11,10 +11,7 @@ document.addEventListener('click', function (event) {
 });
 
 function changeGig(button) {
-    const action = button.dataset.gigAction;
-    const isWanted = action !== 'withdraw' || confirm('Are you sure you want to withdraw your application?');
-    if (isWanted) sendChange(button, GIG_ACTION_DONE[action]);
-    else rememberPress(changeKey(button));
+    askAndSend(button, GIG_ACTION_DONE[button.dataset.gigAction]);
 }
 
 let mapScript = null;

@@ -60,11 +60,6 @@ body {
     margin-bottom: 4px;
 }
 
-.description-text { 
-    line-height: 1.7; 
-    color: var(--text-main); 
-}
-
 /* Structural Utilities */
 .action-border { 
     border-top: 1px solid var(--border-dim); 
@@ -111,7 +106,7 @@ body {
 }
 
 /* Master Button Styles */
-.apply-btn, .bookmarked-btn, .withdraw-btn {
+.apply-btn, .bookmarked-btn {
     border-radius: 50rem !important; /* Forces the pill shape */
     font-weight: 600 !important;
     transition: transform var(--transition-fast), background-color var(--transition-fast) !important;
@@ -137,23 +132,11 @@ body {
     border: 2px solid var(--neon-cyan) !important;
 }
 
-/* Danger / Withdraw Button */
-.withdraw-btn {
-    background-color: var(--neon-red) !important;
-    color: white !important;
-}
-
-.withdraw-btn:hover {
-    background-color: #ff2a3f !important;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 15px rgba(255, 71, 87, 0.3);
-}
-
 
 /* ==========================================================================
    4. CARDS & CONTAINERS
    ========================================================================== */
-.listing-card, .dashboard-card {
+.listing-card {
     background-color: var(--card-bg);
     border: 1px solid var(--border-dim);
     border-radius: 12px;
@@ -163,39 +146,11 @@ body {
 }
 
 /* The "Lift" Hover Effect */
-.listing-card:hover, .dashboard-card:hover {
+.listing-card:hover {
     transform: translateY(-5px);
     box-shadow: 0 8px 25px rgba(0, 255, 170, 0.15);
     border-color: var(--neon-cyan);
 }
-
-/* Restricts the SVG icons on the Musician Dashboard to a sane size */
-.dashboard-icon {
-    width: 65px;
-    height: 65px;
-    object-fit: contain;
-    transition: transform var(--transition-fast);
-}
-
-/* Adds a nice little pop effect when you hover over the card */
-.dashboard-card:hover .dashboard-icon {
-    transform: scale(1.15);
-}
-
-/* Custom Scrollbar for Long Lists */
-.listings-container {
-    max-height: 70vh;
-    overflow-y: auto;
-    border: 1px solid var(--border-dim);
-    border-radius: 12px;
-    padding: 15px;
-    background-color: rgba(30, 30, 36, 0.5); /* Slightly transparent background */
-}
-
-.listings-container::-webkit-scrollbar { width: 8px; }
-.listings-container::-webkit-scrollbar-track { background: var(--bg-dark); border-radius: 10px; }
-.listings-container::-webkit-scrollbar-thumb { background: #4a4a5a; border-radius: 10px; }
-.listings-container::-webkit-scrollbar-thumb:hover { background: var(--neon-cyan); }
 
 /* Tiny UI Badges */
 .badge-urgent { background-color: var(--neon-red); color: white; }
@@ -233,25 +188,8 @@ body {
 
 
 /* ==========================================================================
-   6. SPECIALIZED UI (MAPS, STARS, PROFILE)
+   6. SPECIALIZED UI (STARS, PROFILE)
    ========================================================================== */
-/* Google Maps */
-.gig-mini-map, .map-placeholder {
-    height: 350px;
-    width: 100%;
-    border-radius: 12px;
-    background-color: var(--card-bg);
-}
-
-.gig-mini-map { 
-    border: 1px solid var(--border-dim); 
-    box-shadow: 0 8px 20px rgba(0,0,0,0.4); 
-}
-
-.map-placeholder { 
-    border: 1px dashed #4a4a5a; 
-}
-
 /* Profile Pictures */
 .nav-profile-pic {
     width: 45px;
@@ -339,14 +277,7 @@ body {
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3); /* Adds a very soft drop shadow */
     margin-top: 0; /* Ensures it sits exactly at the top edge */
 }
-/* Application status badges (My Applications / My Listings) */
-.application-status { font-size: 0.8rem; padding: 0.4em 0.8em; color: #fff; }
-.application-status.status-pending { background-color: #6c757d; }
-.application-status.status-accepted { background-color: #198754; }
-.application-status.status-declined { background-color: var(--neon-red); }
-
-/* Compact listing cards and visible keyboard focus (issue #23) */
-.listing-card .gig-title { font-size: 1.15rem; }
+/* Visible keyboard focus (issue #23) */
 .listing-card .btn:focus-visible,
 .form-select:focus-visible,
 .subtle-link:focus-visible {
