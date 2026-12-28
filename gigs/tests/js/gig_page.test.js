@@ -11,7 +11,6 @@ function load(files, page) {
         AbortController, Error, Promise,
         DOMParser: class { parseFromString(answer) { return answer; } },
         showMessage: (...message) => page.messages.push(message),
-        drawMaps: () => { page.maps++; },
         fetch: async to => { page.requests.push(to); return page.reply(); },
         window: page.window, document: page.document,
     });
@@ -32,7 +31,7 @@ function details(words, kept = []) {
 
 function gigPage(fresh) {
     const part = details('Apply');
-    const page = { messages: [], requests: [], maps: 0, part, window: target({ location: { pathname: '/gigs/7/', assign() {} } }) };
+    const page = { messages: [], requests: [], part, window: target({ location: { pathname: '/gigs/7/', assign() {} } }) };
     page.document = target({ body: { className: '' }, activeElement: null, querySelectorAll: () => [part] });
     page.reply = () => ({ ok: true, text: async () => ({ body: { className: '' }, getElementById: () => fresh }) });
     return page;
@@ -47,7 +46,7 @@ test('after a change the full page takes the new details from its own address', 
     load(['live_parts.js', 'gig_page.js'], page);
     changed(page);
     await tick();
-    assert.deepStrictEqual([page.requests, page.part.words, page.maps, page.messages], [['/gigs/7/'], 'Withdraw', 1, []]);
+    assert.deepStrictEqual([page.requests, page.part.words, page.messages], [['/gigs/7/'], 'Withdraw', []]);
 });
 
 test('when that fails the details stay and the person is told', async () => {
@@ -59,7 +58,7 @@ test('when that fails the details stay and the person is told', async () => {
     assert.deepStrictEqual([page.part.words, page.messages], ['Apply', [['Reload it.', 'error']]]);
 });
 
-test('a map that is drawn already is kept, another one is not', () => {
+test('the map of the same gig is kept, that of another gig is not', () => {
     for (const [keep, kept] of [['7', true], ['8', false]]) {
         const drawn = target({ dataset: { keep: '7' } });
         const page = gigPage();
@@ -71,27 +70,117 @@ test('a map that is drawn already is kept, another one is not', () => {
     }
 });
 
-function mapPage(maps) {
-    const page = { messages: [], requests: [], drawn: [], window: target(), document: target({ querySelectorAll: () => maps, getElementById: () => null }) };
-    page.google = { maps: { Map: class { constructor(place) { page.drawn.push(place); } }, Marker: class {} } };
+const SCRIPT = 'https://maps.googleapis.com/maps/api/js?key=k&callback=initMap';
+
+function mapPage() {
+    const page = { messages: [], cleared: 0, drawn: [], scripts: [], places: [], window: target() };
+    page.document = target({
+        page, activeElement: null, getElementById: () => null,
+        head: { append(script) { page.scripts.push(script); } },
+        createElement: () => target({ remove() { this.isRemoved = true; } }),
+        querySelectorAll: () => page.places.filter(place => !('waits' in place.dataset)),
+    });
+    const ctx = load(['gigs.js'], page);
+    ctx.clearStatusMessages = () => { page.cleared++; };
+    page.arrive = () => {
+        ctx.google = page.window.google = { maps: { Map: class { constructor(place) { page.drawn.push(place); } }, Marker: class {} } };
+        page.window.initMap();
+    };
+    page.fail = () => page.scripts.at(-1).fire('error');
+    page.press = button => page.document.fire('click', { target: button });
+    page.show = (place = mapPlace({ waits: '' })) => {
+        page.places.forEach(old => { old.button.isConnected = false; });
+        page.places = [place];
+        return place;
+    };
     return page;
 }
 
-function mapPlace({ isShown = true, lat = '0.0' } = {}) {
+function mapPlace({ lat = '0.0', ...dataset } = {}) {
     const attributes = { 'data-lat': lat, 'data-lng': '-4.25', 'data-title': 'Gig' };
-    return target({ hidden: true, getAttribute: name => attributes[name], parentElement: { getClientRects: () => (isShown ? [{}] : []) } });
+    const place = target({ hidden: true, dataset, getAttribute: name => attributes[name] });
+    place.button = target({ dataset: { showMap: SCRIPT }, textContent: 'Show map', nextElementSibling: place, remove() { this.isConnected = false; } });
+    place.button.matches = selector => selector === '[data-show-map]';
+    place.button.closest = selector => (place.button.matches(selector) ? place.button : null);
+    place.previousElementSibling = place.button;
+    return place;
 }
 
-test('a map is drawn once, only where it can be seen, and has no box before that', () => {
-    const [seen, unseen, broken] = [mapPlace(), mapPlace({ isShown: false }), mapPlace({ lat: '' })];
-    const page = mapPage([seen, unseen, broken]);
-    const ctx = load(['gigs.js'], page);
-    vm.runInContext('drawMaps()', ctx);
-    assert.strictEqual(page.drawn.length, 0, 'the Google script is not there yet');
-    ctx.google = page.window.google = page.google;
-    vm.runInContext('drawMaps(); drawMaps();', ctx);
-    assert.deepStrictEqual(page.drawn, [seen]);
-    assert.deepStrictEqual([seen.hidden, unseen.hidden, broken.hidden], [false, true, true]);
+test('nothing is requested from Google and no map is drawn until Show map is pressed', () => {
+    const page = mapPage();
+    const place = page.show();
+    page.press(target({ closest: () => null }));
+    assert.deepStrictEqual([page.scripts.length, page.drawn.length, place.hidden], [0, 0, true]);
+    page.press(place.button);
+    page.press(place.button);
+    assert.deepStrictEqual(page.scripts.map(script => script.src), [SCRIPT]);
+    assert.strictEqual(place.button.textContent, 'Loading the map');
+    page.arrive();
+    page.window.initMap();
+    assert.deepStrictEqual(page.drawn, [place]);
+    assert.deepStrictEqual([place.hidden, place.button.isConnected], [false, false]);
+});
+
+test('another gig has its own button, and its map needs its own press but not the script again', () => {
+    const page = mapPage();
+    page.press(page.show().button);
+    page.arrive();
+    const other = page.show();
+    page.window.initMap();
+    assert.strictEqual(page.drawn.length, 1);
+    page.press(other.button);
+    assert.deepStrictEqual([page.scripts.length, page.drawn.length, page.drawn[1]], [1, 2, other]);
+});
+
+test('a gig chosen while the script loads gets no map without a press', () => {
+    const page = mapPage();
+    page.press(page.show().button);
+    const other = page.show();
+    page.arrive();
+    assert.deepStrictEqual([page.drawn.length, other.hidden], [0, true]);
+});
+
+test('when the script fails the person is told, there is no empty box and the button works again', () => {
+    const page = mapPage();
+    const place = page.show();
+    page.press(place.button);
+    page.fail();
+    assert.deepStrictEqual(page.messages, [['Could not load the map. Please try again.', 'error']]);
+    assert.deepStrictEqual([place.hidden, place.button.textContent, page.scripts[0].isRemoved], [true, 'Show map', true]);
+    page.press(place.button);
+    assert.strictEqual(page.cleared, 2);
+    page.arrive();
+    assert.deepStrictEqual([page.scripts.length, page.drawn.length], [2, 1]);
+});
+
+test('a map that fails after another gig was chosen says nothing about that gig', () => {
+    const page = mapPage();
+    page.press(page.show().button);
+    page.show();
+    page.fail();
+    assert.deepStrictEqual(page.messages, []);
+});
+
+test('the focus goes from the button to the map', () => {
+    const page = mapPage();
+    const place = page.show();
+    Object.assign(place, { page });
+    page.document.activeElement = place.button;
+    page.press(place.button);
+    page.arrive();
+    assert.strictEqual(page.document.activeElement, place);
+});
+
+test('on the other pages the script draws each map with coordinates once and removes nothing', () => {
+    const page = mapPage();
+    const [first, broken] = [mapPlace(), mapPlace({ lat: '' })];
+    const heading = target({ matches: () => false, remove() { assert.fail('removed what is above the map'); } });
+    first.previousElementSibling = heading;
+    page.places = [first, broken];
+    page.arrive();
+    page.window.initMap();
+    assert.deepStrictEqual(page.drawn, [first]);
+    assert.deepStrictEqual([first.hidden, broken.hidden], [false, true]);
 });
 
 test('a form is sent once, and again after coming back to it', () => {

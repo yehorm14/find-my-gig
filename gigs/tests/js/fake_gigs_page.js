@@ -31,7 +31,10 @@ function makeParts(page, { says = 'first', rows = [], gig = '' }) {
         get innerHTML() { return JSON.stringify(this.content.words); },
         get childNodes() { return [this.content]; },
         replaceChildren(content) {
-            this.content.elements.forEach(element => { element.isConnected = false; });
+            this.content.elements.forEach(element => {
+                element.isConnected = false;
+                if (page.document.activeElement === element) page.document.activeElement = null;
+            });
             this.content = content;
             content.elements.forEach(element => { element.inside = this; });
         },
@@ -82,7 +85,7 @@ function fakeHistory(page, address) {
 
 /** first: what the page shows at the start, {says, rows, gig}. controls: the elements of the filter form. */
 function load({ first = {}, controls = [], address = '/gigs/', signedIn = '', wide = true } = {}) {
-    const page = { requests: [], messages: [], cleared: 0, maps: 0, reloads: 0, left: null };
+    const page = { requests: [], messages: [], cleared: 0, reloads: 0, left: null };
     const parts = makeParts(page, first);
     const make = (id, more) => (parts[id] = target({ id, page, ...more }));
 
@@ -136,7 +139,6 @@ function load({ first = {}, controls = [], address = '/gigs/', signedIn = '', wi
         }),
         showMessage: (message, type) => page.messages.push([message, type]),
         clearStatusMessages: () => { page.cleared++; page.messages.length = 0; },
-        drawMaps: () => { page.maps++; },
     });
     for (const file of ['modal.js', 'live_parts.js', 'gig_panel.js', 'gig_list.js']) {
         vm.runInContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), ctx);

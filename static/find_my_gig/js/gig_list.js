@@ -59,7 +59,6 @@ document.addEventListener('DOMContentLoaded', function () {
         panel.stopLoading();
         writeAddress();
         markRow();
-        drawMaps();
     }
 
     function announceGig(byKeyboard) {
@@ -171,7 +170,7 @@ document.addEventListener('DOMContentLoaded', function () {
         chooseGig(row.dataset.gigId, row, pressedEnter || event.detail === 0);
     });
     details.addEventListener('click', function (event) {
-        if (!event.target.closest('[data-gig-action]') || isLoading) return;
+        if (!event.target.closest('[data-gig-action], [data-show-map]') || isLoading) return;
         shown = Object.assign({}, shown, { gig: gigIn(document) });
         settle();
     });
@@ -186,7 +185,6 @@ document.addEventListener('DOMContentLoaded', function () {
     if (shown.gig && shown.gig !== gigIn(document)) shown.gig = '';
     if (shown.gig && !panel.isWide()) openSheet(shown);
     markRow();
-    drawMaps();
 });
 
 function readAddress() {

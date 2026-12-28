@@ -146,11 +146,11 @@ test('post gig: a lost reply warns that the gig may exist', async () => {
     assert.strictEqual(page.btn.disabled, false);
 });
 
-test('a message that follows another gets its full time', () => {
+test('a success stays for six seconds, and a message that follows another gets its full time', () => {
     const waiting = new Map();
     let started = 0;
     const clock = {
-        setTimeout: fn => { waiting.set(++started, fn); return started; },
+        setTimeout: (fn, wait) => { assert.strictEqual(wait, 6000); waiting.set(++started, fn); return started; },
         clearTimeout: id => { waiting.delete(id); },
     };
     const page = load('gigs.js', { clock, byId: { 'sheet-message': element() } });

@@ -4,10 +4,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.addEventListener('gig-changed', function (event) {
         load(window.location.pathname)
-            .then(function (page) {
-                takeLiveParts(page);
-                drawMaps();
-            })
+            .then(takeLiveParts)
             .catch(function () {
                 if (event.detail.failure) showMessage(event.detail.failure, 'error');
             });

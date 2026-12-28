@@ -13,7 +13,7 @@
   - Making the sample data on Render downloads up to 40 pictures before the server starts. `SEED_SKIP_IMAGES` in `render.yaml` would avoid that. Not known: whether a restart begins with an empty database or with the one from the build.
   - 17 type errors are hidden under `tool.mypy.overrides` in `pyproject.toml`. The two in `gigs/models.py` break on Django 6.0.
   - Some failures on the dashboard pages show a raw code such as `not_found`, or nothing (applications, applicants, inbox and saved gigs in `dashboard.js`). `failureMessage` in `utils.js` has the sentences.
-  - Unused code: `formatDate` in `utils.js`, `DEMO_SESSION_KEY` in `gigs/demo.py`.
+  - Unused code: `DEMO_SESSION_KEY` in `gigs/demo.py`.
 - Open product questions: may a band change its answer after the deadline, and may a musician withdraw after being accepted? Both work today.
 
 ## Log

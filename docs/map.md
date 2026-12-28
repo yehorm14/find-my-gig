@@ -62,7 +62,7 @@ Classes in `site.css`:
 - Page: `.wrap`, `.pad`, `.results`, `.h2`, `.link`, `.sr` (read aloud, not shown)
 - Buttons and filters: `.btn` with `.line` or `.small`, `.chip` with `aria-pressed` or around a checkbox, `.select` around a `select` and its arrow, `.filters`
 - Top of a page: `.head`, `.brand-top`, `.seg` with `aria-pressed` or `aria-current`, `.floor`, `.says`
-- Lists: `.rows` (also `.small`), `.row` with `.row-main` and `.row-side`, `.row-acts` beside a row for its buttons, `.urgent`, `aria-current` for the chosen row, `.pagination`, `.empty`
+- Lists: `.rows` (also `.small`), `.row` with `.row-main` and `.row-side`, `.urgent`, `aria-current` for the chosen row, `.pagination`, `.empty`
 - Gigs page only: `.stage`, `.wall`, `.slide`, `.tag`, `.lens`. The stage has `.no-gl` while it shows the flat pictures
 - List and details: `.split`, `.side`, `.detail`, `.by`, `.desc`, `.acts`, `.note`, `.revs`, `.stars`
 - Dialogs: `dialog.sheet` with a `.close[data-close]` button, opened with `createModal(dialog).open(button)`

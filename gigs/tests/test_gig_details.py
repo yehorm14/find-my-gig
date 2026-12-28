@@ -243,21 +243,37 @@ class ReviewFormTests(DetailsTestCase):
 
 @override_settings(GOOGLE_MAPS_FRONTEND_KEY='test-key')
 class MapTests(DetailsTestCase):
-    def test_the_map_and_its_script_need_a_key_and_coordinates(self):
+    def test_the_map_needs_a_key_and_coordinates(self):
         placed = self.add_gig(latitude=0.0, longitude=-4.25)
         unplaced = self.add_gig()
+        half_placed = [self.add_gig(latitude=1.0), self.add_gig(longitude=1.0)]
         for show in (self.on_page, self.beside_list):
             self.assertRegex(show(placed), r'<div class="gig-mini-map"[^>]*data-lat="0.0"[^>]*data-lng="-4.25"[^>]*hidden>')
-            self.assertNotIn('gig-mini-map', show(unplaced))
+            for no_map in (unplaced, *half_placed):
+                self.assertNotRegex(show(no_map), 'gig-map|gig-mini-map|Show map')
             with self.settings(GOOGLE_MAPS_FRONTEND_KEY=None):
-                self.assertNotIn('gig-mini-map', show(placed))
+                self.assertNotRegex(show(placed), 'gig-map|gig-mini-map|Show map')
 
-    def test_the_script_is_loaded_only_with_a_key(self):
+    def test_the_full_page_loads_the_script_by_itself_and_only_with_a_key(self):
         gig = self.add_gig(latitude=1.0, longitude=2.0)
-        for show in (lambda: self.gig_page(gig), lambda: self.open_page().content.decode()):
-            self.assertIn('maps.googleapis.com/maps/api/js?key=test-key', show())
-            with self.settings(GOOGLE_MAPS_FRONTEND_KEY=None):
-                self.assertNotIn('maps.googleapis.com', show())
+        page = self.gig_page(gig)
+        self.assertEqual(self.google_scripts(page), ['https://maps.googleapis.com/maps/api/js?key=test-key&amp;callback=initMap'])
+        self.assertNotIn('data-show-map', page)
+        self.assertNotIn('data-waits', page)
+        with self.settings(GOOGLE_MAPS_FRONTEND_KEY=None):
+            self.assertNotIn('maps.googleapis.com', self.gig_page(gig))
+
+    def test_the_list_page_never_loads_the_script_by_itself(self):
+        gig = self.add_gig(latitude=1.0, longitude=2.0)
+        for chosen in ({}, {'gig': gig.pk}):
+            page = self.open_page(**chosen).content.decode()
+            self.assertEqual(self.google_scripts(page), [])
+            self.assertEqual(page.count('maps.googleapis.com'), 1)
+            self.assertRegex(page, r'<button[^>]*data-show-map="https://maps.googleapis.com/maps/api/js\?key=test-key&amp;callback=initMap"[^>]*>Show map</button>')
+            self.assertRegex(page, r'<div class="gig-mini-map"[^>]* data-waits[^>]* hidden>')
+
+    def google_scripts(self, page):
+        return re.findall(r'<(?:script|link)[^>]*(?:src|href)="([^"]*google[^"]*)"', page)
 
 
 class DemoTests(DetailsTestCase):

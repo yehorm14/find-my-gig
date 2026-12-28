@@ -1,5 +1,5 @@
 {% load l10n %}<article class="detail" data-gig-id="{{ gig.id }}">
-  {% if not has_own_heading %}<h2 class="h2" id="gig-title" tabindex="-1">{{ gig.title }}</h2>{% endif %}
+  {% if not is_full_page %}<h2 class="h2" id="gig-title" tabindex="-1">{{ gig.title }}</h2>{% endif %}
   <p class="by"><a href="{% url 'gigs:band_detail' gig.band.id %}">{{ gig.band.name }}</a></p>
   <dl>
     <div><dt>Plays</dt><dd>{{ gig.req_instruments }}</dd></div>
@@ -26,6 +26,9 @@
   </div>
   {% endif %}
   {% if google_maps_frontend_key and gig.latitude is not None and gig.longitude is not None %}
-  <div class="gig-mini-map" data-lat="{{ gig.latitude|unlocalize }}" data-lng="{{ gig.longitude|unlocalize }}" data-title="{{ gig.title }}" data-keep="{{ gig.id }}" hidden></div>
+  <div class="gig-map" data-keep="{{ gig.id }}">
+    {% if not is_full_page %}<button type="button" class="btn line" id="gig-show-map" data-show-map="https://maps.googleapis.com/maps/api/js?key={{ google_maps_frontend_key }}&amp;callback=initMap">Show map</button>{% endif %}
+    <div class="gig-mini-map" role="region" aria-label="Map" tabindex="-1" data-lat="{{ gig.latitude|unlocalize }}" data-lng="{{ gig.longitude|unlocalize }}" data-title="{{ gig.title }}"{% if not is_full_page %} data-waits{% endif %} hidden></div>
+  </div>
   {% endif %}
 </article>

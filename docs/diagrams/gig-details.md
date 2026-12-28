@@ -8,6 +8,8 @@ sequenceDiagram
   participant Page
   participant Panel
   participant List
+  participant Map
+  participant Google
   Person->>Page: press a row
   Page->>Page: mark the row, drop the request that is still on its way
   opt narrower than 960 px
@@ -28,6 +30,13 @@ sequenceDiagram
     Page->>Panel: close the sheet, back to the gig shown before
     Page-->>Person: "Could not load this gig. Please try again."
   end
+  opt press Show map, offered with a key and coordinates
+    Person->>Map: ask for the map of this gig
+    opt not loaded yet
+      Map->>Google: GET the map script
+    end
+    Map-->>Person: the map in place of the button, or "Could not load the map. Please try again."
+  end
   opt back button, Escape, close button or a press beside the sheet
     Panel->>Page: closed, go back to the entry of the list
     Page-->>Person: same filters, same place, focus on the row
@@ -36,4 +45,6 @@ sequenceDiagram
   %% Page = static/find_my_gig/js/gig_list.js
   %% Panel = static/find_my_gig/js/gig_panel.js#createGigPanel
   %% List = gigs/views.py#gig_listings
+  %% Map = static/find_my_gig/js/gigs.js#showMap
+  %% Google = outside
 ```

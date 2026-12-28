@@ -28,7 +28,7 @@ Exact versions are in `requirements.txt` and `requirements-dev.txt`.
 | Service | Used for | Configured by |
 |---|---|---|
 | Google Geocoding API | Map position of a gig, looked up when it is saved | `GOOGLE_MAPS_BACKEND_KEY` |
-| Google Maps JavaScript API | Maps in the gig details and My Applications | `GOOGLE_MAPS_FRONTEND_KEY` |
+| Google Maps JavaScript API | Maps on the gig page and My Applications, and on request in the gig details of the gigs page | `GOOGLE_MAPS_FRONTEND_KEY` |
 | Gmail SMTP | Password reset emails | `EMAIL_USER`, `EMAIL_PASS` |
 | picsum.photos | Pictures for the sample data | `SEED_SKIP_IMAGES` to skip |
 | Render | Hosting | `render.yaml` |
