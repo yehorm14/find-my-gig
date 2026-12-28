@@ -21,11 +21,14 @@ function dropRepeatedPress(event) {
     const control = event.target.closest('.detail a, .detail button');
     if (!control) return;
     const key = changeKey(control);
-    const isTooSoon = performance.now() - lastPress.at < repeatedPressTime;
-    if (!isTooSoon && !changes.has(key)) return;
+    if (!isTooSoon() && !changes.has(key)) return;
     event.preventDefault();
     event.stopPropagation();
     if (key === lastPress.key) rememberPress(key);
+}
+
+function isTooSoon() {
+    return performance.now() - lastPress.at < repeatedPressTime;
 }
 
 function changeKey(control) {

@@ -51,6 +51,7 @@ function open(reply = async () => success) {
         const press = send('click', page.parts[id]);
         if (id === 'reach-out-send' && !press.prevented) send('submit', page.parts['reach-out-form']);
     };
+    page.pressDown = target => send('mousedown', target);
     page.write = words => { page.parts['reach-out-message'].value = words; send('input', page.parts['reach-out-message']); };
     page.loaded = ctx.endChanges;
     page.show('1', 'ann');
@@ -70,6 +71,17 @@ test('the button makes way for the form, and Cancel brings it back', () => {
     page.press('reach-out-cancel');
     assert.ok(page.parts['reach-out-form'].hidden);
     assert.strictEqual(page.document.activeElement.id, 'reach-out');
+});
+
+test('the second half of a double press on the button leaves the focus in the message', () => {
+    const page = open();
+    const beside = { id: '', closest: selector => (selector === '.acts' ? {} : null) };
+    page.press('reach-out');
+    page.now += 100;
+    assert.ok(page.pressDown(beside).prevented);
+    assert.ok(!page.pressDown({ ...beside, id: 'reach-out-message' }).prevented);
+    page.now += 700;
+    assert.ok(!page.pressDown(beside).prevented);
 });
 
 test('a message is sent once, however often the button is pressed', async () => {
