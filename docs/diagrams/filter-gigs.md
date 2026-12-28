@@ -19,7 +19,7 @@ sequenceDiagram
     Page->>Page: ignore this answer
   else answered
     List-->>Page: the whole page
-    Page->>Page: take over list, heading, counts, gig and address
+    Page->>Page: take over list, heading, counts, gig, Sign in link and address
     Page-->>Person: "6 gigs need a drummer"
   else failed
     Page->>Slide: back to the filters of the list that is shown

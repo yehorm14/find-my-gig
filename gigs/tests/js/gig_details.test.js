@@ -154,6 +154,29 @@ test('closing the sheet itself goes back too, so no entry is left behind', async
     }
 });
 
+test('the Sign in link of the menu leads back to the list with the gig that is open', async () => {
+    for (const wide of [true, false]) {
+        const gigs = load({ first: FIRST, wide, address: '/gigs/?instrument=Keys%2FSynth' });
+        gigs.click('1');
+        assert.strictEqual(gigs.requests.length, 0, 'the first gig is there already');
+        assert.strictEqual(gigs.wayBack(), '/gigs/?instrument=Keys%2FSynth&gig=1');
+        await openGig(gigs, '2');
+        assert.strictEqual(gigs.wayBack(), '/gigs/?instrument=Keys%2FSynth&gig=2');
+        if (wide) continue;
+        gigs.sheet.close();
+        await tick(10);
+        assert.strictEqual(gigs.wayBack(), '/gigs/?instrument=Keys%2FSynth', 'no gig is open any more');
+    }
+});
+
+test('the Sign in link does not lead back to a gig that is gone', async () => {
+    const gigs = load({ first: FIRST });
+    gigs.click('2');
+    gigs.requests[0].show({ says: 'fewer', rows: ['1', '3'], gig: '1' });
+    await tick();
+    assert.strictEqual(gigs.wayBack(), '/gigs/');
+});
+
 test('a row pressed right after closing the sheet opens, before and after the browser starts going back', async () => {
     for (const isGoingBack of [false, true]) {
         const gigs = load({ first: FIRST, wide: false });

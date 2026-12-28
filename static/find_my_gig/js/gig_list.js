@@ -79,6 +79,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function writeAddress() {
         const gig = panel.isWide() || panel.isOpen() ? shown.gig : '';
         window.history.replaceState(window.history.state, '', addressOf({ query: shown.query, gig: gig }));
+        pointSignInHere();
     }
 
     function markRow() {
@@ -194,6 +195,12 @@ function readAddress() {
     const gig = query.get('gig') || '';
     query.delete('gig');
     return { query: query.toString(), gig: gig };
+}
+
+/** The address also changes without a new page from the server, and the link has to lead back to it. */
+function pointSignInHere() {
+    const link = document.querySelector('#sign-in-entry a');
+    if (link) link.search = new URLSearchParams({ next: window.location.pathname + window.location.search }).toString();
 }
 
 function isSheetAddress() {

@@ -99,6 +99,8 @@ function load({ first = {}, controls = [], address = '/gigs/', signedIn = '', wi
     page.panel = make('gig-panel');
     page.loading = make('gig-loading');
     page.close = target({ page });
+    page.signIn = signedIn ? null : { search: '' };
+    page.wayBack = () => new URLSearchParams(page.signIn.search).get('next');
     page.sheet = make('gig-sheet', {
         open: false, append(child) { child.where = 'sheet'; },
         showModal() { this.open = true; },
@@ -112,7 +114,7 @@ function load({ first = {}, controls = [], address = '/gigs/', signedIn = '', wi
     page.document = target({
         page, body: { className: signedIn }, activeElement: null,
         getElementById: id => find(parts, id),
-        querySelector: selector => (selector === '#gig-details [data-gig-id]' ? article(parts) : null),
+        querySelector: selector => ({ '#gig-details [data-gig-id]': article(parts), '#sign-in-entry a': page.signIn })[selector] || null,
         querySelectorAll: selector => (selector === '[data-live]' ? [parts.says, parts['gigs-list'], parts['gig-details']] : []),
     });
     page.window = target({ page, matchMedia: () => width });

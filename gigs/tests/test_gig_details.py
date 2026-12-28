@@ -3,7 +3,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, override_settings
@@ -276,6 +276,38 @@ class MapTests(DetailsTestCase):
 
     def google_scripts(self, page):
         return re.findall(r'<(?:script|link)[^>]*(?:src|href)="([^"]*google[^"]*)"', page)
+
+
+class WayBackTests(DetailsTestCase):
+    def setUp(self):
+        super().setUp()
+        self.gig = self.add_gig()
+        self.page = reverse('gigs:gig_detail', args=[self.gig.id])
+        self.list_with_gig = f"{reverse('gigs:gig_listings')}?instrument=Guitar&gig={self.gig.id}"
+
+    def sign_in_links(self, address):
+        html = self.client.get(address).content.decode()
+        links = re.findall(r'href="(/login/[^"]*)"[^>]*>', html)
+        return [parse_qs(urlsplit(link).query)['next'][0] for link in links]
+
+    def test_apply_save_and_the_menu_lead_back_to_the_same_gig(self):
+        self.assertEqual(self.sign_in_links(self.page), [self.page] * 3)
+        self.assertEqual(self.sign_in_links(self.list_with_gig), [self.list_with_gig, self.page, self.page])
+
+    def test_the_way_back_survives_a_wrong_password_and_a_look_at_sign_up(self):
+        login = reverse('gigs:login')
+        for back in (self.page, self.list_with_gig):
+            with self.subTest(back=back):
+                sign_up = self.client.get(reverse('gigs:signup'), {'next': back})
+                self.assertIn(f'{login}?{urlencode({"next": back})}', sign_up.content.decode())
+                wrong = self.client.post(login, {'username': 'nobody', 'password': 'wrong', 'next': back})
+                self.assertEqual(wrong.context['next'], back)
+                self.musician_user.set_password('Password123!')
+                self.musician_user.save()
+                right = self.client.post(login, {'username': self.musician_user.username, 'password': 'Password123!', 'next': back})
+                self.assertRedirects(right, back)
+                self.assertIn(f'data-gig-id="{self.gig.id}"', self.client.get(back).content.decode())
+                self.client.logout()
 
 
 class DemoTests(DetailsTestCase):

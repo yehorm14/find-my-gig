@@ -1,114 +1,32 @@
-{% extends 'gigs/base.html' %}
+{% extends 'gigs/layout.html' %}
 {% load static %}
 
-{% block title_block %}Sign Up{% endblock %}
+{% block title_block %}Sign up{% endblock %}
+
+{% block heading %}Sign up{% endblock %}
 
 {% block body_block %}
-<div class="container mt-5 pt-4 mb-5">
-  <div class="row justify-content-center">
-    <div class="col-md-8 col-lg-6">
-      
-      <div class="text-center mb-4">
-        <h1 class="display-5" style="font-weight: 800; color: #fff;">
-          Join the <span class="gig-accent-text">Community</span>
-        </h1>
-        <p class="text-muted-custom">Create an account to find gigs or book talent.</p>
-      </div>
-
-      <div class="listing-card p-4 p-md-5">
-        <form id="sign-up-form" method="POST" action="">
-          {% csrf_token %}
-
-          {% if error_message %}
-            <div class="status-error" style="display: block; margin-bottom: 20px;">
-              {{ error_message }}
-            </div>
-          {% endif %}
-
-          {% if user_form.errors %}
-            <div class="status-error" style="display: block; margin-bottom: 20px;">
-              {% for field, errors in user_form.errors.items %}
-                {% for error in errors %}
-                  <p class="mb-1"><strong>{{ field|title }}:</strong> {{ error }}</p>
-                {% endfor %}
-              {% endfor %}
-            </div>
-          {% endif %}
-
-          <div class="mb-4 text-center">
-            <label class="detail-label mb-3">I am signing up as a...</label>
-            <div class="d-flex gap-3 justify-content-center">
-              
-              <div class="form-check form-check-inline m-0 p-0 w-50">
-                <input class="btn-check" type="radio" name="user_type" id="radio-musician" value="musician" {% if user_type != 'band' %}checked{% endif %}
-                       onclick="document.getElementById('band-name-field').style.display='none'" />
-                <label class="btn btn-outline-light rounded-pill w-100 py-2" for="radio-musician">🎸 Musician</label>
-              </div>
-
-              <div class="form-check form-check-inline m-0 p-0 w-50">
-                <input class="btn-check" type="radio" name="user_type" id="radio-band" value="band" {% if user_type == 'band' %}checked{% endif %}
-                       onclick="document.getElementById('band-name-field').style.display='block'" />
-                <label class="btn btn-outline-light rounded-pill w-100 py-2" for="radio-band">🥁 Band / Venue</label>
-              </div>
-              
-            </div>
-            <span id="account-type-error" class="field-error text-danger small"></span>
-          </div>
-
-          <hr style="border-color: var(--border-dim); margin: 2rem 0;">
-
-          <div class="row g-3">
-            
-            <div class="col-12">
-              <label for="username" class="detail-label">Username</label>
-              <input type="text" class="form-control" id="username" name="username" required />
-              <span id="username-error" class="field-error text-danger small"></span>
-            </div>
-
-            <div class="col-12" id="band-name-field" style="display: {% if user_type == 'band' %}block{% else %}none{% endif %};">
-              <label for="band-name" class="detail-label">Band / Venue Name</label>
-              <input type="text" class="form-control" id="band-name" name="band_name" maxlength="{{ band_name_max_length }}" value="{{ band_name|default:'' }}" placeholder="What is your group called?" />
-              <span id="band-name-error" class="field-error text-danger small"></span>
-            </div>
-
-            <div class="col-12">
-              <label for="email" class="detail-label">Email Address</label>
-              <input type="email" class="form-control" id="email" name="email" required />
-              <span id="email-error" class="field-error text-danger small"></span>
-            </div>
-
-            <div class="col-md-6">
-              <label for="password" class="detail-label">Password</label>
-              <input type="password" class="form-control" id="password" name="password1" required />
-              <span id="password-error" class="field-error text-danger small"></span>
-            </div>
-
-            <div class="col-md-6">
-              <label for="confirm-password" class="detail-label">Confirm Password</label>
-              <input type="password" class="form-control" id="confirm-password" name="password2" required />
-              <span id="confirm-password-error" class="field-error text-danger small"></span>
-            </div>
-
-          </div>
-
-          <div class="mt-5">
-            <button type="submit" class="btn apply-btn rounded-pill w-100 py-2" style="font-size: 1.1rem;">
-              Create Account
-            </button>
-          </div>
-          
-          <div class="text-center mt-4">
-            <p class="text-muted-custom mb-0">Already have an account? <a href="{% url 'gigs:login' %}" class="subtle-link">Log in here</a></p>
-          </div>
-
-        </form>
-      </div>
-
+<form method="post" class="wrap form one" data-check novalidate>
+  {% csrf_token %}
+  <fieldset{% if form.user_type.errors %} aria-describedby="id_user_type_error"{% endif %}>
+    <legend>I am signing up as a</legend>
+    <div class="choices">
+      <label class="check"><input type="radio" name="user_type" id="radio-musician" value="musician"{% if form.user_type.value == 'musician' %} checked{% endif %}{% if form.user_type.errors %} autofocus{% endif %}>Musician</label>
+      <label class="check"><input type="radio" name="user_type" id="radio-band" value="band"{% if form.user_type.value == 'band' %} checked{% endif %}>Band or venue</label>
     </div>
-  </div>
-</div>
+    {% if form.user_type.errors %}<p class="err" id="id_user_type_error">{{ form.user_type.errors|join:" " }}</p>{% endif %}
+  </fieldset>
+  <div id="band-name-field">{% include 'gigs/_field.html' with field=form.band_name %}</div>
+  {% include 'gigs/_field.html' with field=form.username %}
+  {% include 'gigs/_field.html' with field=form.email %}
+  {% include 'gigs/_field.html' with field=form.password1 %}
+  {% include 'gigs/_field.html' with field=form.password2 %}
+  <button class="btn">Create account</button>
+  <p>Already have an account? <a class="link" href="{{ sign_in_url }}">Sign in</a></p>
+</form>
 {% endblock %}
 
 {% block scripts_block %}
-    <script src="{% static 'find_my_gig/js/auth.js' %}"></script>
+<script src="{% static 'find_my_gig/js/fields.js' %}"></script>
+<script src="{% static 'find_my_gig/js/auth.js' %}"></script>
 {% endblock %}
