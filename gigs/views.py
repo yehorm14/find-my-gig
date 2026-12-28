@@ -25,11 +25,13 @@ from gigs.forms import (
 
 # Local App Imports
 from gigs.gig_filters import (
+    NO_FILTERS,
     cities_with_open_gigs,
     count_by_instrument,
+    describe_gigs,
     gigs_for_any_instrument,
-    open_gigs,
     read_gig_filters,
+    rows_for,
     spelled_like_choice,
 )
 from gigs.models import Application, Band, BandInterest, Listing, MediaLink, Musician, Review
@@ -51,24 +53,24 @@ LISTING_FIELD_LABELS = {
 
 
 def home(request):
-    """Show an open gig to visitors and send signed-in users to their dashboard."""
+    """Show the gig list to visitors and send signed-in users to their dashboard."""
     if request.user.is_authenticated:
         return redirect('gigs:dashboard')
 
-    featured_gig = open_gigs().select_related('band').order_by('deadline', 'id').first()
-    return render(request, 'gigs/home.html', {'featured_gig': featured_gig})
+    return gig_listings(request)
 
 
 def gig_listings(request):
     """
-    Handles the main Gig list page with dropdown filtering and sorting.
+    The gig list with its filters and the number of gigs behind each instrument.
     Gigs whose deadline has passed are hidden unless ?show_past=1 is given.
     """
     filters = read_gig_filters(request.GET, request.user)
     sort_by = request.GET.get('sort', '')
     cities = cities_with_open_gigs()
+    city = spelled_like_choice(filters.city, cities)
     gigs_for_counts = gigs_for_any_instrument(filters)
-    gigs_queryset = gigs_for_counts.filter(filters.instrument.matches)
+    gigs_queryset = gigs_for_counts.filter(filters.instrument.matches).select_related('band')
 
     # Apply sorting
     if sort_by == 'name':
@@ -78,32 +80,23 @@ def gig_listings(request):
     
     gigs_page, page_query = paginate_list(request, gigs_queryset)
 
-    # Track user interactions if logged in
-    applied_gig_ids = []
-    accepted_gig_ids = []
-    bookmarked_gig_ids = []
-    if request.user.is_authenticated:
-        applied_gig_ids = Application.objects.filter(applicant=request.user).values_list('listing_id', flat=True)
-        accepted_gig_ids = Application.objects.filter(
-            applicant=request.user, status=Application.ACCEPTED).values_list('listing_id', flat=True)
-        bookmarked_gig_ids = request.user.saved_gigs.values_list('id', flat=True)
-
     context = {
         'gigs': gigs_page,
+        'rows': rows_for(gigs_page, request.user),
+        'heading': describe_gigs(filters, city, gigs_page.paginator.count),
         'page_obj': gigs_page,
         'page_query': page_query,
-        'applied_gig_ids': applied_gig_ids,
-        'accepted_gig_ids': accepted_gig_ids,
         'instrument_choices': count_by_instrument(gigs_for_counts),
         'selected_instrument': filters.instrument.value,
         'cities': cities,
-        'selected_city': spelled_like_choice(filters.city, cities),
+        'selected_city': city,
         'urgent': filters.urgent,
         'yours': filters.only_for_musician is not None,
         'selected_date': filters.deadline.isoformat() if filters.deadline else '',
         'current_sort': sort_by,
         'show_past': filters.show_past,
-        'bookmarked_gig_ids': bookmarked_gig_ids,
+        'is_filtered': filters != NO_FILTERS,
+        'is_musician': hasattr(request.user, 'musician'),
     }
 
     return render(request, 'gigs/gig_listings.html', context)

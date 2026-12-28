@@ -173,7 +173,7 @@ class StatusMessageTests(SimpleTestCase):
 
 class SideBySideTests(LayoutBase):
     def test_pages_not_moved_yet_keep_the_old_base(self):
-        response = self.client.get(reverse('gigs:gig_listings'))
+        response = self.client.get(reverse('gigs:bands_list'))
         self.assertTemplateUsed(response, 'gigs/base.html')
         self.assertContains(response, 'css/style.css')
         self.assertNotContains(response, 'css/site.css')
