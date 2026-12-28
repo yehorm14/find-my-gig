@@ -1,56 +1,42 @@
-{% extends 'gigs/base.html' %}
+{% extends 'gigs/layout.html' %}
 {% load static %}
 
-{% block title_block %}
-Browse Bands | Find My Gig
-{% endblock %}
+{% block title_block %}Bands{% endblock %}
+
+{% block heading %}<span id="says" tabindex="-1">Bands</span>{% endblock %}
+
+{% block head_extra %}{% include 'gigs/_people_switch.html' with kind='band' %}{% endblock %}
 
 {% block body_block %}
-<div class="container mt-5 px-4 px-md-5 mb-5">
-    
-    <div class="row align-items-center mb-4">
-        <div class="col-md-6">
-            <h2 class="mb-0" style="font-weight: 800; font-size: 2.2rem;">Discover <span class="gig-accent-text">Bands</span></h2>
-        </div>
-    </div>
-
-    <hr class="mb-5" style="border-color: #2a2a35;">
-
-    <div class="row g-4">
-        
-        {% for band in bands %}
-        <div class="col-md-6 col-lg-4 d-flex align-items-stretch">
-            <div class="listing-card w-100 d-flex flex-column align-items-center text-center p-4">
-                
-                <img src="{% if band.profile_picture %}{{ band.profile_picture.url }}{% else %}{% static 'find_my_gig/images/pfp-placeholder.png' %}{% endif %}" 
-                     class="profile-pic mb-3" style="width: 100px; height: 100px; border-width: 2px;" alt="Band Logo">
-                
-                <h4 class="mb-2" style="color: #fff; font-weight: 700;">{{ band.name }}</h4>
-                
-                {% if band.location %}
-                    <p class="text-muted-custom small mb-2">📍 {{ band.location }}</p>
-                {% endif %}
-                
-                {% if band.bio %}
-                    <p class="text-muted-custom small mb-3">{{ band.bio|truncatechars:60 }}</p>
-                {% endif %}
-
-                <div class="mt-auto w-100 pt-3" style="border-top: 1px solid #2a2a35;">
-                    <a href="{% url 'gigs:band_detail' band.id %}" class="btn btn-outline-light w-100 rounded-pill">
-                        View Profile
-                    </a>
-                </div>
-                
-            </div>
-        </div>
-        
-        {% empty %}
-        <div class="col-12 text-center py-5">
-            <h4 class="text-muted-custom">No bands or venues have registered yet. Check back soon!</h4>
-        </div>
-        {% endfor %}
-        
-    </div>
-    {% include 'gigs/_pagination.html' %}
+<div class="wrap pad people">
+<div class="split" data-list-of="band" data-address="{% url 'gigs:bands_list' %}">
+<div>
+<div id="bands-list" data-live data-focus-instead="says">
+  {% if bands %}
+  <ul class="rows">
+    {% for band in bands %}
+    <li>
+      <a class="row" id="row-{{ band.id }}" href="{% url 'gigs:band_detail' band.id %}" data-item-id="{{ band.id }}"{% if band == chosen %} aria-current="true"{% endif %}>
+        <span class="row-main"><b>{{ band.name }}</b><span>{{ band.location }}</span></span>
+        <span class="row-side"><span></span><span>{{ band.open_gig_count }} open gig{{ band.open_gig_count|pluralize }}</span></span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% include 'gigs/_pagination.html' with page_anchor='#bands-list' %}
+  {% else %}
+  <div class="empty"><p>No bands have signed up yet.</p></div>
+  {% endif %}
 </div>
+</div>
+{% include 'gigs/_details_panel.html' with kind='band' details='gigs/_band_details.html' %}
+</div>
+</div>
+{% endblock %}
+
+{% block scripts_block %}
+    <script src="{% static 'find_my_gig/js/live_parts.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/details_panel.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/list_page.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/changes.js' %}"></script>
 {% endblock %}

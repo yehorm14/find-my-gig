@@ -78,7 +78,7 @@ class SameDetailsEverywhereTests(DetailsTestCase):
 class ChosenGigTests(DetailsTestCase):
     def shown(self, **query):
         html = self.open_page(**query).content.decode()
-        details = re.search(r'<article class="detail" data-gig-id="(\d+)"', html)
+        details = re.search(r'<article class="detail" data-item-id="(\d+)"', html)
         marked = re.findall(r'id="row-(\d+)"[^>]*aria-current="true"', html)
         return int(details.group(1)) if details else None, [int(number) for number in marked]
 
@@ -306,7 +306,7 @@ class WayBackTests(DetailsTestCase):
                 self.musician_user.save()
                 right = self.client.post(login, {'username': self.musician_user.username, 'password': 'Password123!', 'next': back})
                 self.assertRedirects(right, back)
-                self.assertIn(f'data-gig-id="{self.gig.id}"', self.client.get(back).content.decode())
+                self.assertIn(f'data-item-id="{self.gig.id}"', self.client.get(back).content.decode())
                 self.client.logout()
 
 

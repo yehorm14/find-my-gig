@@ -37,7 +37,7 @@ function createPageLoader() {
 /**
  * Elements with the same data-keep in the old and the new part stay as they are. When the focused element
  * is replaced, the focus goes to its successor with the same id, or to the one named by data-focus-instead.
- * A control of another gig is no successor, even with the same id.
+ * A control of another gig or person is no successor, even with the same id.
  */
 function takeLiveParts(page) {
     const pairs = Array.from(document.querySelectorAll('[data-live]')).map(function (part) {
@@ -56,14 +56,14 @@ function takeLiveParts(page) {
     });
     if (focusedPart && document.activeElement !== focused) {
         const successor = focused.id && document.getElementById(focused.id);
-        const isSuccessor = successor && gigOf(successor) === gigOf(focused);
+        const isSuccessor = successor && ownerOf(successor) === ownerOf(focused);
         focusById(isSuccessor ? focused.id : focusedPart.dataset.focusInstead);
     }
 }
 
-function gigOf(element) {
-    const owner = element.closest('[data-gig-id]');
-    return owner ? owner.dataset.gigId : '';
+function ownerOf(element) {
+    const owner = element.closest('[data-item-id]');
+    return owner ? owner.dataset.itemId : '';
 }
 
 function keepMarkedElements(part, fresh) {

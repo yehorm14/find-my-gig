@@ -28,7 +28,7 @@ function load(script, { byId = {}, bySelector = {}, openDialogArea = null, confi
     const listeners = { click: [], keydown: [], capture: [] };
     let now = 10000;
     const location = { href: 'start', pathname: '/', search: '' };
-    let ready;
+    let ready = () => {};
     const ctx = vm.createContext({
         console, Promise, JSON, URL, FormData: class {}, ...clock, confirm, fetch, CustomEvent,
         window: { location },
@@ -46,7 +46,7 @@ function load(script, { byId = {}, bySelector = {}, openDialogArea = null, confi
             createElement: () => element(),
         },
     });
-    for (const file of ['utils.js', 'media_state.js', script]) {
+    for (const file of ['utils.js', 'media_state.js', 'changes.js', script]) {
         vm.runInContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), ctx);
     }
     ready();
@@ -59,7 +59,7 @@ function load(script, { byId = {}, bySelector = {}, openDialogArea = null, confi
         status, location, sent,
         click: clicked => send([...listeners.capture, ...listeners.click], { target: clicked }),
         keydown: event => send(listeners.keydown, event),
-        updated: () => ctx.endGigChanges(),
+        updated: () => ctx.endChanges(),
         wait: milliseconds => { now += milliseconds; },
         say: ctx.showStatusMessage, clear: ctx.clearStatusMessages, sentence: ctx.failureMessage,
     };
@@ -201,7 +201,7 @@ test('no code is ever shown as a message', () => {
 
 function gigControl(id, dataset = {}, gigId = '1') {
     const control = element([], dataset);
-    const matches = { '[data-gig-id]': { dataset: { gigId } }, '#gig-details a, #gig-details button': control };
+    const matches = { '[data-item-id]': { dataset: { itemId: gigId } }, '.detail a, .detail button': control, '.detail button': control };
     if (dataset.gigAction) matches['[data-gig-action]'] = control;
     return Object.assign(control, { id, closest: selector => matches[selector] || null });
 }
@@ -232,7 +232,7 @@ for (const [action, words, opposite] of [['apply', 'Application submitted!', 'wi
         assert.deepStrictEqual(page.requests.map(([to, { method }]) => [to, method]), [[`/gigs/1/${action}/`, 'POST']]);
         assert.deepStrictEqual([page.status.className, page.status.textContent], ['status-success', words]);
         assert.strictEqual(page.sent.length, 1);
-        assert.strictEqual(page.sent[0][0], 'gig-changed');
+        assert.strictEqual(page.sent[0][0], 'details-changed');
         assert.match(page.sent[0][1].failure, /saved, but/);
     });
 
@@ -310,7 +310,7 @@ test('a refusal is a sentence, loads the page again and can be tried again', asy
     page.press();
     await tick();
     assert.deepStrictEqual([page.status.className, page.status.textContent], ['status-error', 'You have already applied for this gig.']);
-    assert.deepStrictEqual(page.sent.map(([type, detail]) => [type, detail.failure]), [['gig-changed', '']]);
+    assert.deepStrictEqual(page.sent.map(([type, detail]) => [type, detail.failure]), [['details-changed', '']]);
     page.updated();
     assert.ok(!page.button.dataset.sending);
     page.wait(700);

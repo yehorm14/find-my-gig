@@ -1,0 +1,23 @@
+<article class="detail" data-item-id="{{ band.id }}">
+  {% if band.profile_picture %}<img class="face" src="{{ band.profile_picture.url }}" width="112" height="112" alt="Picture of {{ band.name }}">{% endif %}
+  {% if not is_full_page %}<h2 class="h2" id="band-title" tabindex="-1">{{ band.name }}</h2>{% endif %}
+  {% if band.location %}<p class="by">{{ band.location }}</p>{% endif %}
+  {% if band.bio %}<p class="desc">{{ band.bio }}</p>{% else %}<p class="desc none">This band has not written about itself yet.</p>{% endif %}
+  {% if is_own_profile %}<p class="note">This is your profile.</p>{% endif %}
+  <h3>Open gigs</h3>
+  {% if gig_rows %}
+  <ul class="rows small">
+    {% for row in gig_rows %}
+    <li>
+      <a class="row" href="{% url 'gigs:gig_detail' row.gig.id %}">
+        <span class="row-main"><b>{{ row.gig.title }}</b><span>{{ row.place }}</span></span>
+        <span class="row-side"><span></span><span>{{ row.closing }}</span></span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="none">No open gigs right now.</p>
+  {% endif %}
+  {% include 'gigs/_reviews.html' %}
+</article>
