@@ -14,6 +14,8 @@ flowchart TD
   Views --> Models
   Directory --> Models
   Directory --> Reviews
+  Directory --> Forms
+  Directory --> Filters
   Reviews --> Models["Data model"]
   Forms --> Models
   Filters --> Models
