@@ -65,7 +65,7 @@ BAND_MENU = (
 )
 ADMIN_MENU = (('Admin', 'admin:index'),)
 NO_RETURN_ROUTES = frozenset((
-    'gigs:home', 'gigs:login', 'gigs:signup', 'gigs:password_reset', 'gigs:password_reset_done',
+    'gigs:login', 'gigs:signup', 'gigs:password_reset', 'gigs:password_reset_done',
     'gigs:password_reset_confirm', 'gigs:password_reset_complete',
 ))
 
@@ -84,8 +84,11 @@ def _menu_entries(request):
     entries = []
     for label, route in PUBLIC_MENU + _personal_menu(request.user):
         path = reverse(route)
-        url = _sign_in_url(request) if route == 'gigs:login' else path
-        entries.append({'label': label, 'url': url, 'is_current': path == current})
+        is_sign_in = route == 'gigs:login'
+        entries.append({
+            'label': label, 'url': _sign_in_url(request) if is_sign_in else path,
+            'is_current': path == current, 'is_sign_in': is_sign_in,
+        })
     return entries
 
 
@@ -115,7 +118,10 @@ def _sign_in_url(request):
 
 
 def _page_to_return_to(request):
-    match = request.resolver_match
-    if match and match.view_name in NO_RETURN_ROUTES:
+    route = request.resolver_match and request.resolver_match.view_name
+    if route in NO_RETURN_ROUTES:
         return request.POST.get('next') or request.GET.get('next')
+    if route == 'gigs:home':
+        chosen = request.META.get('QUERY_STRING')
+        return f'{reverse("gigs:gig_listings")}?{chosen}' if chosen else None
     return request.get_full_path() if request.method == 'GET' else None

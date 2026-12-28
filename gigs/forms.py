@@ -40,11 +40,11 @@ class FormFieldMixin(forms.BaseForm):
                 field.error_messages['required'] = self.required_messages[name]
                 field.widget.attrs['data-required'] = self.required_messages[name]
 
-    def full_clean(self):
-        super().full_clean()
-        first_wrong = next((field for name, field in self.fields.items() if name in self.errors), None)
-        if first_wrong:
-            first_wrong.widget.attrs['autofocus'] = True
+    def add_error(self, field, error):
+        super().add_error(field, error)
+        wrong = [field for name, field in self.fields.items() if name in self.errors]
+        for position, field in enumerate(wrong):
+            field.widget.attrs['autofocus'] = position == 0
 
 
 class NewPasswordMixin(SetPasswordMixin):
@@ -104,6 +104,9 @@ class UserSignUpForm(FormFieldMixin, NewPasswordMixin, UserCreationForm):
         if self.cleaned_data.get('user_type') == 'band' and not 0 < len(band_name) <= BAND_NAME_MAX_LENGTH:
             self.add_error('band_name', BAND_NAME_MESSAGE)
         return cleaned_data
+
+    def refuse_taken_username(self):
+        self.add_error('username', User._meta.get_field('username').error_messages['unique'])
 
 
 class ForgottenPasswordForm(FormFieldMixin, PasswordResetForm):

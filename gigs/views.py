@@ -289,7 +289,6 @@ def json_login_required(view_func):
 # --- 3. AUTHENTICATION & SETTINGS ---
 # ==============================================================================
 
-@transaction.atomic
 def signup_choice(request):
     """
     Handles the custom signup flow, separating users into Musicians 
@@ -305,11 +304,16 @@ def signup_choice(request):
     if not form.is_valid():
         return render(request, 'gigs/signup.html', {'form': form})
 
-    user = form.save()
-    if form.cleaned_data['user_type'] == 'band':
-        Band.objects.create(user=user, name=form.cleaned_data['band_name'])
-    else:
-        Musician.objects.create(user=user)
+    try:
+        with transaction.atomic():
+            user = form.save()
+            if form.cleaned_data['user_type'] == 'band':
+                Band.objects.create(user=user, name=form.cleaned_data['band_name'])
+            else:
+                Musician.objects.create(user=user)
+    except IntegrityError:
+        form.refuse_taken_username()
+        return render(request, 'gigs/signup.html', {'form': form})
 
     login(request, user)
     return redirect('gigs:my_profile')

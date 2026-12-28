@@ -29,9 +29,14 @@ document.addEventListener('DOMContentLoaded', function () {
     if (musician) hideBandNameFromMusicians(musician.form, musician);
 
     document.querySelectorAll('form[data-check]').forEach(function (form) {
+        let isSending = false;
         form.addEventListener('submit', function (event) {
             const messages = { ...emailMessages(form), ...newPasswordMessages(form), ...emptyFieldMessages(form) };
-            if (showFieldErrors(form, messages)) event.preventDefault();
+            if (isSending || showFieldErrors(form, messages)) event.preventDefault();
+            else isSending = true;
+        });
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) isSending = false;
         });
     });
 
