@@ -165,7 +165,7 @@ function load({ kind = 'gig', first = {}, controls = [], address = `/${kind}s/`,
     page.change = () => page.form.fire('change');
     page.click = (id, event = {}) => page.get(kind + 's-list').fire('click', {
         target: page.get('row-' + id), button: 0, detail: 1, ...event });
-    page.changeItem = (failure = '') => page.document.fire('details-changed', { detail: { failure } });
+    page.changeItem = (failure = '', removed) => page.document.fire('details-changed', { detail: { failure, removed } });
     page.address = () => page.history.here.pathname + page.history.here.search;
     page.shown = () => ({
         says: parts.says.content.words,

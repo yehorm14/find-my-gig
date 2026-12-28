@@ -1,0 +1,12 @@
+{% extends 'gigs/layout.html' %}
+
+{% block title_block %}No profile{% endblock %}
+
+{% block heading %}No profile{% endblock %}
+
+{% block body_block %}
+<div class="wrap empty">
+  <p>This account is neither a musician nor a band, so it has no dashboard. To apply for gigs or post them, sign out and sign up again as one of the two.</p>
+  <a class="btn" href="{% url 'gigs:gig_listings' %}">Look at gigs</a>
+</div>
+{% endblock %}

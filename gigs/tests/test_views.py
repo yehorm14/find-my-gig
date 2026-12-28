@@ -303,21 +303,6 @@ class ApplicationDecisionTests(ViewBaseTestCase):
         self.assertEqual(client.post(self.url('accept')).status_code, 403)
         self.assertEqual(self.status(), 'Pending')
 
-    def test_band_listings_page_shows_applicants_and_buttons(self):
-        self.client.login(username='banduser', password='pass123')
-        response = self.client.get(reverse('gigs:my_listings'))
-        self.assertContains(response, 'accept-application-btn')
-        self.assertContains(response, 'decline-application-btn')
-        self.assertContains(response, 'musicianuser')
-
-    def test_musician_sees_status_on_my_applications(self):
-        self.client.login(username='musicianuser', password='pass123')
-        self.assertContains(self.client.get(reverse('gigs:my_applications')), 'Status: Pending')
-        Application.objects.update(status=Application.ACCEPTED)
-        self.assertContains(self.client.get(reverse('gigs:my_applications')), 'Status: Accepted')
-        Application.objects.update(status=Application.DECLINED)
-        self.assertContains(self.client.get(reverse('gigs:my_applications')), 'Status: Declined')
-
 
 class DateFilterTests(ViewBaseTestCase):
     def test_invalid_date_is_ignored(self):
@@ -417,17 +402,18 @@ class PastGigTests(ViewBaseTestCase):
 
     def test_posting_past_date_is_invalid_data(self):
         self.client.login(username='banduser', password='pass123')
-        payload = {'title': 't', 'req_instruments': 'Guitar', 'description': 'd', 'location': 'Glasgow',
+        payload = {'title': 't', 'req_instruments': 'Guitar', 'description': 'd', 'venue': 'SWG3', 'city': 'Glasgow',
                    'date': str(timezone.localdate() - timedelta(days=1))}
         response = self.client.post(reverse('gigs:create_gig_listing'), data=json.dumps(payload),
                                     content_type='application/json')
         self.assertEqual(response.json(), {
-            'success': False, 'error': 'invalid_data', 'message': 'The date cannot be in the past.'})
+            'success': False, 'error': 'invalid_data', 'message': 'Apply by: Choose today or later.',
+            'errors': {'date': ['Choose today or later.']}})
         self.assertFalse(Listing.objects.filter(title='t').exists())
 
     def test_posting_today_is_allowed(self):
         self.client.login(username='banduser', password='pass123')
-        payload = {'title': 't', 'req_instruments': 'Guitar', 'description': 'd', 'location': 'Glasgow',
+        payload = {'title': 't', 'req_instruments': 'Guitar', 'description': 'd', 'venue': 'SWG3', 'city': 'Glasgow',
                    'date': str(timezone.localdate())}
         response = self.client.post(reverse('gigs:create_gig_listing'), data=json.dumps(payload),
                                     content_type='application/json')
@@ -495,7 +481,7 @@ class InputValidationTests(ViewBaseTestCase):
 
     def post_listing(self, **overrides):
         payload = {'title': 'Drummer wanted', 'req_instruments': 'Drums', 'description': 'Weekly rehearsals',
-                   'location': 'Glasgow', 'date': str(timezone.localdate() + timedelta(days=5))}
+                   'venue': 'SWG3', 'city': 'Glasgow', 'date': str(timezone.localdate() + timedelta(days=5))}
         payload.update(overrides)
         self.client.login(username='banduser', password='pass123')
         return self.client.post(reverse('gigs:create_gig_listing'), data=json.dumps(payload),
@@ -506,12 +492,12 @@ class InputValidationTests(ViewBaseTestCase):
 
     def test_each_over_long_listing_field_is_rejected(self):
         before = Listing.objects.count()
-        for field, limit in (('title', 50), ('req_instruments', 100), ('location', 100), ('description', 1000)):
+        for field, limit in (('title', 50), ('venue', 100), ('description', 1000)):
             with self.subTest(field=field):
                 response = self.post_listing(**{field: 'x' * (limit + 1)})
                 self.assertEqual(response.status_code, 400)
                 self.assertEqual(response.json()['error'], 'field_too_long')
-                self.assertIn('at most', response.json()['message'])
+                self.assertEqual(list(response.json()['errors']), [field])
         self.assertEqual(Listing.objects.count(), before)
 
     def test_listing_fields_at_the_limit_are_accepted(self):
@@ -571,22 +557,18 @@ class InputValidationTests(ViewBaseTestCase):
     def test_band_signup_with_a_50_character_name_works(self):
         self.assertEqual(self.band_signup('x' * 50).status_code, 302)
         self.assertTrue(Band.objects.filter(user__username='new_band').exists())
-class SubresourceIntegrityTests(ViewBaseTestCase):
-    """Issue #43: every CDN asset carries integrity and crossorigin attributes."""
+class OwnAssetsTests(ViewBaseTestCase):
+    """Issue #43: styles and scripts come from our own files. Only Google's map script does not."""
 
-    def test_cdn_tags_have_integrity(self):
+    def test_no_template_loads_a_style_or_script_from_another_site(self):
         import re
         from pathlib import Path
 
         from django.conf import settings
-        tags = []
         for path in Path(settings.BASE_DIR, 'templates').rglob('*.html'):
-            tags += re.findall(r'<(?:link|script)[^>]*https://cdn\.[^>]*>', path.read_text())
-        self.assertTrue(tags)
-        for tag in tags:
-            with self.subTest(tag=tag[:80]):
-                self.assertRegex(tag, r'integrity="sha384-[A-Za-z0-9+/=]{64}"')
-                self.assertIn('crossorigin="anonymous"', tag)
+            tags = re.findall(r'<(?:link|script)[^>]*(?:https?:)?//[^>]*>', path.read_text())
+            with self.subTest(template=path.name):
+                self.assertEqual([tag for tag in tags if 'maps.googleapis.com' not in tag], [])
 
 
 class AnonymousJsonEndpointTests(ViewBaseTestCase):

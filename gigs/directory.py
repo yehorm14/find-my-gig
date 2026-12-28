@@ -1,14 +1,28 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 
-from gigs.forms import INTEREST_MESSAGE_MAX_LENGTH
-from gigs.gig_filters import NAMED_INSTRUMENTS, OTHER_INSTRUMENT, open_gigs, rows_for, spelled_like_choice
+from gigs.forms import (
+    INTEREST_MESSAGE_MAX_LENGTH,
+    AccountEditForm,
+    BandEditForm,
+    MusicianEditForm,
+    is_web_link,
+)
+from gigs.gig_filters import INSTRUMENTS_TO_PLAY, open_gigs, rows_for, spelled_like_choice
 from gigs.models import Band, BandInterest, Musician, Review
 from gigs.pagination import chosen_item, paginate_list
 from gigs.reviews import musician_review_problem
 
-INSTRUMENTS_TO_PLAY = (*NAMED_INSTRUMENTS, OTHER_INSTRUMENT)
-WEB_LINK_STARTS = ('http://', 'https://')
+MUSICIAN_LOSS = (
+    'Your profile with its links, your applications, bookmarks and messages, '
+    'and every review by you or about you will be deleted.'
+)
+BAND_LOSS = (
+    'Your profile, all your gigs with their applications and reviews, the messages you sent, '
+    'and every review by you or about you will be deleted.'
+)
 
 
 def musicians_list(request):
@@ -70,6 +84,57 @@ def band_detail(request, id):
     return render(request, 'gigs/band_detail.html', _band_details(get_object_or_404(Band, id=id), request.user))
 
 
+@login_required
+def my_profile(request):
+    """
+    A person's own profile: the form, and what others see. profile.js sends the form to update_profile. Without
+    that script the form comes here: nothing is saved, and it is shown again with what was typed.
+    """
+    user = request.user
+    typed = request.POST if request.method == 'POST' else None
+    if hasattr(user, 'musician'):
+        context = {**_musician_form(user, typed), **_musician_details(user.musician, user)}
+    elif hasattr(user, 'band'):
+        context = {**_band_form(user, typed), **_band_details(user.band, user)}
+    else:
+        return redirect('gigs:home')
+
+    if typed is not None:
+        messages.error(request, 'Your profile was not saved, because JavaScript had not loaded. Press Save profile again.')
+    return render(request, 'gigs/my_profile.html', context, status=200 if typed is None else 400)
+
+
+def _musician_form(user, typed):
+    musician = user.musician
+    choices = {choice.value: choice.label for choice in INSTRUMENTS_TO_PLAY}
+    instrument = spelled_like_choice(musician.instruments, choices)
+    if instrument:
+        choices.setdefault(instrument, instrument)
+    saved = {'about': musician.bio, 'instruments': instrument, 'age': musician.age}
+    return {
+        'profile': musician,
+        'account_form': _account_form(user, typed),
+        'form': MusicianEditForm(initial=typed or saved, instruments=choices.items()),
+        'own_links': [{'id': link.id, 'url': link.url, 'is_web_link': is_web_link(link.url)}
+                      for link in musician.media_links.order_by('id')],
+        'loss': MUSICIAN_LOSS,
+    }
+
+
+def _band_form(user, typed):
+    return {
+        'profile': user.band,
+        'account_form': _account_form(user, typed),
+        'form': BandEditForm(initial=typed or {'about': user.band.bio, 'band_name': user.band.name}),
+        'loss': BAND_LOSS,
+    }
+
+
+def _account_form(user, typed):
+    saved = {'username': user.username, 'firstname': user.first_name, 'surname': user.last_name}
+    return AccountEditForm(initial=typed or saved, user=user)
+
+
 def _musician_details(musician, user):
     """What gigs/_musician_details.html shows this user about one musician."""
     is_own_profile = musician.user_id == user.pk
@@ -79,7 +144,7 @@ def _musician_details(musician, user):
     return {
         'musician': musician,
         'full_name': musician.user.get_full_name(),
-        'media_links': [link for link in links if link.lower().startswith(WEB_LINK_STARTS)],
+        'media_links': [link for link in links if is_web_link(link)],
         'reviews': _reviews_of(musician),
         'is_own_profile': is_own_profile,
         'has_reached_out': has_reached_out,

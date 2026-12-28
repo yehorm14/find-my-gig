@@ -12,6 +12,7 @@
 | [ADR-008](ADR-008-the-glass-slide-is-a-form.md) | The glass slide is an ordinary form with a picture on top | proposed | 2026-12-28 |
 | [ADR-009](ADR-009-the-address-names-the-open-gig.md) | The list address names the open gig | proposed | 2026-12-28 |
 | [ADR-010](ADR-010-one-message-without-a-database-rule.md) | One message per band and musician, without a database rule | proposed | 2026-12-28 |
+| [ADR-011](ADR-011-signed-in-lists-are-the-gig-list.md) | The signed-in lists work like the gig list | proposed | 2026-12-28 |
 
 Status is one of: proposed, accepted, superseded by ADR-NNN, rejected.
 New ADRs use `ADR-template.md`. Number them in order: `ADR-001-short-title.md`.

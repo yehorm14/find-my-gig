@@ -20,6 +20,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let shown = Object.assign(readAddress(), { filters: readFilters(form) });
     let wanted = shown;
     let isLoading = false;
+    let loadingOptions = {};
     let isGoingBack = false;
     let afterGoingBack = null;
     let pressedEnter = false;
@@ -28,6 +29,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const filters = readFilters(form);
         wanted = next;
         isLoading = true;
+        loadingOptions = options;
         if (!options.keepMessages) clearStatusMessages();
         if (options.opensItem) panel.startLoading();
         else list.setAttribute('aria-busy', 'true');
@@ -41,12 +43,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
                 const isGone = Boolean(next.item) && itemIn(page) !== next.item;
                 takeLiveParts(page);
-                shown = { query: next.query, item: isGone ? '' : next.item, filters: filters };
+                shown = { query: next.query, item: isGone || options.isClosed ? '' : next.item, filters: filters };
                 settle();
-                if (isGone) {
+                if (isGone || options.isRemoved) {
                     panel.close();
                     if (!itemIn(document)) focusById('says');
+                }
+                if (isGone) {
                     showMessage('This ' + kind + ' is no longer there.', 'error');
+                } else if (options.done) {
+                    showMessage(options.done, 'success');
                 } else if (options.opensItem) {
                     announceItem(options.byKeyboard);
                 }
@@ -142,7 +148,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (leavesSheet) {
             panel.close();
             shown = Object.assign({}, shown, { item: '' });
-            if (isLoading) show({ query: wanted.query, item: '' }, { failure: listFailure });
+            if (isLoading) loadForClosedSheet();
             else settle();
             if (next) next();
         } else if (target.query !== shown.query) {
@@ -153,6 +159,23 @@ document.addEventListener('DOMContentLoaded', function () {
             openSheet(target);
             settle();
         }
+    }
+
+    /** The item of a closed sheet is still the one a wide window shows, but the address does not name it. */
+    function loadForClosedSheet() {
+        const item = wanted.item === itemIn(document) ? wanted.item : '';
+        const failure = loadingOptions.opensItem ? listFailure : loadingOptions.failure;
+        const options = Object.assign({}, loadingOptions, { opensItem: false, isClosed: true, failure: failure });
+        show({ query: wanted.query, item: item }, options);
+    }
+
+    function loadAfterChange(change) {
+        const item = wanted.item || itemIn(document);
+        const removed = change.removed || {};
+        const isRemoved = removed.item === item;
+        show({ query: wanted.query, item: isRemoved ? '' : item }, {
+            keepMessages: true, failure: change.failure, isClosed: !wanted.item, isRemoved: isRemoved, done: removed.done,
+        });
     }
 
     function chooseAgain(target) {
@@ -195,7 +218,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (event.key === 'Escape' && panel.isWide()) focusById('row-' + itemIn(document), 'says');
     });
     document.addEventListener('details-changed', function (event) {
-        show(wanted, { keepMessages: true, failure: event.detail.failure });
+        loadAfterChange(event.detail);
     });
     window.addEventListener('popstate', followHistory);
 

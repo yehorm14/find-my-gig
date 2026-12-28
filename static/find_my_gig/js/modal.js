@@ -1,8 +1,14 @@
+const doubleTapTime = 500;
+let closingPress = null;
+
+document.addEventListener('click', dropRestOfClosingPress, true);
+
 /**
  * Opens a <dialog> above the page. Escape, a press beside it and every
  * [data-close] control inside close it. Tab stays inside while it is open,
  * and focus returns to the element given to open(). The second half of a
- * double click or double tap on the opener does not close it.
+ * double click or double tap on the opener does not close it, and the second
+ * half of one that closes it does not press what was behind.
  */
 function createModal(dialog) {
     let opener = null;
@@ -16,14 +22,18 @@ function createModal(dialog) {
     };
 
     const isSecondPress = function (event) {
-        const doubleTapTime = 500;
         return isRepeatedClick(event)
             || (event.detail === 1 && event.timeStamp - openedAt < doubleTapTime);
     };
 
+    const closeBy = function (press) {
+        closingPress = press;
+        dialog.close();
+    };
+
     dialog.querySelectorAll('[data-close]').forEach(function (control) {
         control.addEventListener('click', function (event) {
-            if (!isSecondPress(event)) dialog.close();
+            if (!isSecondPress(event)) closeBy(event);
         });
     });
 
@@ -32,7 +42,7 @@ function createModal(dialog) {
     });
 
     dialog.addEventListener('click', function (event) {
-        if (pressedBeside && isBeside(event) && !isSecondPress(event)) dialog.close();
+        if (pressedBeside && isBeside(event) && !isSecondPress(event)) closeBy(event);
         pressedBeside = false;
     });
 
@@ -58,6 +68,17 @@ function isRepeatedClick(event) {
     return event.detail > 1;
 }
 
+function dropRestOfClosingPress(event) {
+    if (!closingPress || event.detail === 0) return;
+    const isSameSpot = Math.hypot(event.clientX - closingPress.clientX, event.clientY - closingPress.clientY) < 24;
+    if (isSameSpot && (isRepeatedClick(event) || event.timeStamp - closingPress.timeStamp < doubleTapTime)) {
+        event.preventDefault();
+        event.stopPropagation();
+    } else {
+        closingPress = null;
+    }
+}
+
 function keepTabInside(dialog, event) {
     if (event.ctrlKey || event.metaKey) return;
     event.preventDefault();
@@ -68,7 +89,7 @@ function keepTabInside(dialog, event) {
     const last = stops.length - 1;
     const previous = position > 0 ? position - 1 : last;
     const next = position < last ? position + 1 : 0;
-    stops[event.shiftKey ? previous : next].focus();
+    stops[event.shiftKey ? previous : next].focus({ focusVisible: true });
 }
 
 function tabStops(dialog) {
