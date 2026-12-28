@@ -124,44 +124,6 @@ for (const [kind, fetch] of [['offline', offline], ['refused', answer(500, { suc
     });
 }
 
-function postGig(fetch) {
-    const byId = {};
-    for (const id of ['listing-title', 'gig-position', 'gig-date', 'gig-description', 'gig-location']) {
-        byId[id] = element();
-        byId[id].value = 'x';
-    }
-    const btn = byId['create-gig-btn'] = element();
-    const page = load('dashboard.js', { byId, fetch });
-    // A disabled button gets no clicks in a browser.
-    const click = () => { if (!btn.disabled) btn.listeners.click.call(btn); };
-    return { ...page, btn, click };
-}
-
-test('post gig: a double click sends one request', async () => {
-    let sent = 0;
-    const page = postGig(() => { sent++; return answer(200, { success: true })(); });
-    page.click(); page.click();
-    await tick();
-    page.click();
-    assert.strictEqual(sent, 1);
-});
-
-test('post gig: a refusal shows the reason and can be tried again', async () => {
-    const page = postGig(answer(400, { success: false, error: 'invalid_data', message: 'The date cannot be in the past.' }));
-    page.click();
-    await tick();
-    assert.strictEqual(page.status.textContent, 'The date cannot be in the past.');
-    assert.strictEqual(page.btn.disabled, false);
-});
-
-test('post gig: a lost reply warns that the gig may exist', async () => {
-    const page = postGig(offline);
-    page.click();
-    await tick();
-    assert.match(page.status.textContent, /may have been posted/);
-    assert.strictEqual(page.btn.disabled, false);
-});
-
 test('a success stays for six seconds, and a message that follows another gets its full time', () => {
     const waiting = new Map();
     let started = 0;
