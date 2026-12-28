@@ -85,6 +85,47 @@ test('a gig that was removed says so and shows the list as it is now', async () 
     }
 });
 
+test('when the gig of a pressed button is gone, the focus is not on a button of another gig', async () => {
+    for (const pressed of ['gig-apply', 'gig-save']) for (const gig of ['1', '']) {
+        const wide = load({ first: showing('2'), address: '/gigs/?gig=2' });
+        wide.get(pressed).focus();
+        wide.changeGig();
+        wide.requests[0].show({ says: 'fewer', rows: gig ? ['1', '3'] : [], gig });
+        await tick();
+        assert.deepStrictEqual(wide.messages, [['This gig is no longer there.', 'error']]);
+        assert.strictEqual(wide.document.activeElement.id, gig ? 'gig-title' : 'says');
+
+        const narrow = load({ first: FIRST, wide: false });
+        await openGig(narrow, '2');
+        narrow.get(pressed).focus();
+        narrow.changeGig();
+        narrow.requests[1].show({ says: 'fewer', rows: gig ? ['1', '3'] : [], gig });
+        await tick(10);
+        assert.ok(!narrow.sheet.open);
+        assert.strictEqual(narrow.document.activeElement.id, 'says');
+    }
+});
+
+test('after a change the focus stays on the button of the same gig', async () => {
+    const gigs = load({ first: showing('2'), address: '/gigs/?gig=2' });
+    gigs.get('gig-save').focus();
+    gigs.changeGig();
+    gigs.requests[0].show({ ...showing('2'), says: 'changed' });
+    await tick();
+    assert.strictEqual(gigs.document.activeElement, gigs.get('gig-save'));
+});
+
+test('a change ends when the page has been updated, or when that failed', async () => {
+    for (const finish of [request => request.show(showing('1')), request => request.fail(new TypeError('offline'))]) {
+        const gigs = load({ first: FIRST });
+        gigs.changeGig();
+        assert.strictEqual(gigs.ended, 0);
+        finish(gigs.requests[0]);
+        await tick();
+        assert.strictEqual(gigs.ended, 1);
+    }
+});
+
 test('on a narrow page the gig opens in the sheet, with an entry that the back button takes away', async () => {
     const gigs = load({ first: FIRST, wide: false, address: '/gigs/?urgent=1' });
     assert.strictEqual(gigs.panel.where, 'sheet');

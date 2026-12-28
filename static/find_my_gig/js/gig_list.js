@@ -39,6 +39,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 settle();
                 if (isGone) {
                     panel.close();
+                    if (!gigIn(document)) focusById('says');
                     showMessage('This gig is no longer there.', 'error');
                 } else if (options.opensGig) {
                     announceGig(options.byKeyboard);
@@ -59,6 +60,7 @@ document.addEventListener('DOMContentLoaded', function () {
         panel.stopLoading();
         writeAddress();
         markRow();
+        endGigChanges();
     }
 
     function announceGig(byKeyboard) {

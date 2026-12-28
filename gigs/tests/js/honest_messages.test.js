@@ -22,18 +22,23 @@ function element(classes = [], dataset = {}) {
     };
 }
 
-function load(script, { byId = {}, bySelector = {}, openDialogArea = null, fetch, clock = { setTimeout: () => 0, clearTimeout() {} } }) {
+function load(script, { byId = {}, bySelector = {}, openDialogArea = null, confirm = () => true, fetch, clock = { setTimeout: () => 0, clearTimeout() {} } }) {
     const status = element();
     const sent = [];
-    const onClick = [];
+    const listeners = { click: [], keydown: [], capture: [] };
+    let now = 10000;
     const location = { href: 'start', pathname: '/', search: '' };
     let ready;
     const ctx = vm.createContext({
-        console, Promise, JSON, URL, FormData: class {}, ...clock, confirm: () => true, fetch, CustomEvent,
+        console, Promise, JSON, URL, FormData: class {}, ...clock, confirm, fetch, CustomEvent,
         window: { location },
+        performance: { now: () => now },
         document: {
             cookie: '', body: element(['user-logged-in']),
-            addEventListener: (type, fn) => { if (type === 'DOMContentLoaded') ready = fn; if (type === 'click') onClick.push(fn); },
+            addEventListener: (type, fn, isCapture) => {
+                if (type === 'DOMContentLoaded') ready = fn;
+                else listeners[isCapture ? 'capture' : type]?.push(fn);
+            },
             dispatchEvent: event => sent.push([event.type, event.detail]),
             getElementById: id => (id === 'status-message' ? status : byId[id] || null),
             querySelector: selector => (selector === 'dialog[open] .messages > [id]' ? openDialogArea : null),
@@ -45,8 +50,19 @@ function load(script, { byId = {}, bySelector = {}, openDialogArea = null, fetch
         vm.runInContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), ctx);
     }
     ready();
-    const click = clicked => onClick.forEach(fn => fn({ target: clicked }));
-    return { status, location, sent, click, say: ctx.showStatusMessage, clear: ctx.clearStatusMessages, sentence: ctx.failureMessage };
+    const send = (fns, event) => {
+        Object.assign(event, { preventDefault() { event.prevented = true; }, stopPropagation() { event.stopped = true; }, prevented: false });
+        for (const fn of fns) if (!event.stopped) fn(event);
+        return event;
+    };
+    return {
+        status, location, sent,
+        click: clicked => send([...listeners.capture, ...listeners.click], { target: clicked }),
+        keydown: event => send(listeners.keydown, event),
+        updated: () => ctx.endGigChanges(),
+        wait: milliseconds => { now += milliseconds; },
+        say: ctx.showStatusMessage, clear: ctx.clearStatusMessages, sentence: ctx.failureMessage,
+    };
 }
 
 const tick = () => new Promise(r => setTimeout(r, 5));
@@ -183,20 +199,35 @@ test('no code is ever shown as a message', () => {
     assert.strictEqual(sentence({ error: 'Message cannot be empty.' }), 'Message cannot be empty.');
 });
 
-function gigButton(action, fetch, more = {}) {
-    const button = element([], { gigAction: action, url: `/gigs/1/${action}/` });
-    button.closest = selector => (selector === '[data-gig-action]' ? button : null);
-    const requests = [];
-    const page = load('gigs.js', { fetch: (...request) => { requests.push(request); return fetch(); }, ...more });
-    return { ...page, button, requests, press: () => page.click(button) };
+function gigControl(id, dataset = {}, gigId = '1') {
+    const control = element([], dataset);
+    const matches = { '[data-gig-id]': { dataset: { gigId } }, '#gig-details a, #gig-details button': control };
+    if (dataset.gigAction) matches['[data-gig-action]'] = control;
+    return Object.assign(control, { id, closest: selector => matches[selector] || null });
 }
 
-for (const [action, words] of [['apply', 'Application submitted!'], ['withdraw', 'Application withdrawn.'],
-    ['save', 'Gig saved!'], ['unsave', 'Removed from saved.']]) {
+const actionButton = (action, gigId = '1') => gigControl(
+    ['save', 'unsave'].includes(action) ? 'gig-save' : 'gig-apply', { gigAction: action, url: `/gigs/${gigId}/${action}/` }, gigId);
+
+function gigButton(action, fetch, more = {}) {
+    const button = actionButton(action);
+    const requests = [];
+    const sending = [button];
+    const page = load('gigs.js', {
+        fetch: (...request) => { requests.push(request); return fetch(); },
+        bySelector: { '[data-sending]': sending }, ...more,
+    });
+    const press = (pressed = button) => { sending.push(pressed); return page.click(pressed); };
+    return { ...page, button, requests, press, to: () => requests.map(([to]) => to) };
+}
+
+for (const [action, words, opposite] of [['apply', 'Application submitted!', 'withdraw'], ['withdraw', 'Application withdrawn.', 'apply'],
+    ['save', 'Gig saved!', 'unsave'], ['unsave', 'Removed from saved.', 'save']]) {
     test(`${action}: one request to the address of the button, then the page is asked to load again`, async () => {
         const page = gigButton(action, answer(200, { success: true }));
         page.press(); page.press();
         await tick();
+        page.wait(5000);
         page.press();
         assert.deepStrictEqual(page.requests.map(([to, { method }]) => [to, method]), [[`/gigs/1/${action}/`, 'POST']]);
         assert.deepStrictEqual([page.status.className, page.status.textContent], ['status-success', words]);
@@ -204,7 +235,75 @@ for (const [action, words] of [['apply', 'Application submitted!'], ['withdraw',
         assert.strictEqual(page.sent[0][0], 'gig-changed');
         assert.match(page.sent[0][1].failure, /saved, but/);
     });
+
+    test(`${action}: quick presses on the button that takes its place count for nothing, a later one counts`, async () => {
+        for (const answerTime of [0, 80, 3000]) {
+            let asked = 0;
+            const page = gigButton(action, answer(200, { success: true }), { confirm: () => { asked++; return true; } });
+            page.press();
+            await tick();
+            page.wait(answerTime);
+            page.updated();
+            const fresh = actionButton(opposite);
+            const before = asked;
+            for (const pause of [20, 200, 300, 400]) {
+                page.wait(pause);
+                const press = page.press(fresh);
+                assert.ok(press.prevented && press.stopped, `${pause} ms`);
+            }
+            assert.deepStrictEqual([page.requests.length, asked], [1, before]);
+            page.wait(700);
+            page.press(fresh);
+            assert.deepStrictEqual(page.to(), [`/gigs/1/${action}/`, `/gigs/1/${opposite}/`]);
+        }
+    });
 }
+
+test('a quick press on something else in the details is dropped too, but does not make the wait longer', async () => {
+    const page = gigButton('withdraw', answer(200, { success: true }));
+    page.press();
+    await tick();
+    page.updated();
+    page.wait(400);
+    assert.ok(page.press(gigControl('')).prevented, 'a link that moved under the finger');
+    page.wait(300);
+    assert.ok(!page.press(actionButton('save')).prevented);
+    assert.strictEqual(page.requests.length, 2);
+});
+
+test('while one change is on its way another button and another gig can be used, the same button cannot', async () => {
+    const page = gigButton('save', () => new Promise(() => {}));
+    page.press();
+    page.wait(700);
+    page.press(actionButton('save'));
+    page.wait(700);
+    page.press(actionButton('apply'));
+    page.wait(700);
+    page.press(actionButton('save', '2'));
+    assert.deepStrictEqual(page.to(), ['/gigs/1/save/', '/gigs/1/apply/', '/gigs/2/save/']);
+    page.updated();
+    page.wait(700);
+    page.press(actionButton('save'));
+    assert.strictEqual(page.requests.length, 3, 'an update of the page for another reason does not unlock it');
+});
+
+test('a key that is held down presses a button once', () => {
+    const page = gigButton('save', offline);
+    const held = more => page.keydown({ key: 'Enter', target: page.button, ...more }).prevented;
+    assert.deepStrictEqual([held({ repeat: false }), held({ repeat: true }), held({ repeat: true, key: 'Tab' })], [false, true, false]);
+});
+
+test('a second press that waited behind the question does not ask it again', async () => {
+    let asked = 0;
+    const page = gigButton('withdraw', offline, { confirm: () => { asked++; page.wait(4000); return false; } });
+    page.press();
+    page.wait(5);
+    page.press();
+    assert.strictEqual(asked, 1);
+    page.wait(700);
+    page.press();
+    assert.deepStrictEqual([asked, page.requests.length], [2, 0]);
+});
 
 test('a refusal is a sentence, loads the page again and can be tried again', async () => {
     const page = gigButton('apply', answer(400, { success: false, error: 'already_applied' }));
@@ -212,6 +311,9 @@ test('a refusal is a sentence, loads the page again and can be tried again', asy
     await tick();
     assert.deepStrictEqual([page.status.className, page.status.textContent], ['status-error', 'You have already applied for this gig.']);
     assert.deepStrictEqual(page.sent.map(([type, detail]) => [type, detail.failure]), [['gig-changed', '']]);
+    page.updated();
+    assert.ok(!page.button.dataset.sending);
+    page.wait(700);
     page.press();
     assert.strictEqual(page.requests.length, 2);
 });
@@ -219,10 +321,14 @@ test('a refusal is a sentence, loads the page again and can be tried again', asy
 test('a lost reply does not claim that anything was saved or refused', async () => {
     const page = gigButton('save', offline);
     page.press();
+    assert.ok(page.button.dataset.sending);
     await tick();
     assert.match(page.status.textContent, /Could not reach the site/);
     assert.deepStrictEqual(page.sent, []);
     assert.ok(!page.button.dataset.sending);
+    page.wait(700);
+    page.press();
+    assert.strictEqual(page.requests.length, 2);
 });
 
 test('an ended session goes to sign in and says nothing', async () => {

@@ -29,7 +29,7 @@ What exists, and where. Look here before writing something new: if a part alread
 | Offline tests | The test runner that blocks the network | `find_my_gig/test_runner.py#OfflineDiscoverRunner`, `gigs/tests` | `gigs/tests/test_geocoding.py` |
 | Sample data | 10 bands, 30 musicians, 30 gigs. Runs on every Render start. `--reset` deletes all users who are not superusers | `population_script.py#populate` | `gigs/tests/test_hardening.py` |
 | Shared helpers | CSRF cookie, reading JSON answers, status messages, sending signed-out users to login. On every page | `static/find_my_gig/js/utils.js#readJson` | `gigs/tests/js/auth_redirect.test.js`, `gigs/tests/js/honest_messages.test.js` |
-| Gig pages | Apply, withdraw, bookmark, reach out, maps | `static/find_my_gig/js/gigs.js` | `gigs/tests/js/honest_messages.test.js`, `gigs/tests/js/gig_page.test.js` |
+| Gig pages | Apply, withdraw, bookmark, reach out, maps. Drops the second half of a double press | `static/find_my_gig/js/gigs.js` | `gigs/tests/js/honest_messages.test.js`, `gigs/tests/js/gig_page.test.js` |
 | Dashboard pages | Profile, gigs, applicants, inbox | `static/find_my_gig/js/dashboard.js` | `gigs/tests/js/dashboard_profile.test.js` |
 | Unsaved media links | Links added or removed before the profile is saved | `static/find_my_gig/js/media_state.js#createMediaState` | `gigs/tests/js/dashboard_profile.test.js` |
 | Account forms | Checks on sign-up, login and reset forms before sending | `static/find_my_gig/js/auth.js` | |

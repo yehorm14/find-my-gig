@@ -255,6 +255,7 @@ html:has(dialog[open]) { overflow: hidden; }
 
 #gigs-list, #gig-details { transition: opacity .2s; }
 #gigs-list[aria-busy=true], #gig-details[aria-busy=true] { opacity: .6; transition-delay: .3s; }
+[data-gig-action][data-sending] { opacity: .6; transition: opacity .2s .3s; cursor: progress; }
 #gig-panel { position: relative; }
 #gig-loading.hint { position: absolute; top: -20px; margin: 0; }
 #gig-title { outline-offset: 4px; }

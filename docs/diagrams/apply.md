@@ -1,6 +1,6 @@
 # Apply
 
-What happens between pressing Apply and the button changing. The page only reports what the server confirmed, and then loads itself again, so that the button, the row, the number of applicants and the Yours filter agree. If two requests arrive at once, a database rule lets one through and the other gets "already applied". Withdraw, Save and Saved work the same way. For a visitor Apply is a link to sign in, which leads back to the page of the gig.
+What happens between pressing Apply and the button changing. The page only reports what the server confirmed, and then loads itself again, so that the button, the row, the number of applicants and the Yours filter agree. If two requests arrive at once, a database rule lets one through and the other gets "already applied". Withdraw, Save and Saved work the same way. The new button stands where the old one was, so a quick second press is dropped until 0.6 seconds after the page has changed. For a visitor Apply is a link to sign in, which leads back to the page of the gig.
 
 ```mermaid
 sequenceDiagram
@@ -27,6 +27,7 @@ sequenceDiagram
     end
     Button->>Page: the gig changed
     Page->>Page: load this address again and take over the new parts
+    Page->>Button: the page is up to date, take presses again in 0.6 seconds
     Page-->>Musician: Withdraw application
   end
   %% Musician = outside

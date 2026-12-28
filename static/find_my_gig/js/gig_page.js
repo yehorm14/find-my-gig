@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(takeLiveParts)
             .catch(function () {
                 if (event.detail.failure) showMessage(event.detail.failure, 'error');
-            });
+            })
+            .then(endGigChanges);
     });
 });

@@ -8,9 +8,10 @@ const jsDir = path.join(__dirname, '..', '..', '..', 'static', 'find_my_gig', 'j
 
 function load(files, page) {
     const ctx = vm.createContext({
-        AbortController, Error, Promise,
+        AbortController, Error, Promise, performance,
         DOMParser: class { parseFromString(answer) { return answer; } },
         showMessage: (...message) => page.messages.push(message),
+        endGigChanges: () => { page.ended++; },
         fetch: async to => { page.requests.push(to); return page.reply(); },
         window: page.window, document: page.document,
     });
@@ -31,7 +32,7 @@ function details(words, kept = []) {
 
 function gigPage(fresh) {
     const part = details('Apply');
-    const page = { messages: [], requests: [], part, window: target({ location: { pathname: '/gigs/7/', assign() {} } }) };
+    const page = { messages: [], requests: [], ended: 0, part, window: target({ location: { pathname: '/gigs/7/', assign() {} } }) };
     page.document = target({ body: { className: '' }, activeElement: null, querySelectorAll: () => [part] });
     page.reply = () => ({ ok: true, text: async () => ({ body: { className: '' }, getElementById: () => fresh }) });
     return page;
@@ -46,7 +47,7 @@ test('after a change the full page takes the new details from its own address', 
     load(['live_parts.js', 'gig_page.js'], page);
     changed(page);
     await tick();
-    assert.deepStrictEqual([page.requests, page.part.words, page.messages], [['/gigs/7/'], 'Withdraw', []]);
+    assert.deepStrictEqual([page.requests, page.part.words, page.messages, page.ended], [['/gigs/7/'], 'Withdraw', [], 1]);
 });
 
 test('when that fails the details stay and the person is told', async () => {
@@ -55,7 +56,7 @@ test('when that fails the details stay and the person is told', async () => {
     page.reply = () => ({ ok: false, status: 500 });
     changed(page);
     await tick();
-    assert.deepStrictEqual([page.part.words, page.messages], ['Apply', [['Reload it.', 'error']]]);
+    assert.deepStrictEqual([page.part.words, page.messages, page.ended], ['Apply', [['Reload it.', 'error']], 1]);
 });
 
 test('the map of the same gig is kept, that of another gig is not', () => {

@@ -11,6 +11,7 @@ function target(more = {}) {
         dataset: {}, style: {}, attributes: {}, isConnected: true, focused: 0, textContent: '',
         addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
         dispatchEvent(event) { this.fire(event.type); },
+        closest: () => null,
         fire(type, event = {}) {
             const sent = Object.assign(event, { type, prevented: false, preventDefault() { this.prevented = true; } });
             (listeners[type] || []).forEach(fn => fn(sent));
@@ -42,12 +43,15 @@ function makeParts(page, { says = 'first', rows = [], gig = '' }) {
     });
     const rowElements = rows.map(id => {
         const row = make('row-' + id, { dataset: { gigId: id } });
-        row.closest = selector => (selector === 'a.row' ? row : null);
+        row.closest = selector => (['a.row', '[data-gig-id]'].includes(selector) ? row : null);
         return row;
     });
+    const articleOf = make('', { isArticle: true, dataset: { gigId: gig } });
+    const inArticle = { closest: selector => (selector === '[data-gig-id]' ? articleOf : null) };
     const detail = gig ? [
-        make('gig-title', { textContent: 'Gig ' + gig }),
-        make('', { isArticle: true, dataset: { gigId: gig } }),
+        make('gig-title', { textContent: 'Gig ' + gig, ...inArticle }),
+        make('gig-apply', inArticle), make('gig-save', inArticle),
+        articleOf,
     ] : [];
     const parts = {
         says: part('says', { words: says, elements: [] }, 'says'),
@@ -85,7 +89,7 @@ function fakeHistory(page, address) {
 
 /** first: what the page shows at the start, {says, rows, gig}. controls: the elements of the filter form. */
 function load({ first = {}, controls = [], address = '/gigs/', signedIn = '', wide = true } = {}) {
-    const page = { requests: [], messages: [], cleared: 0, reloads: 0, left: null };
+    const page = { requests: [], messages: [], cleared: 0, ended: 0, reloads: 0, left: null };
     const parts = makeParts(page, first);
     const make = (id, more) => (parts[id] = target({ id, page, ...more }));
 
@@ -138,6 +142,7 @@ function load({ first = {}, controls = [], address = '/gigs/', signedIn = '', wi
             });
         }),
         showMessage: (message, type) => page.messages.push([message, type]),
+        endGigChanges: () => { page.ended++; },
         clearStatusMessages: () => { page.cleared++; page.messages.length = 0; },
     });
     for (const file of ['modal.js', 'live_parts.js', 'gig_panel.js', 'gig_list.js']) {

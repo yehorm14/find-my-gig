@@ -146,6 +146,7 @@ def _details_of(gig, user):
         'is_saved': user.is_authenticated and gig.bookmarks.filter(id=user.id).exists(),
         'has_reviewed': user.is_authenticated and Review.objects.filter(reviewer=user, listing=gig).exists(),
         'can_review': user.is_authenticated and gig_review_problem(user, gig) is None,
+        'has_map': bool(settings.GOOGLE_MAPS_FRONTEND_KEY) and None not in (gig.latitude, gig.longitude),
         'google_maps_frontend_key': settings.GOOGLE_MAPS_FRONTEND_KEY,
     }
 

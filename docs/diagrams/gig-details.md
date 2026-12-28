@@ -25,7 +25,7 @@ sequenceDiagram
     Page->>Page: name the gig in the address
   else the gig was removed
     List-->>Page: the page with the first gig
-    Page-->>Person: "This gig is no longer there."
+    Page-->>Person: "This gig is no longer there.", focus on a heading and not on a button of the first gig
   else failed
     Page->>Panel: close the sheet, back to the gig shown before
     Page-->>Person: "Could not load this gig. Please try again."
