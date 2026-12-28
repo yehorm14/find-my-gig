@@ -85,6 +85,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function writeAddress() {
         const item = panel.isWide() || panel.isOpen() ? shown.item : '';
         window.history.replaceState(window.history.state, '', addressOf({ query: shown.query, item: item }));
+        pointSignInHere();
     }
 
     function markRow() {
@@ -214,6 +215,12 @@ document.addEventListener('DOMContentLoaded', function () {
         return article ? article.dataset.itemId : '';
     }
 });
+
+/** The address also changes without a new page from the server, and the link has to lead back to it. */
+function pointSignInHere() {
+    const link = document.querySelector('#sign-in-entry a');
+    if (link) link.search = new URLSearchParams({ next: window.location.pathname + window.location.search }).toString();
+}
 
 function isSheetAddress() {
     return Boolean(window.history.state && window.history.state.sheet);

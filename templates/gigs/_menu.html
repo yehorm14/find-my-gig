@@ -8,7 +8,9 @@
   </button>
   <nav aria-label="Main">
     {% for entry in menu_entries %}
+    {% if entry.is_sign_in %}<div id="sign-in-entry" data-live>{% endif %}
     <a href="{{ entry.url }}"{% if entry.is_current %} aria-current="page"{% endif %}>{{ entry.label }}</a>
+    {% if entry.is_sign_in %}</div>{% endif %}
     {% endfor %}
     {% if user.is_authenticated %}
     <form method="post" action="{% url 'gigs:logout' %}">{% csrf_token %}<button>Sign out</button></form>

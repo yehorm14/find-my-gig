@@ -1,6 +1,6 @@
 # Sign-up
 
-One request makes the account and its profile together. If either fails, neither is kept.
+One request makes the account and its profile together. If either fails, neither is kept. The page sends the form only once, however often the button is pressed.
 
 ```mermaid
 sequenceDiagram
@@ -9,14 +9,14 @@ sequenceDiagram
   participant Form
   participant Profile
   Visitor->>Signup: send the form
-  alt no account type, or a band without a valid name
-    Signup-->>Visitor: the form with a message
-  else
-    Signup->>Form: check username, email and password
-    alt not valid
-      Signup-->>Visitor: the form with the errors
-    else valid
-      Signup->>Form: save the user
+  Signup->>Form: check account type, band name, username, email and password
+  alt not valid
+    Signup-->>Visitor: the form, each error next to its field
+  else valid
+    Signup->>Form: save the user
+    alt someone took the name since the check
+      Signup-->>Visitor: the form, the name already exists
+    else saved
       Signup->>Profile: make a musician or a band
       Signup-->>Visitor: signed in, own profile page
     end
