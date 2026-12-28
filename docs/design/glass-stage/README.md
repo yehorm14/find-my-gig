@@ -22,4 +22,13 @@ The look of the redesign, approved by the owner on 2026-12-28. It is a clickable
 | `src/main.jsx` | Behaviour, in React. The site uses Django templates and plain JavaScript (ADR-001), so read it and rewrite it |
 | `test.cjs` | What the prototype was tested for in Chromium |
 
+## Good to know about the glass
+
+- The words on the glass are painted from the live text of the page, so the picture and the real controls always line up. They are drawn larger than needed because the glass magnifies them.
+- The scene is one shader pass. It draws only while something moves.
+- Letting go throws the glass to the label its speed would reach.
+- On a phone one instrument fills the stage and the camera follows the glass.
+- Over ordinary page content the menu button bends what is behind it with a displacement map. Only Chromium can do that. Safari and Firefox accept the CSS but bend nothing, so the code asks which browser it is and they get a plain blur.
+- All drawings share one scale, about 3 px per cm.
+
 Without WebGL the slide falls back to flat pictures. People who ask for less motion or less transparency get a still, solid version.

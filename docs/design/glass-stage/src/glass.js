@@ -1,5 +1,3 @@
-// One WebGL pass: a flat graphic scene (ground, neck, frets, strings, words) and up to two lenses that refract it.
-// The scene is drawn from formulas, so lines stay sharp under magnification. Frames are drawn only while something moves.
 const VERT = `attribute vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`
 const FRAG = `
 precision highp float;
@@ -79,7 +77,7 @@ const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
 const mq = q => typeof matchMedia === 'function' && matchMedia(q).matches
 export const calm = () => mq('(prefers-reduced-motion: reduce)')
 const solid = () => mq('(prefers-reduced-transparency: reduce)') || mq('(prefers-contrast: more)')
-const spring = (s, target, dt, response) => { // critically damped
+const spring = (s, target, dt, response) => {
   const w = 6.2832 / response
   s.v += (-w * w * (s.x - target) - 2 * w * s.v) * dt
   s.x += s.v * dt
@@ -139,9 +137,8 @@ export class Glass {
       const gl = this.gl
       this.canvas.width = Math.round(w * dpr); this.canvas.height = Math.round(h * dpr)
       gl.viewport(0, 0, this.canvas.width, this.canvas.height)
-      // Words are painted from the live DOM text, so the picture and the real controls always line up.
       const t = document.createElement('canvas'), x = t.getContext('2d')
-      const ts = Math.max(dpr, Math.min(2, Math.sqrt(8e6 / (w * h))), 1) // oversampled, because the glass magnifies it
+      const ts = Math.max(dpr, Math.min(2, Math.sqrt(8e6 / (w * h))), 1)
       t.width = Math.round(w * ts); t.height = Math.round(h * ts); x.scale(ts, ts)
       x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'
       for (const el of this.words) {
@@ -157,7 +154,6 @@ export class Glass {
     this.arrange()
     this.place(false)
   }
-  // Where everything stands. Wide: each instrument over its own label. Phone: one instrument fills the stage and the camera follows the glass.
   arrange() {
     if (!this.slide) return
     const { w } = this, rows = [...this.slide.track.querySelectorAll('[data-row]')].map(e => this.rect(e)), band = parseFloat(getComputedStyle(this.slide.track).getPropertyValue('--band'))
@@ -190,13 +186,11 @@ export class Glass {
     })
     gl.uniform1f(this.u('uFloor'), F); gl.uniform4fv(this.u('uArt'), this.box)
   }
-  // Which instrument was tapped on the stage, if any
   hit(x, y) {
     if (!this.xs || y > this.floor) return -1
     const [c, z] = this.camera(this.t()), q = (x - this.w / 2) / z + c
     return this.xs.findIndex((a, i) => Math.abs(q - a) < Math.max(this.half[i], 30))
   }
-  // Position of the glass counted in labels: 0 is All, 1 the first instrument, 1.5 halfway to the next
   t() {
     const c = this.lens.x.x + this.lens.w.x / 2, C = this.centres; let i = 0
     while (i < C.length - 2 && c > C[i + 1]) i++
@@ -217,7 +211,6 @@ export class Glass {
           }
     this.kick()
   }
-  // Drag keeps the grab offset; release throws the glass to the row its momentum would reach.
   grab(pos) { const a = this.slide.axis; this.drag = { off: pos - this.lens[a].x, hist: [[performance.now(), pos]] }; this.goal = this.targetRect(this.slide.index) }
   pull(pos) {
     if (!this.drag) return
@@ -269,7 +262,6 @@ export class Glass {
     const gl = this.gl, L = this.lens, s = solid() ? 1 : 0
     const lens = [0, 0, 1, 1, 0, 0, 1, 1], mat = [0, 0, 1, 0, 0, 0, 1, 0], anchor = [0, 0]
     if (L) {
-      // squash along the direction of travel
       const sq = Math.min(Math.abs(L[this.slide.axis].v) / 9000, .07), y = this.slide.axis === 'y'
       const hw = L.w.x / 2 * (y ? 1 - sq * .25 : 1 + sq * 1.6) + (this.w < 760 ? 7 : 0), hh = L.h.x / 2 * (y ? 1 + sq * 1.6 : 1 - sq)
       anchor[0] = y ? L.x.x + L.h.x * 1.6 : L.x.x + L.w.x / 2
@@ -292,7 +284,6 @@ export class Glass {
   destroy() { this.dead = true; cancelAnimationFrame(this.raf); this.off.forEach(f => f()); this.io.disconnect(); this.ro.disconnect() }
 }
 
-// Displacement map for the one piece of glass that floats over ordinary page content (Chromium only).
 export function navMap(w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h
   const x = c.getContext('2d'), im = x.createImageData(w, h), r = h / 2, bez = r * .62
@@ -304,5 +295,4 @@ export function navMap(w, h) {
   }
   x.putImageData(im, 0, 0); return c.toDataURL()
 }
-// Safari and Firefox parse url() in backdrop-filter but do not bend anything, so this has to ask who is rendering.
 export const bendsPage = () => /Chrom(e|ium)\//.test(navigator.userAgent)
