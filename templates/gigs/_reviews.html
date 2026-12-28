@@ -1,0 +1,17 @@
+<h3>Reviews</h3>
+{% if reviews %}
+<ul class="revs">
+  {% for review in reviews %}
+  <li>
+    <span class="stars">
+      {% for star in '12345' %}<svg width="16" height="16" viewBox="0 0 16 16" fill="{% if forloop.counter <= review.rating %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.6l2 4.1 4.5.6-3.3 3.1.8 4.5-4-2.2-4 2.2.8-4.5L1.5 6.3l4.5-.6z"/></svg>{% endfor %}
+      <span>{{ review.rating }} out of 5</span>
+    </span>
+    {% if review.comment %}<p>{{ review.comment }}</p>{% endif %}
+    <small>{% firstof review.reviewer.band.name review.reviewer.username %}{% if review.listing %}, {{ review.listing.title }}{% endif %}</small>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="none">No reviews yet.</p>
+{% endif %}

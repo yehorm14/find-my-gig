@@ -147,3 +147,4 @@ class InterestMessageForm(forms.Form):
 
 
 BAND_NAME_MAX_LENGTH = _model_max_length(Band, 'name')
+INTEREST_MESSAGE_MAX_LENGTH = _model_max_length(BandInterest, 'message')
