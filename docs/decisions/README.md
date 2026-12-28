@@ -8,6 +8,7 @@
 | [ADR-004](ADR-004-optional-google-maps-and-offline-tests.md) | Optional Google Maps, geocoding on save, offline tests | accepted | 2026-12-15 |
 | [ADR-005](ADR-005-read-only-demo-mode.md) | Read-only demo mode by middleware | accepted | 2026-12-15 |
 | [ADR-006](ADR-006-a-program-merges-to-dev.md) | A program merges to dev, through pull requests | proposed | 2026-12-27 |
+| [ADR-007](ADR-007-own-layout-next-to-bootstrap.md) | Own layout and stylesheet, next to Bootstrap until every page has moved | proposed | 2026-12-28 |
 
 Status is one of: proposed, accepted, superseded by ADR-NNN, rejected.
 New ADRs use `ADR-template.md`. Number them in order: `ADR-001-short-title.md`.
