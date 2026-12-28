@@ -12,7 +12,7 @@ function load(pathname, search) {
     const ctx = vm.createContext({
         document: { addEventListener() {}, cookie: '' },
         window: { location, addEventListener() {} },
-        console, Promise, JSON, setTimeout,
+        console, Promise, JSON, setTimeout, clearTimeout,
     });
     vm.runInContext(fs.readFileSync(path.join(jsDir, 'utils.js'), 'utf8').split('// FORCE FRESH')[0], ctx);
     vm.runInContext(fs.readFileSync(path.join(jsDir, 'dashboard.js'), 'utf8'), ctx);

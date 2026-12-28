@@ -130,6 +130,8 @@ def describe_gigs(filters: GigFilters, city: str, count: int) -> str:
     place = f' in {city}' if city else ''
     if filters.only_for_musician:
         return f'{amount}{filters.instrument.kind}{"gig" if count == 1 else "gigs"}{place} saved or applied for'
+    if filters.show_past:
+        return f'{amount}{"gig" if count == 1 else "gigs"} for {filters.instrument.needed}{place}, past ones included'
     return f'{amount}{"gig needs" if count == 1 else "gigs need"} {filters.instrument.needed}{place}'
 
 

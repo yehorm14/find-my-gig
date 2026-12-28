@@ -24,5 +24,7 @@ The filters return to what the list shows when a request fails. The pictures in 
 
 When the browser takes a touch over to scroll the page, the glass returns to where the touch began, so a thumb that wanders sideways first changes nothing.
 
+The bent edge of the glass bends the drawings but not the words. On a phone the edge takes up most of the narrow pane, and bent words lost their first and last letters.
+
 ## Advisor notes
 None yet.

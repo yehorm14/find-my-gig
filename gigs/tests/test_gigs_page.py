@@ -36,6 +36,15 @@ class HeadingTests(GigFilterTestCase):
         self.add_gig(is_urgent=True, location='Upstairs, Leeds')
         self.assertEqual(self.heading(urgent='1', city='leeds'), '1 urgent gig needs a player in Leeds')
 
+    def test_past_gigs_are_not_said_to_need_anyone(self):
+        self.add_gig(req_instruments='Drums', deadline=self.today - datetime.timedelta(days=1))
+        self.assertEqual(self.heading(instrument='Drums', show_past='1'), '1 gig for a drummer, past ones included')
+        self.add_gig(req_instruments='Drums', is_urgent=True)
+        self.assertEqual(self.heading(show_past='1'), '2 gigs for a player, past ones included')
+        self.assertEqual(self.heading(show_past='1', urgent='1', city='Glasgow'),
+                         '1 urgent gig for a player in Glasgow, past ones included')
+        self.assertEqual(self.heading(show_past='1', instrument='Bass'), 'No gigs for a bassist, past ones included')
+
     def test_yours(self):
         self.client.force_login(self.musician_user)
         self.assertEqual(self.heading(yours='1'), 'No gigs saved or applied for')
