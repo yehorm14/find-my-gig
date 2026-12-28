@@ -14,7 +14,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from gigs.forms import (
-    BAND_NAME_MAX_LENGTH,
     AccountEditForm,
     BandEditForm,
     InterestMessageForm,
@@ -290,7 +289,6 @@ def json_login_required(view_func):
 # --- 3. AUTHENTICATION & SETTINGS ---
 # ==============================================================================
 
-@transaction.atomic
 def signup_choice(request):
     """
     Handles the custom signup flow, separating users into Musicians 
@@ -299,49 +297,26 @@ def signup_choice(request):
     if request.user.is_authenticated:
         return redirect('gigs:home')
 
-    user_form = UserSignUpForm()
+    if request.method != 'POST':
+        return render(request, 'gigs/signup.html', {'form': UserSignUpForm()})
 
-    if request.method == 'POST':
-        user_type = request.POST.get('user_type')
-        user_form = UserSignUpForm(request.POST)
+    form = UserSignUpForm(request.POST)
+    if not form.is_valid():
+        return render(request, 'gigs/signup.html', {'form': form})
 
-        if user_type not in ('musician', 'band'):
-            return render(request, 'gigs/signup.html', {
-                'user_form': user_form,
-                'error_message': 'Please select an account type.'
-            })
-
-        band_name = request.POST.get('band_name', '').strip()
-        if user_type == 'band' and not (0 < len(band_name) <= BAND_NAME_MAX_LENGTH):
-            user_form.is_valid()  # still show any account field errors
-            return render(request, 'gigs/signup.html', {
-                'user_form': user_form,
-                'error_message': f'Please enter a band or venue name of up to {BAND_NAME_MAX_LENGTH} characters.',
-                'user_type': user_type,
-                'band_name': band_name[:BAND_NAME_MAX_LENGTH],
-                'band_name_max_length': BAND_NAME_MAX_LENGTH,
-            })
-
-        if user_form.is_valid():
-            user = user_form.save()
-            
-            # Create the associated profile object immediately
-            if user_type == 'musician':
+    try:
+        with transaction.atomic():
+            user = form.save()
+            if form.cleaned_data['user_type'] == 'band':
+                Band.objects.create(user=user, name=form.cleaned_data['band_name'])
+            else:
                 Musician.objects.create(user=user)
-            elif user_type == 'band':
-                Band.objects.create(user=user, name=band_name)
+    except IntegrityError:
+        form.refuse_taken_username()
+        return render(request, 'gigs/signup.html', {'form': form})
 
-            login(request, user)
-            return redirect('gigs:my_profile')
-
-        return render(request, 'gigs/signup.html', {
-            'user_form': user_form,
-            'user_type': user_type,
-            'band_name': band_name[:BAND_NAME_MAX_LENGTH],
-            'band_name_max_length': BAND_NAME_MAX_LENGTH,
-        })
-
-    return render(request, 'gigs/signup.html', {'band_name_max_length': BAND_NAME_MAX_LENGTH})
+    login(request, user)
+    return redirect('gigs:my_profile')
 
 
 @json_login_required

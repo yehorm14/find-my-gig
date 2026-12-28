@@ -1,4 +1,5 @@
 from functools import partial
+from urllib.parse import urlencode
 
 from django.urls import reverse
 
@@ -63,6 +64,10 @@ BAND_MENU = (
     ('Profile', 'gigs:my_profile'),
 )
 ADMIN_MENU = (('Admin', 'admin:index'),)
+NO_RETURN_ROUTES = frozenset((
+    'gigs:login', 'gigs:signup', 'gigs:password_reset', 'gigs:password_reset_done',
+    'gigs:password_reset_confirm', 'gigs:password_reset_complete',
+))
 
 
 def menu(request):
@@ -78,8 +83,12 @@ def _menu_entries(request):
     current = list_of_gigs if request.path == reverse('gigs:home') else request.path
     entries = []
     for label, route in PUBLIC_MENU + _personal_menu(request.user):
-        url = reverse(route)
-        entries.append({'label': label, 'url': url, 'is_current': url == current})
+        path = reverse(route)
+        is_sign_in = route == 'gigs:login'
+        entries.append({
+            'label': label, 'url': _sign_in_url(request) if is_sign_in else path,
+            'is_current': path == current, 'is_sign_in': is_sign_in,
+        })
     return entries
 
 
@@ -92,3 +101,27 @@ def _personal_menu(user):
     if hasattr(user, 'band'):
         return BAND_MENU + admin_menu
     return admin_menu
+
+
+def sign_in(request):
+    """
+    Globally injects 'sign_in_url', the login address that leads back to this
+    page. The login view decides whether that address is safe to open.
+    """
+    return {'sign_in_url': partial(_sign_in_url, request)}
+
+
+def _sign_in_url(request):
+    path = reverse('gigs:login')
+    came_from = _page_to_return_to(request)
+    return f'{path}?{urlencode({"next": came_from})}' if came_from else path
+
+
+def _page_to_return_to(request):
+    route = request.resolver_match and request.resolver_match.view_name
+    if route in NO_RETURN_ROUTES:
+        return request.POST.get('next') or request.GET.get('next')
+    if route == 'gigs:home':
+        chosen = request.META.get('QUERY_STRING')
+        return f'{reverse("gigs:gig_listings")}?{chosen}' if chosen else None
+    return request.get_full_path() if request.method == 'GET' else None
