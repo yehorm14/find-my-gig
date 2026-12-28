@@ -134,6 +134,16 @@ class WithoutJavaScriptTests(LayoutBase):
         self.assertNotRegex(html, r'<script(?![^>]*\ssrc=)')
 
 
+class ReloadOnReturnTests(LayoutBase):
+    def test_an_ordinary_page_asks_to_be_loaded_again(self):
+        request = RequestFactory().get('/')
+        request.user = self.musician
+        self.assertRegex(render_to_string('gigs/layout.html', request=request), r'<body[^>]* data-reload-on-return')
+
+    def test_an_answer_to_a_form_does_not(self):
+        self.assertNotIn('data-reload-on-return', self.moved_page())
+
+
 class DemoBannerTests(LayoutBase):
     def test_visitors_can_start_as_either_role(self):
         html = self.moved_page()

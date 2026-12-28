@@ -1,11 +1,13 @@
 /**
  * Opens a <dialog> above the page. Escape, a press beside it and every
  * [data-close] control inside close it. Tab stays inside while it is open,
- * and focus returns to the element given to open().
+ * and focus returns to the element given to open(). The second half of a
+ * double click or double tap on the opener does not close it.
  */
 function createModal(dialog) {
     let opener = null;
     let pressedBeside = false;
+    let openedAt = 0;
 
     const isBeside = function (event) {
         const box = dialog.getBoundingClientRect();
@@ -13,8 +15,16 @@ function createModal(dialog) {
             || event.clientY < box.top || event.clientY > box.bottom;
     };
 
+    const isSecondPress = function (event) {
+        const doubleTapTime = 500;
+        return isRepeatedClick(event)
+            || (event.detail === 1 && event.timeStamp - openedAt < doubleTapTime);
+    };
+
     dialog.querySelectorAll('[data-close]').forEach(function (control) {
-        control.addEventListener('click', function () { dialog.close(); });
+        control.addEventListener('click', function (event) {
+            if (!isSecondPress(event)) dialog.close();
+        });
     });
 
     dialog.addEventListener('pointerdown', function (event) {
@@ -22,7 +32,7 @@ function createModal(dialog) {
     });
 
     dialog.addEventListener('click', function (event) {
-        if (pressedBeside && isBeside(event)) dialog.close();
+        if (pressedBeside && isBeside(event) && !isSecondPress(event)) dialog.close();
         pressedBeside = false;
     });
 
@@ -37,10 +47,15 @@ function createModal(dialog) {
     return {
         open: function (from) {
             opener = from;
+            openedAt = performance.now();
             dialog.showModal();
         },
         close: function () { dialog.close(); },
     };
+}
+
+function isRepeatedClick(event) {
+    return event.detail > 1;
 }
 
 function keepTabInside(dialog, event) {

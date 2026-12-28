@@ -17,8 +17,12 @@ function target() {
     };
 }
 
-function load({ navigation = 'navigate', historyLength = 2, radios = [] } = {}) {
-    const document = Object.assign(target(), { activeElement: null });
+function load({ navigation = 'navigate', historyLength = 2, radios = [], reloadOnReturn = true } = {}) {
+    const document = Object.assign(target(), {
+        activeElement: null,
+        body: { hasAttribute: name => name === 'data-reload-on-return' && reloadOnReturn },
+    });
+    const clock = { now: 10000 };
     const element = (attributes = {}) => Object.assign(target(), {
         attributes, visible: true, tabIndex: 0,
         removeAttribute(name) { delete this.attributes[name]; },
@@ -50,7 +54,7 @@ function load({ navigation = 'navigate', historyLength = 2, radios = [] } = {}) 
     });
     const ctx = vm.createContext({
         console, window, document,
-        performance: { getEntriesByType: () => [{ type: navigation }] },
+        performance: { now: () => clock.now, getEntriesByType: () => [{ type: navigation }] },
     });
     for (const file of ['modal.js', 'menu.js', 'history.js']) {
         vm.runInContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), ctx);
@@ -58,7 +62,7 @@ function load({ navigation = 'navigate', historyLength = 2, radios = [] } = {}) 
     document.fire('DOMContentLoaded');
     const press = (key, shiftKey = false, more = {}) => document.fire('keydown', { key, shiftKey, ...more });
     const scrollTo = y => { window.scrollY = y; window.fire('scroll'); };
-    return { document, window, button, menu, close, links, choices, signOut, back, press, scrollTo };
+    return { document, window, button, menu, close, links, choices, signOut, back, press, scrollTo, clock };
 }
 
 const inside = { clientX: 1200, clientY: 300 };
@@ -210,6 +214,44 @@ test('a keyboard click, which has no position, keeps it open', () => {
     assert.ok(page.menu.open);
 });
 
+test('a double click on the button leaves the menu open, wherever the second click lands', () => {
+    for (const gap of [0, 100, 400, 900]) {
+        const page = load();
+        page.button.fire('click', { detail: 1, timeStamp: page.clock.now });
+        const second = { detail: 2, timeStamp: page.clock.now + gap };
+        page.close.fire('click', second);
+        assert.ok(page.menu.open, `on the close button after ${gap} ms`);
+        page.menu.fire('pointerdown', { ...outside, ...second });
+        page.menu.fire('click', { ...outside, ...second });
+        assert.ok(page.menu.open, `beside the panel after ${gap} ms`);
+    }
+});
+
+test('a double tap, which a browser may report as two single ones, leaves the menu open', () => {
+    const page = load();
+    page.button.fire('click', { detail: 1, timeStamp: page.clock.now });
+    page.close.fire('click', { detail: 1, timeStamp: page.clock.now + 300 });
+    assert.ok(page.menu.open);
+});
+
+test('a single press on the close button closes the menu, and the keyboard never waits', () => {
+    const page = load();
+    page.button.fire('click', { detail: 1, timeStamp: page.clock.now });
+    page.close.fire('click', { detail: 1, timeStamp: page.clock.now + 600 });
+    assert.ok(!page.menu.open);
+    page.button.fire('click', { detail: 0, timeStamp: page.clock.now });
+    page.close.fire('click', { detail: 0, timeStamp: page.clock.now + 1 });
+    assert.ok(!page.menu.open);
+});
+
+test('a double click on the close button does not open the menu again', () => {
+    const page = load();
+    page.button.fire('click', { detail: 1, timeStamp: page.clock.now });
+    page.close.fire('click', { detail: 1, timeStamp: page.clock.now + 600 });
+    page.button.fire('click', { detail: 2, timeStamp: page.clock.now + 1000 });
+    assert.ok(!page.menu.open);
+});
+
 test('the button leaves while reading down and returns on the way up', () => {
     const page = load();
     const tucked = () => 'data-tucked' in page.button.attributes;
@@ -234,6 +276,14 @@ test('a page reached with the back button is loaded again', () => {
         const page = load({ navigation });
         page.window.fire('pageshow', { persisted });
         assert.strictEqual(page.window.location.reloads, reloads, `${navigation} ${persisted}`);
+    }
+});
+
+test('a page that answers a form is never loaded again, because that would send the form twice', () => {
+    for (const [navigation, persisted] of [['back_forward', false], ['navigate', true]]) {
+        const page = load({ navigation, reloadOnReturn: false });
+        page.window.fire('pageshow', { persisted });
+        assert.strictEqual(page.window.location.reloads, 0, `${navigation} ${persisted}`);
     }
 });
 
