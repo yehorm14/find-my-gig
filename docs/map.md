@@ -17,7 +17,7 @@ What exists, and where. Look here before writing something new: if a part alread
 | Applications, bookmarks, My gigs | Lists of gigs with details, all from `_my_gig_list.html`. The order of each list is in `gig_filters.py`. My gigs shows the applicants in `_own_gig_details.html` | `gigs/views.py#my_applications`, `gigs/views.py#my_bookmarks`, `gigs/views.py#my_listings`, `gigs/gig_filters.py#applied_gigs`, `gigs/gig_filters.py#saved_gigs`, `gigs/gig_filters.py#gigs_of` | `gigs/tests/test_my_pages.py` |
 | Inbox, reach-outs and reviews | Whole messages and reviews in one list, 20 a page. `_message.html` is one message, `_review.html` one review, also on the profiles | `gigs/views.py#my_inbox`, `gigs/views.py#my_reach_outs`, `gigs/views.py#my_reviews` | `gigs/tests/test_my_pages.py` |
 | Rows and facts of a gig | Every list of gigs uses `_gig_rows.html`. Set `is_own` for the rows of a band's own gigs. `_gig_facts.html` is the block Plays, Where, Apply by, Applied | `templates/gigs/_gig_rows.html`, `templates/gigs/_gig_facts.html` | `gigs/tests/test_my_pages.py`, `gigs/tests/test_gig_details.py` |
-| Accounts | Sign-up, profile edit, account deletion. Login and password reset are Django's own views with our forms. After signing in nobody is sent to the login or logout address | `gigs/views.py#signup_choice`, `gigs/views.py#SignInView`, `gigs/views.py#update_profile`, `gigs/views.py#delete_account`, `gigs/forms.py#SignInForm`, `gigs/forms.py#NewPasswordForm` | `gigs/tests/test_account_pages.py`, `gigs/tests/test_auth_flows.py`, `gigs/tests/test_profile_update.py` |
+| Accounts | Sign-up. Login and password reset are Django's own views with our forms. After signing in nobody is sent to the login or logout address | `gigs/views.py#signup_choice`, `gigs/views.py#SignInView`, `gigs/forms.py#SignInForm`, `gigs/forms.py#NewPasswordForm` | `gigs/tests/test_account_pages.py`, `gigs/tests/test_auth_flows.py` |
 | Reach-outs | A band sends a musician one message, who sees it in an inbox | `gigs/views.py#send_interest`, `gigs/views.py#my_inbox`, `static/find_my_gig/js/reach_out.js` | `gigs/tests/test_views.py`, `gigs/tests/test_directory.py`, `gigs/tests/js/reach_out.test.js` |
 | JSON answers | One shape for every JSON success, failure and signed-out call | `gigs/views.py#json_success`, `gigs/views.py#json_error`, `gigs/views.py#json_login_required`, `gigs/views.py#parse_json_body` | `gigs/tests/test_views.py` |
 | Public directory | Bands and musicians: the lists with the chosen profile, and the page of one profile. `_band_details` and `_musician_details` decide what each person sees and may press | `gigs/directory.py`, `templates/gigs/_band_details.html`, `templates/gigs/_musician_details.html`, `templates/gigs/_reviews.html` | `gigs/tests/test_directory.py`, `gigs/tests/test_views.py` |
@@ -37,8 +37,6 @@ What exists, and where. Look here before writing something new: if a part alread
 | Sample data | 10 bands, 30 musicians, 30 gigs. Runs on every Render start. `--reset` deletes all users who are not superusers | `population_script.py#populate` | `gigs/tests/test_hardening.py` |
 | Shared helpers | CSRF cookie, reading JSON answers, status messages, sending signed-out users to login. On every page | `static/find_my_gig/js/utils.js#readJson` | `gigs/tests/js/auth_redirect.test.js`, `gigs/tests/js/honest_messages.test.js` |
 | Gig pages | Apply, withdraw, bookmark, maps | `static/find_my_gig/js/gigs.js` | `gigs/tests/js/honest_messages.test.js`, `gigs/tests/js/gig_page.test.js` |
-| Profile pages | The scripts of the profile pages | `static/find_my_gig/js/dashboard.js` | `gigs/tests/js/dashboard_profile.test.js` |
-| Unsaved media links | Links added or removed before the profile is saved | `static/find_my_gig/js/media_state.js#createMediaState` | `gigs/tests/js/dashboard_profile.test.js` |
 | Account forms | Checks on sign-up, login and reset forms before sending, and the show password box | `static/find_my_gig/js/auth.js` | `gigs/tests/js/fields.test.js` |
 | Form fields | Label, hint and error of one field. Focus on the first wrong one. See [Form fields](#form-fields) | `templates/gigs/_field.html`, `gigs/forms.py#FormFieldMixin`, `static/find_my_gig/js/fields.js#showFieldErrors` | `gigs/tests/test_account_pages.py`, `gigs/tests/js/fields.test.js` |
 | Way back after signing in | The login address that leads back to the page the person is on, for every "Sign in" link. Plain on the account pages, on a page that does not exist, and on the start page before anything is chosen. In the menu it is a `data-live` part, so it follows the filters of a list, and `pointSignInHere` in `list_page.js` keeps it in step with the open gig, band or musician | `gigs/context_processors.py#sign_in`, `static/find_my_gig/js/list_page.js#pointSignInHere` | `gigs/tests/test_account_pages.py`, `gigs/tests/test_gig_details.py`, `gigs/tests/test_directory.py`, `gigs/tests/js/gig_details.test.js`, `gigs/tests/js/directory.test.js` |
@@ -50,11 +48,15 @@ What exists, and where. Look here before writing something new: if a part alread
 | Swapping parts of a page | Loads a page and takes over the parts marked `data-live`, keeping the focus and elements marked `data-keep` | `static/find_my_gig/js/live_parts.js#takeLiveParts`, `static/find_my_gig/js/live_parts.js#createPageLoader` | `gigs/tests/js/gig_list.test.js`, `gigs/tests/js/gig_page.test.js` |
 | Words for failures | Turns the error code of a JSON answer into a sentence, and shows it in the open dialog or the page. Add new codes here | `static/find_my_gig/js/utils.js#failureMessage`, `static/find_my_gig/js/utils.js#showMessage` | `gigs/tests/js/honest_messages.test.js` |
 | Sending a form once | A quick second press on a form marked `data-send-once` is dropped, a later one is explained. After 8 seconds the form can be sent again, for a person who stopped the next page. A script that sends a form itself calls `startSending` and `endSending` | `static/find_my_gig/js/send_once.js#startSending` | `gigs/tests/js/gig_page.test.js`, `gigs/tests/js/post_gig.test.js` |
+| Your profile | One page for musicians and bands: the form, what others see, and deleting the account. See [Your profile](#your-profile) | `gigs/directory.py#my_profile`, `gigs/views.py#update_profile`, `gigs/views.py#delete_account`, `templates/gigs/my_profile.html`, `static/find_my_gig/js/profile.js` | `gigs/tests/test_my_profile.py`, `gigs/tests/test_profile_update.py`, `gigs/tests/js/profile.test.js` |
+| Unsaved links | Links added or removed before the profile is saved | `static/find_my_gig/js/media_state.js#createMediaState` | `gigs/tests/js/profile.test.js` |
+| What may be a link | Only http and https addresses. Use it wherever an address of a person is shown | `gigs/forms.py#is_web_link` | `gigs/tests/test_my_profile.py`, `gigs/tests/test_directory.py` |
+| Picture upload | The limit of 5 MB and the check that a file is a picture | `gigs/forms.py#PictureField` | `gigs/tests/test_my_profile.py` |
 | Navigation, old pages | Menu, sign-out question | `static/find_my_gig/js/navbar.js` | |
 
 ## The new layout
 
-The redesign (#78) moves the pages one at a time from `templates/gigs/base.html` with Bootstrap and `style.css` to `templates/gigs/layout.html` with `site.css`. A page uses one or the other, never both. Not moved yet: the profile pages. The reasons are in [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md).
+The redesign (#78) moves the pages one at a time from `templates/gigs/base.html` with Bootstrap and `style.css` to `templates/gigs/layout.html` with `site.css`. A page uses one or the other, never both. The gigs page, the page of one gig, the bands and musicians with their profiles, your own profile, both review forms, Post a gig, the read-only demo page, the account pages and the 404 page have moved. The reasons are in [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md).
 
 To move a page, extend `gigs/layout.html` and fill these blocks:
 
@@ -104,8 +106,15 @@ For any form in the new layout:
 - Show a field with `{% include 'gigs/_field.html' with field=form.email %}`. The hint and the error are read aloud with the field, because Django connects them through `aria-describedby`. In a form with two columns wrap it in a `.full` to use both
 - Write `novalidate` on the form, so that the browser does not put its own bubbles in front of our messages. The server checks everything again and works without JavaScript
 - `_field.html` also shows a select with its arrow, a date and a checkbox
-- Load `fields.js` on the page. `showFieldErrors(form, {name: message})` shows messages from a JSON answer, `emptyFieldMessages(form)` finds required fields left empty
+- Load `fields.js` on the page. `showFieldErrors(form, {name: message})` shows messages from a JSON answer, `emptyFieldMessages(form)` finds required fields left empty, `showRefusal(form, answer)` shows a failure answer next to its fields or as a sentence
 - `.form.one` is a form with one narrow column, `.choices` a row of radio buttons
+
+## Your profile
+
+- `my_profile` is in `directory.py`, because the page includes the same details as the public profile. A page may not import another one
+- `_band_details`, `_musician_details` and `_reviews` tell the owner what goes in an empty part and where to start. `is_own_page` leaves out "This is your profile."
+- Classes: `.own` around the page, `.picture` for a preview beside a file field, `.own-links`
+- The delete button asks `data-question`, posts to `data-url` and opens `data-next`
 
 ## Browser scripts
 

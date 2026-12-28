@@ -6,5 +6,5 @@
   {% endfor %}
 </ul>
 {% else %}
-<p class="none">No reviews yet.</p>
+<p class="none">No reviews yet.{% if is_own_profile %} {% if user.band %}A musician you accept for a gig can write one. <a class="link" href="{% url 'gigs:create_gig' %}">Post a gig</a>{% else %}A band that accepts you for a gig can write one. <a class="link" href="{% url 'gigs:gig_listings' %}">See all gigs</a>{% endif %}{% endif %}</p>
 {% endif %}

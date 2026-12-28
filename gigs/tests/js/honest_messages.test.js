@@ -46,7 +46,7 @@ function load(script, { byId = {}, bySelector = {}, openDialogArea = null, confi
             createElement: () => element(),
         },
     });
-    for (const file of ['utils.js', 'media_state.js', 'changes.js', script]) {
+    for (const file of ['utils.js', 'changes.js', script]) {
         vm.runInContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), ctx);
     }
     ready();
@@ -71,22 +71,6 @@ const answer = (code, body) => () => Promise.resolve({ ok: code < 400, status: c
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
-
-function deleteAccount(fetch) {
-    const btn = element();
-    const page = load('dashboard.js', { byId: { 'delete-account-btn': btn }, fetch });
-    btn.listeners.click({ preventDefault() {} });
-    return page;
-}
-
-for (const [kind, fetch] of [['offline', offline], ['refused', answer(500, { success: false })]]) {
-    test(`delete account: ${kind} stays on the page and shows an error`, async () => {
-        const page = deleteAccount(fetch);
-        await tick();
-        assert.strictEqual(page.location.href, 'start');
-        assert.strictEqual(page.status.className, 'status-error');
-    });
-}
 
 test('a success stays for six seconds, and a message that follows another gets its full time', () => {
     const waiting = new Map();

@@ -67,7 +67,9 @@ class ProfileUpdateTests(ViewBaseTestCase):
 
     def test_musician_edit_without_links_or_age_leaves_them_unchanged(self):
         self.client.login(username="musicianuser", password="pass123")
-        response = self.post_json(self.musician_payload(age='', media_links=[]))
+        payload = self.musician_payload(media_links=[])
+        del payload['age']
+        response = self.post_json(payload)
         self.assertTrue(response.json()['success'])
         self.musician.refresh_from_db()
         self.assertEqual(self.musician.age, 21)
