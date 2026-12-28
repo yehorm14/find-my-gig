@@ -245,7 +245,7 @@ def my_listings(request):
         return redirect('gigs:dashboard')
 
     gigs = gigs_of(request.user.band)
-    context = _list_and_details(request, gigs, to_choose_from=gigs)
+    context = {'is_own': True, **_list_and_details(request, gigs, to_choose_from=gigs)}
     chosen = context['chosen_gig']
     if chosen:
         applications = chosen.applications_received.select_related('applicant__musician').order_by('date_applied', 'id')
