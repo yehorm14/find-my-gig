@@ -22,13 +22,13 @@ function element(classes = [], dataset = {}) {
     };
 }
 
-function load(script, { byId = {}, bySelector = {}, fetch }) {
+function load(script, { byId = {}, bySelector = {}, fetch, clock = { setTimeout: () => 0, clearTimeout() {} } }) {
     const status = element();
     const sent = [];
     const location = { href: 'start', pathname: '/', search: '' };
     let ready;
     const ctx = vm.createContext({
-        console, Promise, JSON, URL, FormData: class {}, setTimeout: () => 0, confirm: () => true, fetch, Event,
+        console, Promise, JSON, URL, FormData: class {}, ...clock, confirm: () => true, fetch, Event,
         window: { location },
         document: {
             cookie: '', body: element(['user-logged-in']),
@@ -44,7 +44,7 @@ function load(script, { byId = {}, bySelector = {}, fetch }) {
         vm.runInContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), ctx);
     }
     ready();
-    return { status, location, sent };
+    return { status, location, sent, say: ctx.showStatusMessage };
 }
 
 const tick = () => new Promise(r => setTimeout(r, 5));
@@ -142,6 +142,23 @@ test('post gig: a lost reply warns that the gig may exist', async () => {
     await tick();
     assert.match(page.status.textContent, /may have been posted/);
     assert.strictEqual(page.btn.disabled, false);
+});
+
+test('a message that follows another gets its full time', () => {
+    const waiting = new Map();
+    let started = 0;
+    const clock = {
+        setTimeout: fn => { waiting.set(++started, fn); return started; },
+        clearTimeout: id => { waiting.delete(id); },
+    };
+    const page = load('gigs.js', { clock });
+    page.say('status-message', 'first', 'success');
+    page.say('gig-detail-status', 'elsewhere', 'success');
+    page.say('status-message', 'second', 'success');
+    assert.deepStrictEqual([...waiting.keys()], [2, 3]);
+    assert.strictEqual(page.status.textContent, 'second');
+    waiting.get(3)();
+    assert.strictEqual(page.status.textContent, '');
 });
 
 function applyFromList(fetch) {

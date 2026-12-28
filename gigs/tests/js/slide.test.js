@@ -88,7 +88,8 @@ function load({ webgl = true, calm = false, chosen = 0 } = {}) {
     };
     const press = at => { move.at = at; pane.fire('pointerdown', { clientX: at }); };
     const drew = () => calls.filter(([name]) => name === 'drawArrays').length;
-    return { calls, frames, pictures, clock, form, wall, pane, canvas, stage, document, radios, nav, nextFrame, settle, chosenNow, paneAt, move, press, drew };
+    const colors = vm.runInContext('stagePictures.colors', ctx);
+    return { colors, calls, frames, pictures, clock, form, wall, pane, canvas, stage, document, radios, nav, nextFrame, settle, chosenNow, paneAt, move, press, drew };
 }
 
 const tests = [];
@@ -239,6 +240,27 @@ test('without WebGL the plain pane still works', () => {
     assert.strictEqual(page.paneAt(), COLUMN);
     assert.ok(page.stage.classList.contains('no-gl'));
     assert.ok(!page.pane.hidden);
+});
+
+function contrastOnWhite(hex, strength) {
+    const parts = [1, 3, 5].map(at => {
+        const mixed = 1 - strength * (1 - parseInt(hex.slice(at, at + 2), 16) / 255);
+        return mixed <= .04045 ? mixed / 12.92 : ((mixed + .055) / 1.055) ** 2.4;
+    });
+    return 1.05 / (.2126 * parts[0] + .7152 * parts[1] + .0722 * parts[2] + .05);
+}
+
+test('the solid pane for more contrast shows its name and number in a colour that stands out from white', () => {
+    const page = load();
+    const shader = page.calls.filter(([name]) => name === 'shaderSource').at(-1)[2];
+    const ink = shader.match(/if\(M\.w>\.5\) g=mix\(vec3\(1\.\),u(\w+),word/)[1];
+    for (const strength of [1, .7]) assert.ok(contrastOnWhite(page.colors[ink], strength) >= 4.5, `${ink} at ${strength}`);
+});
+
+test('the bent edge of the glass does not bend the words, which would cut narrow labels', () => {
+    const shader = load().calls.filter(([name]) => name === 'shaderSource').at(-1)[2];
+    assert.ok(shader.includes('word(base)'));
+    assert.ok(!shader.includes('word(base+off'));
 });
 
 let failed = 0;

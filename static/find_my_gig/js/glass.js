@@ -59,11 +59,11 @@ void lens(inout vec3 col, vec2 p, vec4 L, vec4 M, float ax, float cap){
   vec2 off=ray.xy/max(-ray.z,.15)*r*1.3;
   vec2 z=vec2(ax,L.y), base=z+(p-z)/M.z;
   vec3 g;
-  if(M.w>.5) g=mix(vec3(1.),uInk,word(p));
+  if(M.w>.5) g=mix(vec3(1.),uFloorC,word(p));
   else {
     g=vec3(scene(base+off*.965).r,scene(base+off).g,scene(base+off*1.035).b);
     g=mix(g,vec3(1.),M.y*(1.-.55*q));
-    g=mix(g,uInk,word(base+off)*(1.-smoothstep(.55,.78,q)));
+    g=mix(g,uInk,word(base)*(1.-smoothstep(.9,1.,q)));
 
     float f=dot(n,uLight); float edge=smoothstep(2.2,.2,abs(-d-1.2));
     g+=edge*(.75*pow(max(f,0.),1.6)+.45*pow(max(-f,0.),2.4)+.10);
