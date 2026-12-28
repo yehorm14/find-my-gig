@@ -404,7 +404,6 @@ def update_profile(request):
                 # alongside the existing ones.
                 if cleaned['delete_media']:
                     MediaLink.objects.filter(musician=profile, id__in=cleaned['delete_media']).delete()
-                # Saved one by one so each link's id can be returned to the page.
                 saved_links = [_link_of(profile, url) for url in cleaned['media_links']]
             else:
                 profile = user.band
