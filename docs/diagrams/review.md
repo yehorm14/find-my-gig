@@ -15,7 +15,7 @@ sequenceDiagram
     Submit-->>Musician: gig page with the reason
   else may review
     alt rating or comment is wrong
-      Submit-->>Musician: the form again, with status 400
+      Submit-->>Musician: the form again, errors next to their fields, status 400
     else fine
       Submit->>Reviews: store the review
       Submit-->>Musician: gig page, "published"
