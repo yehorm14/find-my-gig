@@ -49,7 +49,7 @@ function load(fields, { musician = null } = {}) {
     document.addEventListener = (type, fn) => { listeners[type] = fn; };
     document.querySelectorAll = selector => ({ 'form[data-check]': [form], '[data-show-password]': [box] })[selector];
     const context = vm.createContext({
-        document, window: { addEventListener(type, fn) { windowListeners[type] = fn; } },
+        document, window: { addEventListener(type, fn) { (windowListeners[type] ||= []).push(fn); } },
     });
     for (const file of ['fields.js', 'auth.js']) {
         vm.runInContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), context);
@@ -57,8 +57,9 @@ function load(fields, { musician = null } = {}) {
     listeners.DOMContentLoaded();
     const field = name => elements[name];
     const error = name => byId['id_' + name + '_error'];
+    const comeBack = persisted => (windowListeners.pageshow || []).forEach(fn => fn({ persisted }));
     const type = (name, value) => { field(name).value = value; listeners.input({ target: field(name) }); };
-    return { context, document, form, field, error, type, box, label, bandName, windowListeners };
+    return { context, document, form, field, error, type, box, label, bandName, comeBack };
 }
 
 const signIn = () => load([
@@ -77,6 +78,23 @@ const test = (name, fn) => tests.push([name, fn]);
 
 test('a complete form is sent', () => {
     assert.strictEqual(signUp().form.submit(), false);
+});
+
+test('a second press does not send the form again', () => {
+    const page = signUp();
+    assert.strictEqual(page.form.submit(), false);
+    assert.strictEqual(page.form.submit(), true);
+    page.comeBack(false);
+    assert.strictEqual(page.form.submit(), true);
+});
+
+test('the form can be sent again after a refusal and after coming back to the page', () => {
+    const page = signUp({ email: { value: '' } });
+    assert.strictEqual(page.form.submit(), true);
+    page.type('email', 'a@b.example');
+    assert.strictEqual(page.form.submit(), false);
+    page.comeBack(true);
+    assert.strictEqual(page.form.submit(), false);
 });
 
 test('empty fields are explained and focus goes to the first', () => {
@@ -113,6 +131,7 @@ test('a musician is never asked for a band name, whatever the browser does with 
     const page = signUp({ band_name: { value: '' } }, { musician });
     assert.strictEqual(page.bandName.hidden, true);
     assert.strictEqual(page.form.submit(), false);
+    page.comeBack(true);
     musician.checked = false;
     page.form.onchange();
     assert.strictEqual(page.bandName.hidden, false);
@@ -124,7 +143,7 @@ test('a choice the browser restores after loading is followed', () => {
     const musician = { checked: true };
     const page = signUp({}, { musician });
     musician.checked = false;
-    page.windowListeners.pageshow();
+    page.comeBack(false);
     assert.strictEqual(page.bandName.hidden, false);
 });
 
@@ -133,8 +152,10 @@ test('a password of spaces is a password, also while it is shown', () => {
     page.type('username', 'me');
     page.type('password', '        ');
     assert.strictEqual(page.form.submit(), false);
+    page.comeBack(true);
     page.field('password').type = 'text';
     assert.strictEqual(page.form.submit(), false);
+    page.comeBack(true);
     page.type('username', '   ');
     assert.strictEqual(page.form.submit(), true);
 });

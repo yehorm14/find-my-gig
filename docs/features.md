@@ -20,7 +20,7 @@ The sample gigs close 1 to 60 days after the data was made.
 - Open: http://127.0.0.1:8000/signup/
 - Do: choose Musician or Band or venue, fill in the form and press Create account. A band also needs a name, and the field for it only shows for a band
 - Expect: you are signed in and see your own profile page
-- Also try: a username that is taken, and a band without a name. Both show a message under the field, move focus to it and make no account. What you typed stays, except the passwords. It works the same with JavaScript switched off
+- Also try: a username that is taken, and a band without a name. Both show a message under the field, move focus to it and make no account. What you typed stays, except the passwords. It works the same with JavaScript switched off. A double press on Create account, which makes one account and signs you in
 - Code: `gigs/views.py#signup_choice`, `gigs/forms.py#UserSignUpForm`
 - Diagram: [Sign-up](diagrams/signup.md)
 
@@ -29,7 +29,7 @@ The sample gigs close 1 to 60 days after the data was made.
 - Open: http://127.0.0.1:8000/musicians/ and press Sign In
 - Do: sign in as `musician_1`
 - Expect: the musicians page again, now signed in
-- Also try: a wrong password, which shows a message under the password and keeps the username. `/login/?next=https://example.com/`, which leads to the dashboard and never to the other site. Show password, which needs JavaScript
+- Also try: the gigs page with a few filters, which is the same after signing in from its menu. A wrong password, which shows a message under the password and keeps the username. `/login/?next=https://example.com/`, which leads to the dashboard and never to the other site. Show password, which needs JavaScript
 - Code: `gigs/forms.py#SignInForm`, `gigs/context_processors.py#sign_in`
 - Diagram: [Sign in](diagrams/sign-in.md)
 
@@ -124,6 +124,6 @@ Pages that have not moved to the new layout still show the old navigation.
 - Open: http://127.0.0.1:8000/ after starting the app with `DEMO_MODE=true` exported as well
 - Do: press Try as musician in the banner, open gig 7 and press Apply Now
 - Expect: the musician dashboard first, then a message that this is a read-only demo. Nothing is saved
-- Also try: signing up or logging in with a password. Both show the read-only page with status 403, and Go back returns to the form
+- Also try: signing up or logging in with a password. Both show the read-only page with status 403. Go back returns to the form, or leads to the gig list when JavaScript is switched off
 - Code: `gigs/demo.py#ReadOnlyDemoMiddleware`, `gigs/demo.py#demo_start`
 - Diagram: [Read-only demo](diagrams/demo.md)

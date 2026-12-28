@@ -10,10 +10,13 @@ from django.contrib.auth.models import User
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.contrib.staticfiles import finders
 from django.core import mail
+from django.db import connection
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from gigs.forms import UserSignUpForm
 from gigs.models import Band, Musician
 
 PASSWORD = 'old-pass-123'
@@ -81,6 +84,15 @@ class ReturnAfterSignInTests(AccountPageBase):
                 self.client.logout()
                 response = self.sign_in(self.sign_in_link(address))
                 self.assertRedirects(response, address)
+
+    def test_the_start_page_leads_to_the_dashboard_until_something_is_chosen_there(self):
+        self.assertEqual(self.sign_in_link('/'), reverse('gigs:login'))
+        self.assertRedirects(self.sign_in(self.sign_in_link('/?city=Leeds&page=1')), '/gigs/?city=Leeds&page=1')
+
+    def test_the_menu_link_is_replaced_together_with_the_gig_list(self):
+        html = self.client.get('/gigs/?city=Leeds').content.decode()
+        live = re.search(r'<div id="sign-in-entry" data-live>(.*?)</div>', html, re.DOTALL).group(1)
+        self.assertInHTML('<a href="/login/?next=%2Fgigs%2F%3Fcity%3DLeeds">Sign in</a>', live)
 
     def test_a_page_for_members_comes_back_after_signing_in(self):
         response = self.client.get(reverse('gigs:my_inbox'))
@@ -242,6 +254,39 @@ class SignUpErrorTests(AccountPageBase):
 
     def test_typed_text_is_escaped(self):
         self.assertNotIn('<script>x', self.answer(username='"><script>x', band_name='"><script>x'))
+
+
+class SimultaneousSignUpTests(AccountPageBase):
+    def test_losing_the_race_for_a_name_is_explained_next_to_the_field(self):
+        save = UserSignUpForm.save
+
+        def save_after_someone_else(form):
+            User.objects.create_user('new_band')
+            return save(form)
+
+        with mock.patch.object(UserSignUpForm, 'save', save_after_someone_else):
+            response = self.client.post(reverse('gigs:signup'), SignUpErrorTests.typed)
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertFieldError(html, 'username', 'A user with that username already exists.')
+        self.assertFocusStartsAt(html, 'id_username')
+        self.assertIn('value="nb@example.com"', opening_tag(html, 'id_email'))
+        self.assertFalse(Band.objects.exists())
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_the_account_and_its_profile_are_kept_together_or_not_at_all(self):
+        self.client.raise_request_exception = False
+        with mock.patch('gigs.views.Band.objects.create', side_effect=RuntimeError), \
+                self.assertLogs('django.request', 'ERROR'):
+            self.client.post(reverse('gigs:signup'), SignUpErrorTests.typed)
+        self.assertFalse(User.objects.filter(username='new_band').exists())
+
+    def test_the_transaction_starts_with_a_write_so_that_a_second_one_waits_for_it(self):
+        with CaptureQueriesContext(connection) as queries:
+            self.client.post(reverse('gigs:signup'), SignUpErrorTests.typed)
+        statements = [query['sql'] for query in queries]
+        first = next(i for i, sql in enumerate(statements) if sql.startswith('SAVEPOINT'))
+        self.assertTrue(statements[first + 1].startswith('INSERT INTO "auth_user"'), statements[first + 1])
 
 
 class BandNameFieldTests(AccountPageBase):

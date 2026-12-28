@@ -1,6 +1,6 @@
 # Sign-up
 
-One request makes the account and its profile together. If either fails, neither is kept.
+One request makes the account and its profile together. If either fails, neither is kept. The page sends the form only once, however often the button is pressed.
 
 ```mermaid
 sequenceDiagram
@@ -14,8 +14,12 @@ sequenceDiagram
     Signup-->>Visitor: the form, each error next to its field
   else valid
     Signup->>Form: save the user
-    Signup->>Profile: make a musician or a band
-    Signup-->>Visitor: signed in, own profile page
+    alt someone took the name since the check
+      Signup-->>Visitor: the form, the name already exists
+    else saved
+      Signup->>Profile: make a musician or a band
+      Signup-->>Visitor: signed in, own profile page
+    end
   end
   %% Visitor = outside
   %% Signup = gigs/views.py#signup_choice
