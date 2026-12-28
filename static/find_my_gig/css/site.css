@@ -261,7 +261,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .detail .h2 { outline-offset: 4px; }
 .detail dl > div { min-width: 0; }
 .detail .desc { white-space: pre-line; }
-.detail .note + .note { margin-top: 8px; }
+.detail .note:not(.needs-script) + .note { margin-top: 8px; }
 .gig-map { margin-top: 24px; }
 .gig-mini-map { height: 280px; border-radius: 14px; }
 .pad > [data-live] { max-width: 640px; margin-top: 20px; }
@@ -288,7 +288,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .people .filters { justify-content: flex-start; max-width: none; margin: 0 0 20px; }
 .people .filters p { color: var(--soft); }
 .people .row-main { overflow-wrap: anywhere; }
-.people .rows:not(.small) .row-side { flex: 0 1 auto; max-width: 45%; overflow-wrap: anywhere; }
+.people .rows:not(.small) .row-side { flex: 0 1 auto; max-width: 45%; }
 .face { width: 112px; height: 112px; margin-bottom: 20px; border-radius: 20px; object-fit: cover; }
 .none { color: var(--soft); }
 .stars { align-items: center; }
@@ -304,6 +304,7 @@ html:has(dialog[open]) { overflow: hidden; }
 @media (scripting: none) {
   .reach { display: none; }
   .needs-script { display: block; }
+  .detail .needs-script + .note { margin-top: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

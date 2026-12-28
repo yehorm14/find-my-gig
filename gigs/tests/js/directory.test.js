@@ -35,6 +35,51 @@ test('the sheet is closed by the back button and by itself, with the focus back 
     }
 });
 
+test('a sheet that was closed stays closed through a wide window, until a row is chosen again', async () => {
+    for (const kind of ['gig', 'band', 'musician']) {
+        for (const close of [page => page.history.back(), page => page.sheet.close()]) {
+            const page = load({ kind, first: showing('1'), wide: false });
+            page.click('2');
+            page.requests[0].show(showing('2'));
+            await tick();
+            close(page);
+            await tick(10);
+            page.resize(true);
+            assert.deepStrictEqual(page.shown(), { says: 'people', gig: '2', marked: ['2'], address: `/${kind}s/`, sheet: false });
+            page.resize(false);
+            assert.deepStrictEqual([page.sheet.open, page.address()], [false, `/${kind}s/`]);
+            page.resize(true);
+            page.click('2');
+            page.resize(false);
+            assert.deepStrictEqual([page.sheet.open, page.address(), page.requests.length], [true, `/${kind}s/?${kind}=2`, 1]);
+        }
+    }
+});
+
+test('a sheet closed while a change is loading stays closed, also when the list cannot be loaded', async () => {
+    const people = load({ kind: 'musician', first: showing('2'), wide: false, address: '/musicians/?musician=2' });
+    people.changeItem();
+    people.sheet.close();
+    await tick(10);
+    people.requests[1].fail(new TypeError('offline'));
+    await tick();
+    people.resize(true);
+    people.resize(false);
+    assert.deepStrictEqual([people.sheet.open, people.address()], [false, '/musicians/']);
+});
+
+test('the forward button opens a closed sheet again without another request', async () => {
+    const bands = load({ kind: 'band', first: showing('1'), controls: null, wide: false });
+    bands.click('2');
+    bands.requests[0].show(showing('2'));
+    await tick();
+    bands.history.back();
+    await tick(10);
+    bands.history.forward();
+    await tick(10);
+    assert.deepStrictEqual([bands.shown().gig, bands.sheet.open, bands.address(), bands.requests.length], ['2', true, '/bands/?band=2', 1]);
+});
+
 test('slow, failed and removed profiles are named for what they are', async () => {
     for (const kind of ['band', 'musician']) {
         const page = load({ kind, first: showing('1'), controls: null });
