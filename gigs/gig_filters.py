@@ -1,15 +1,15 @@
 import datetime
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from django.contrib.auth.models import AnonymousUser, User
-from django.db.models import Count, Q, QuerySet
+from django.db.models import Case, Count, OuterRef, Q, QuerySet, Subquery, When
 from django.http import QueryDict
 from django.utils import timezone
 from django.utils.dateformat import format as format_date
 
-from gigs.models import Application, Listing
+from gigs.models import Application, Band, Listing
 
 
 class InstrumentChoice(NamedTuple):
@@ -99,6 +99,32 @@ def open_gigs() -> QuerySet[Listing]:
     return Listing.objects.filter(deadline__gte=timezone.localdate())
 
 
+def saved_gigs(user: User) -> QuerySet[Listing]:
+    """The gigs this user bookmarked, open ones first and the soonest on top."""
+    return user.saved_gigs.select_related('band').order_by(*_open_and_soonest_first())
+
+
+def applied_gigs(user: User) -> QuerySet[Any]:
+    """The gigs this user applied for, with the status as answer: open ones first, and of those the accepted ones."""
+    answer = Application.objects.filter(applicant=user, listing=OuterRef('pk')).values('status')
+    by_answer = Case(When(answer=Application.ACCEPTED, then=0), When(answer=Application.PENDING, then=1), default=2)
+    is_past, soonest, *latest = _open_and_soonest_first()
+    return Listing.objects.annotate(answer=Subquery(answer)).filter(answer__isnull=False).select_related(
+        'band').order_by(is_past, by_answer, soonest, *latest)
+
+
+def gigs_of(band: Band) -> QuerySet[Any]:
+    """The gigs of a band with the number of applicants waiting for an answer. Those with any come first."""
+    waiting = Count('applications_received', filter=Q(applications_received__status=Application.PENDING))
+    return Listing.objects.filter(band=band).annotate(waiting=waiting).select_related('band').order_by(
+        Case(When(waiting__gt=0, then=0), default=1), *_open_and_soonest_first())
+
+
+def _open_and_soonest_first() -> tuple[Case, Case, str, str]:
+    is_open = Q(deadline__gte=timezone.localdate())
+    return Case(When(is_open, then=0), default=1), Case(When(is_open, then='deadline')), '-deadline', 'id'
+
+
 def gigs_for_any_instrument(filters: GigFilters) -> QuerySet[Listing]:
     """The gigs that pass every filter except the instrument."""
     gigs = Listing.objects.all() if filters.show_past else open_gigs()
@@ -157,6 +183,20 @@ def describe_applicants(count: int, includes_you: bool) -> str:
     if not includes_you:
         return f'{count} musician{"" if count == 1 else "s"}'
     return 'Just you' if count == 1 else f'You and {count - 1} other{"" if count == 2 else "s"}'
+
+
+ANSWERS = {
+    Application.PENDING: 'You applied. The band has not answered yet.',
+    Application.ACCEPTED: 'The band accepted you.',
+    Application.DECLINED: 'The band declined.',
+}
+
+
+def describe_loss(applications: int, reviews: int) -> str:
+    """What is deleted together with a gig, or nothing when it is only the gig."""
+    parts = [f'{count} {word}{"" if count == 1 else "s"}'
+             for count, word in ((applications, 'application'), (reviews, 'review')) if count]
+    return f'This also deletes {" and ".join(parts)}.' if parts else ''
 
 
 class GigRow(NamedTuple):

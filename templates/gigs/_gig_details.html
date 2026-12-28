@@ -1,19 +1,15 @@
 {% load l10n %}<article class="detail" data-item-id="{{ gig.id }}">
   {% if not is_full_page %}<h2 class="h2" id="gig-title" tabindex="-1">{{ gig.title }}</h2>{% endif %}
   <p class="by"><a href="{% url 'gigs:band_detail' gig.band.id %}">{{ gig.band.name }}</a></p>
-  <dl>
-    <div><dt>Plays</dt><dd>{{ gig.req_instruments }}</dd></div>
-    <div><dt>Where</dt><dd>{{ gig.location }}</dd></div>
-    <div><dt>{% if is_open %}Apply by{% else %}Closed{% endif %}</dt><dd>{{ closing_day }}{% if gig.is_urgent %} <b class="urgent">Urgent</b>{% endif %}</dd></div>
-    <div><dt>Applied</dt><dd>{{ applicants }}</dd></div>
-  </dl>
+  {% include 'gigs/_gig_facts.html' %}
   <p class="desc">{{ gig.description }}</p>
   {% if is_own_gig %}<p class="note">You posted this gig.</p>
   {% elif not is_open %}<p class="note">Applications have closed.</p>{% endif %}
+  {% if answer %}<p class="note">{{ answer }}</p>{% endif %}
   {% if has_reviewed %}<p class="note">You reviewed this gig.</p>{% endif %}
   {% if has_applied or can_save or can_review %}
   <div class="acts">
-    {% if has_applied %}<button type="button" class="btn line" id="gig-apply" data-gig-action="withdraw" data-url="{% url 'gigs:withdraw_gig' gig.id %}">Withdraw application</button>
+    {% if has_applied %}<button type="button" class="btn line" id="gig-apply" data-gig-action="withdraw" data-url="{% url 'gigs:withdraw_gig' gig.id %}" data-question="Withdraw your application for “{{ gig.title }}”?{% if not is_open %} Applications have closed, so you cannot apply again.{% endif %}">Withdraw application</button>
     {% elif can_apply and user.is_authenticated %}<button type="button" class="btn" id="gig-apply" data-gig-action="apply" data-url="{% url 'gigs:apply_gig' gig.id %}">Apply</button>
     {% elif can_apply %}<a class="btn" href="{% url 'gigs:login' %}?next={% url 'gigs:gig_detail' gig.id %}">Apply</a>{% endif %}
     {% if can_save %}

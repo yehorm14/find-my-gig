@@ -1,53 +1,34 @@
-{% extends 'gigs/base.html' %}
-{% load static %}
+{% extends 'gigs/layout.html' %}
 
-{% block title_block %}Band Dashboard | Find My Gig{% endblock %}
+{% block title_block %}Dashboard{% endblock %}
+
+{% block heading %}Dashboard{% endblock %}
 
 {% block body_block %}
-<div class="container mt-4 px-4 px-md-5 mb-5">
-  
-  <div class="text-center mb-5">
-    <img src="{% if profile.profile_picture %}{{ profile.profile_picture.url }}{% else %}{% static 'find_my_gig/images/pfp-placeholder.png' %}{% endif %}" 
-         class="profile-pic mb-3" style="width: 120px; height: 120px;" alt="Band Logo">
-         
-    <h1 class="display-4" style="font-weight: 800; color: #fff;">
-        Welcome, <span class="gig-accent-text">{{ profile.name }}</span>
-    </h1>
-    <p class="lead text-muted-custom">Manage your active listings, browse local talent, and track your reach outs.</p>
+{% url 'gigs:my_listings' as my_gigs %}
+<div class="wrap pad people mine">
+<div class="split">
+<div class="sections">
+  {% if gig_count %}
+  {% include 'gigs/_dashboard_section.html' with title='Waiting for your answer' section=waiting all=my_gigs is_own=True none='Nobody is waiting for an answer.' %}
+  {% include 'gigs/_dashboard_section.html' with title='Open gigs' section=open all=my_gigs is_own=True none='No other gigs are open.' %}
+  {% else %}
+  <div class="empty">
+    <p>Post a gig, and the musicians who apply show up here.</p>
+    <a class="btn" href="{% url 'gigs:create_gig' %}">Post a gig</a>
   </div>
-
-  <div class="row justify-content-center g-4 mx-auto" style="max-width: 1000px;">
-    
-    <div class="col-md-4 d-flex align-items-stretch">
-      <a href="{% url 'gigs:my_listings' %}" class="text-decoration-none w-100">
-        <div class="dashboard-card h-100 text-center d-flex flex-column align-items-center justify-content-center p-4 p-lg-5">
-          <h1 class="display-3 mb-3">📋</h1>
-          <h4 class="mb-2" style="color: #fff; font-weight: 700;">My Listings</h4>
-          <p class="text-muted-custom mb-0 small">Post and manage your active gigs</p>
-        </div>
-      </a>
-    </div>
-
-    <div class="col-md-4 d-flex align-items-stretch">
-      <a href="{% url 'gigs:musicians_list' %}" class="text-decoration-none w-100">
-        <div class="dashboard-card h-100 text-center d-flex flex-column align-items-center justify-content-center p-4 p-lg-5">
-          <h1 class="display-3 mb-3">🎸</h1>
-          <h4 class="mb-2" style="color: #fff; font-weight: 700;">Find Musicians</h4>
-          <p class="text-muted-custom mb-0 small">Browse local musicians</p>
-        </div>
-      </a>
-    </div>
-
-    <div class="col-md-4 d-flex align-items-stretch">
-      <a href="{% url 'gigs:my_reach_outs' %}" class="text-decoration-none w-100">
-        <div class="dashboard-card h-100 text-center d-flex flex-column align-items-center justify-content-center p-4 p-lg-5">
-          <h1 class="display-3 mb-3">📤</h1>
-          <h4 class="mb-2" style="color: #fff; font-weight: 700;">Reach Outs</h4>
-          <p class="text-muted-custom mb-0 small">View musicians you've contacted</p>
-        </div>
-      </a>
-    </div>
-
-  </div>
+  {% endif %}
+</div>
+<nav class="sections" aria-label="Your pages">
+  <h2 class="h2">Your pages</h2>
+  <ul class="rows small">
+    {% include 'gigs/_dashboard_link.html' with address=my_gigs label='My gigs' count=gig_count %}
+    {% url 'gigs:create_gig' as address %}{% include 'gigs/_dashboard_link.html' with label='Post a gig' %}
+    {% url 'gigs:musicians_list' as address %}{% include 'gigs/_dashboard_link.html' with label='Find musicians' %}
+    {% url 'gigs:my_reach_outs' as address %}{% include 'gigs/_dashboard_link.html' with label='Reach-outs' count=sent_count %}
+    {% url 'gigs:my_reviews' as address %}{% include 'gigs/_dashboard_link.html' with label='Reviews' count=review_count %}
+  </ul>
+</nav>
+</div>
 </div>
 {% endblock %}

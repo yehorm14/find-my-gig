@@ -63,8 +63,3 @@ class SavedStateTests(ViewBaseTestCase):
             response = self.post('gigs:accept_application', {}, application.id)
         self.assertEqual(response.status_code, 404)
         self.assertFalse(Application.objects.exists())
-
-    def test_my_applications_does_not_reuse_the_gig_list_script(self):
-        # gigs.js listens on #gigs-list, so reusing the id asked for confirmation twice.
-        self.client.login(username='musicianuser', password='pass123')
-        self.assertNotContains(self.client.get(reverse('gigs:my_applications')), 'id="gigs-list"')

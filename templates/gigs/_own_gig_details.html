@@ -1,0 +1,32 @@
+<article class="detail" data-item-id="{{ gig.id }}">
+  <h2 class="h2" id="gig-title" tabindex="-1">{{ gig.title }}</h2>
+  {% include 'gigs/_gig_facts.html' %}
+  {% if not is_open %}<p class="note">Applications have closed.</p>{% endif %}
+  <h3>Applicants</h3>
+  {% if applications %}
+  <ul class="rows applicants">
+    {% for application in applications %}
+    {% with name=application.applicant.username musician=application.applicant.musician %}
+    <li>
+      <div class="row-main">
+        {% if musician %}<a class="link" href="{% url 'gigs:musician_detail' musician.id %}">{{ name }}</a>{% else %}<b>{{ name }}</b>{% endif %}
+        <span>{% if musician.instruments %}{{ musician.instruments }}, {% endif %}{{ application.date_applied|date:"j M Y" }}</span>
+      </div>
+      <b>{{ application.get_status_display }}</b>
+      <div class="acts" data-one-change="application-{{ application.id }}">
+        <button type="button" class="btn small" id="accept-{{ application.id }}"{% if application.status == 'Accepted' %} aria-disabled="true"{% else %} data-done="You accepted {{ name }}." data-url="{% url 'gigs:accept_application' application.id %}"{% endif %}>Accept<span class="sr"> {{ name }}</span></button>
+        <button type="button" class="btn small line" id="decline-{{ application.id }}"{% if application.status == 'Declined' %} aria-disabled="true"{% else %} data-done="You declined {{ name }}." data-url="{% url 'gigs:decline_application' application.id %}"{% endif %}>Decline<span class="sr"> {{ name }}</span></button>
+      </div>
+    </li>
+    {% endwith %}
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="none">Nobody has applied yet.</p>
+  {% endif %}
+  <p class="desc">{{ gig.description }}</p>
+  <p class="note needs-script">Turn on JavaScript to answer applicants or delete the gig.</p>
+  <div class="acts">
+    <button type="button" class="btn line" id="gig-delete" data-removes data-done="Gig deleted." data-url="{% url 'gigs:delete_listing' gig.id %}" data-question="Delete “{{ gig.title }}”?{% if loss %} {{ loss }}{% endif %} You cannot undo this.">Delete gig</button>
+  </div>
+</article>
