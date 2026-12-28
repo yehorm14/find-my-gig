@@ -6,9 +6,9 @@ What exists, and where. Look here before writing something new: if a part alread
 
 | Part | What it does | Code | Tests |
 |---|---|---|---|
-| Browse gigs | Gig list with filters, also the front page for visitors, and the gig page. Past gigs are hidden | `gigs/views.py#gig_listings`, `gigs/views.py#home`, `gigs/views.py#gig_detail` | `gigs/tests/test_views.py`, `gigs/tests/test_gigs_page.py`, `gigs/tests/test_listing_polish.py`, `gigs/tests/test_saved_state.py` |
+| Browse gigs | Gig list with filters and the chosen gig, also the front page for visitors, and the page of one gig. Past gigs are hidden | `gigs/views.py#gig_listings`, `gigs/views.py#home`, `gigs/views.py#gig_detail` | `gigs/tests/test_views.py`, `gigs/tests/test_gigs_page.py`, `gigs/tests/test_listing_polish.py`, `gigs/tests/test_saved_state.py` |
 | Gig filters | Which gigs the list shows, the count for each instrument, the cities to choose from, which gigs are open. The words of the list: heading, rows and closing dates | `gigs/gig_filters.py#gigs_for_any_instrument`, `gigs/gig_filters.py#count_by_instrument`, `gigs/gig_filters.py#open_gigs`, `gigs/gig_filters.py#describe_gigs`, `gigs/gig_filters.py#rows_for`, `gigs/gig_filters.py#describe_deadline` | `gigs/tests/test_gig_filters.py`, `gigs/tests/test_gigs_page.py` |
-| Filtering without leaving the page | Loads the list for the chosen filters and swaps the parts marked `data-live`. The newest choice wins. A script that changes a gig sends `gig-changed` to load the list again | `static/find_my_gig/js/gig_list.js` | `gigs/tests/js/gig_list.test.js` |
+| Filtering without leaving the page | Loads the list for the chosen filters and the chosen gig, and keeps the address in step. The newest choice wins. A script that changes a gig sends `gig-changed` to load the page again | `static/find_my_gig/js/gig_list.js` | `gigs/tests/js/gig_list.test.js` |
 | Instrument slide | Drag, tap and swipe on the radio buttons, the glass drawn over them, and the drawings. The flat pictures in `images/instruments` are made from `art.js` | `static/find_my_gig/js/slide.js`, `static/find_my_gig/js/glass.js#Glass`, `static/find_my_gig/js/stage.js#stagePictures`, `static/find_my_gig/js/art.js#instrumentArt` | `gigs/tests/js/slide.test.js`, `gigs/tests/js/drawings.test.js` |
 | Apply, withdraw, bookmark | JSON actions on one gig. New ones use the `listing_action` wrapper | `gigs/views.py#listing_action`, `gigs/views.py#apply_gig`, `gigs/views.py#withdraw_gig`, `gigs/views.py#save_gig` | `gigs/tests/test_views.py` |
 | Manage gigs | A band posts and deletes gigs, accepts and declines applicants | `gigs/views.py#create_gig_listing`, `gigs/views.py#delete_listing`, `gigs/views.py#_set_application_status` | `gigs/tests/test_views.py` |
@@ -29,18 +29,22 @@ What exists, and where. Look here before writing something new: if a part alread
 | Offline tests | The test runner that blocks the network | `find_my_gig/test_runner.py#OfflineDiscoverRunner`, `gigs/tests` | `gigs/tests/test_geocoding.py` |
 | Sample data | 10 bands, 30 musicians, 30 gigs. Runs on every Render start. `--reset` deletes all users who are not superusers | `population_script.py#populate` | `gigs/tests/test_hardening.py` |
 | Shared helpers | CSRF cookie, reading JSON answers, status messages, sending signed-out users to login. On every page | `static/find_my_gig/js/utils.js#readJson` | `gigs/tests/js/auth_redirect.test.js`, `gigs/tests/js/honest_messages.test.js` |
-| Gig pages | Apply, withdraw, bookmark, reach out, maps | `static/find_my_gig/js/gigs.js` | `gigs/tests/js/honest_messages.test.js` |
+| Gig pages | Apply, withdraw, bookmark, reach out, maps | `static/find_my_gig/js/gigs.js` | `gigs/tests/js/honest_messages.test.js`, `gigs/tests/js/gig_page.test.js` |
 | Dashboard pages | Profile, gigs, applicants, inbox | `static/find_my_gig/js/dashboard.js` | `gigs/tests/js/dashboard_profile.test.js` |
 | Unsaved media links | Links added or removed before the profile is saved | `static/find_my_gig/js/media_state.js#createMediaState` | `gigs/tests/js/dashboard_profile.test.js` |
 | Account forms | Checks on sign-up, login and reset forms before sending | `static/find_my_gig/js/auth.js` | |
 | New layout | Head band, side menu, demo banner, messages and footer of the redesign. See [The new layout](#the-new-layout) | `templates/gigs/layout.html`, `templates/gigs/_menu.html`, `static/find_my_gig/css/site.css`, `static/find_my_gig/js/menu.js` | `gigs/tests/test_layout.py`, `gigs/tests/js/menu.test.js` |
 | Dialogs | Opens a `<dialog>` above the page, keeps Tab inside, returns focus. For the menu and for sheets | `static/find_my_gig/js/modal.js#createModal` | `gigs/tests/js/menu.test.js` |
 | Going back | Loads a page again when the back or forward button leads to it, except a page that answers a form, because that would send the form twice. Also the `data-go-back` links | `static/find_my_gig/js/history.js` | `gigs/tests/js/menu.test.js` |
+| Gig details | One template for the panel beside the list, the sheet and the full page. `_details_of` decides what each person sees and may press | `templates/gigs/_gig_details.html`, `gigs/views.py#_details_of`, `static/find_my_gig/js/gig_panel.js#createGigPanel`, `static/find_my_gig/js/gig_page.js` | `gigs/tests/test_gig_details.py`, `gigs/tests/js/gig_details.test.js`, `gigs/tests/js/gig_page.test.js` |
+| Swapping parts of a page | Loads a page and takes over the parts marked `data-live`, keeping the focus and elements marked `data-keep` | `static/find_my_gig/js/live_parts.js#takeLiveParts`, `static/find_my_gig/js/live_parts.js#createPageLoader` | `gigs/tests/js/gig_list.test.js`, `gigs/tests/js/gig_page.test.js` |
+| Words for failures | Turns the error code of a JSON answer into a sentence, and shows it in the open dialog or the page. Add new codes here | `static/find_my_gig/js/utils.js#failureMessage`, `static/find_my_gig/js/utils.js#showMessage` | `gigs/tests/js/honest_messages.test.js` |
+| Sending a form once | For a form marked `data-send-once` | `static/find_my_gig/js/send_once.js` | `gigs/tests/js/gig_page.test.js` |
 | Navigation and filters, old pages | Menu, sign-out question, instrument filter of the musician list | `static/find_my_gig/js/navbar.js`, `static/find_my_gig/js/filter.js` | |
 
 ## The new layout
 
-The redesign (#78) moves the pages one at a time from `templates/gigs/base.html` with Bootstrap and `style.css` to `templates/gigs/layout.html` with `site.css`. A page uses one or the other, never both. The gigs page and the read-only demo page have moved. The reasons are in [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md).
+The redesign (#78) moves the pages one at a time from `templates/gigs/base.html` with Bootstrap and `style.css` to `templates/gigs/layout.html` with `site.css`. A page uses one or the other, never both. The gigs page, the page of one gig, the gig review form and the read-only demo page have moved. The reasons are in [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md).
 
 To move a page, extend `gigs/layout.html` and fill these blocks:
 
@@ -51,7 +55,7 @@ To move a page, extend `gigs/layout.html` and fill these blocks:
 - `body_block`: The page. Start with a `.wrap`
 - `scripts_block`: Page scripts. `utils.js`, `modal.js`, `menu.js` and `history.js` are already loaded
 
-The layout already shows Django's `messages` and has the `#status-message` element for `showStatusMessage`, so a page must not add its own.
+The layout already shows Django's `messages` and has the `#status-message` element for `showStatusMessage`, so a page must not add its own. A dialog needs its own, a `.messages` with a `role="status"` and one element with an id inside, because the page behind it is not read aloud. `showMessage` finds the right one. An error stays until `clearStatusMessages` or the next message.
 
 Classes in `site.css`:
 

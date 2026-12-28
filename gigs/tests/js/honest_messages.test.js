@@ -22,20 +22,21 @@ function element(classes = [], dataset = {}) {
     };
 }
 
-function load(script, { byId = {}, bySelector = {}, fetch, clock = { setTimeout: () => 0, clearTimeout() {} } }) {
+function load(script, { byId = {}, bySelector = {}, openDialogArea = null, fetch, clock = { setTimeout: () => 0, clearTimeout() {} } }) {
     const status = element();
     const sent = [];
+    const onClick = [];
     const location = { href: 'start', pathname: '/', search: '' };
     let ready;
     const ctx = vm.createContext({
-        console, Promise, JSON, URL, FormData: class {}, ...clock, confirm: () => true, fetch, Event,
+        console, Promise, JSON, URL, FormData: class {}, ...clock, confirm: () => true, fetch, CustomEvent,
         window: { location },
         document: {
             cookie: '', body: element(['user-logged-in']),
-            addEventListener: (type, fn) => { if (type === 'DOMContentLoaded') ready = fn; },
-            dispatchEvent: event => sent.push(event.type),
-            getElementById: id => (id === 'status-message' || id === 'gig-detail-status' ? status : byId[id] || null),
-            querySelector: () => null,
+            addEventListener: (type, fn) => { if (type === 'DOMContentLoaded') ready = fn; if (type === 'click') onClick.push(fn); },
+            dispatchEvent: event => sent.push([event.type, event.detail]),
+            getElementById: id => (id === 'status-message' ? status : byId[id] || null),
+            querySelector: selector => (selector === 'dialog[open] .messages > [id]' ? openDialogArea : null),
             querySelectorAll: sel => bySelector[sel] || [],
             createElement: () => element(),
         },
@@ -44,7 +45,8 @@ function load(script, { byId = {}, bySelector = {}, fetch, clock = { setTimeout:
         vm.runInContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), ctx);
     }
     ready();
-    return { status, location, sent, say: ctx.showStatusMessage };
+    const click = clicked => onClick.forEach(fn => fn({ target: clicked }));
+    return { status, location, sent, click, say: ctx.showStatusMessage, clear: ctx.clearStatusMessages, sentence: ctx.failureMessage };
 }
 
 const tick = () => new Promise(r => setTimeout(r, 5));
@@ -151,9 +153,9 @@ test('a message that follows another gets its full time', () => {
         setTimeout: fn => { waiting.set(++started, fn); return started; },
         clearTimeout: id => { waiting.delete(id); },
     };
-    const page = load('gigs.js', { clock });
+    const page = load('gigs.js', { clock, byId: { 'sheet-message': element() } });
     page.say('status-message', 'first', 'success');
-    page.say('gig-detail-status', 'elsewhere', 'success');
+    page.say('sheet-message', 'elsewhere', 'success');
     page.say('status-message', 'second', 'success');
     assert.deepStrictEqual([...waiting.keys()], [2, 3]);
     assert.strictEqual(page.status.textContent, 'second');
@@ -161,46 +163,83 @@ test('a message that follows another gets its full time', () => {
     assert.strictEqual(page.status.textContent, '');
 });
 
-function applyFromList(fetch) {
-    const btn = element(['apply-btn'], { gigId: '1' });
-    btn.closest = selector => (btn.classList.contains(selector.slice(1)) ? btn : null);
-    const list = element();
-    const page = load('gigs.js', { byId: { 'gigs-list': list }, fetch });
-    return { ...page, btn, click: () => list.listeners.click({ target: btn }) };
-}
-
-test('gig list: a confirmed application changes the button and loads the list again', async () => {
-    let requests = 0;
-    const page = applyFromList(() => { requests++; return answer(200, { success: true })(); });
-    page.click(); page.click();
-    await tick();
-    assert.strictEqual(requests, 1);
-    assert.strictEqual(page.btn.textContent, 'Withdraw');
-    assert.deepStrictEqual(page.sent, ['gig-changed']);
+test('an error stays until the next message or the next action', () => {
+    const waiting = [];
+    const page = load('gigs.js', { clock: { setTimeout: fn => waiting.push(fn), clearTimeout() {} } });
+    page.say('status-message', 'broken', 'error');
+    assert.strictEqual(waiting.length, 0);
+    assert.strictEqual(page.status.textContent, 'broken');
+    page.clear();
+    assert.strictEqual(page.status.textContent, '');
+    assert.strictEqual(page.status.style.display, 'none');
 });
 
-for (const [kind, fetch] of [['offline', offline], ['refused', answer(400, { success: false, error: 'x' })]]) {
-    test(`gig list: ${kind} keeps the button and can be tried again`, async () => {
-        const page = applyFromList(fetch);
-        page.click();
+test('no code is ever shown as a message', () => {
+    const { sentence } = load('gigs.js', {});
+    const codes = ['not_found', 'already_applied', 'deadline_passed', 'not_a_musician', 'own_gig', 'not_a_band', 'demo_read_only',
+        'message_too_long', 'invalid_json', 'invalid_request', 'Invalid request', 'constructor', 'Something went wrong (500)', '', undefined];
+    for (const code of codes) assert.match(sentence({ success: false, error: code }), /^[A-Z][^_()]* [^_()]*\.$/, String(code));
+    assert.strictEqual(sentence({ error: 'demo_read_only', message: 'From the server.' }), 'From the server.');
+    assert.strictEqual(sentence({ error: 'Message cannot be empty.' }), 'Message cannot be empty.');
+});
+
+function gigButton(action, fetch, more = {}) {
+    const button = element([], { gigAction: action, url: `/gigs/1/${action}/` });
+    button.closest = selector => (selector === '[data-gig-action]' ? button : null);
+    const requests = [];
+    const page = load('gigs.js', { fetch: (...request) => { requests.push(request); return fetch(); }, ...more });
+    return { ...page, button, requests, press: () => page.click(button) };
+}
+
+for (const [action, words] of [['apply', 'Application submitted!'], ['withdraw', 'Application withdrawn.'],
+    ['save', 'Gig saved!'], ['unsave', 'Removed from saved.']]) {
+    test(`${action}: one request to the address of the button, then the page is asked to load again`, async () => {
+        const page = gigButton(action, answer(200, { success: true }));
+        page.press(); page.press();
         await tick();
-        assert.ok(page.btn.classList.contains('apply-btn'));
-        assert.strictEqual(page.status.className, 'status-error');
-        assert.deepStrictEqual(page.sent, []);
-        assert.ok(!page.btn.dataset.sending);
+        page.press();
+        assert.deepStrictEqual(page.requests.map(([to, { method }]) => [to, method]), [[`/gigs/1/${action}/`, 'POST']]);
+        assert.deepStrictEqual([page.status.className, page.status.textContent], ['status-success', words]);
+        assert.strictEqual(page.sent.length, 1);
+        assert.strictEqual(page.sent[0][0], 'gig-changed');
+        assert.match(page.sent[0][1].failure, /saved, but/);
     });
 }
 
-test('gig page: applying does not reveal the review button', async () => {
-    const apply = element([], { gigId: '1', applied: 'false' });
-    const review = element(['d-none']);
-    const page = load('gigs.js', {
-        byId: { 'gig-detail-apply-btn': apply, 'gig-detail-review-btn': review }, fetch: answer(200, { success: true }),
-    });
-    apply.listeners.click.call(apply);
+test('a refusal is a sentence, loads the page again and can be tried again', async () => {
+    const page = gigButton('apply', answer(400, { success: false, error: 'already_applied' }));
+    page.press();
     await tick();
-    assert.strictEqual(page.status.className, 'status-success');
-    assert.ok(review.classList.contains('d-none'));
+    assert.deepStrictEqual([page.status.className, page.status.textContent], ['status-error', 'You have already applied for this gig.']);
+    assert.deepStrictEqual(page.sent.map(([type, detail]) => [type, detail.failure]), [['gig-changed', '']]);
+    page.press();
+    assert.strictEqual(page.requests.length, 2);
+});
+
+test('a lost reply does not claim that anything was saved or refused', async () => {
+    const page = gigButton('save', offline);
+    page.press();
+    await tick();
+    assert.match(page.status.textContent, /Could not reach the site/);
+    assert.deepStrictEqual(page.sent, []);
+    assert.ok(!page.button.dataset.sending);
+});
+
+test('an ended session goes to sign in and says nothing', async () => {
+    const page = gigButton('apply', answer(401, { success: false, error: 'login_required' }));
+    page.press();
+    await tick();
+    assert.match(page.location.href, /^\/login\/\?next=/);
+    assert.strictEqual(page.status.textContent, '');
+});
+
+test('a message goes to the open dialog, because the page behind it is not read aloud', async () => {
+    const area = Object.assign(element(), { id: 'sheet-message' });
+    const page = gigButton('save', answer(200, { success: true }), { openDialogArea: area, byId: { 'sheet-message': area } });
+    page.press();
+    await tick();
+    assert.strictEqual(area.textContent, 'Gig saved!');
+    assert.strictEqual(page.status.textContent, '');
 });
 
 (async () => {

@@ -171,8 +171,6 @@ html:has(dialog[open]) { overflow: hidden; }
 .revs p { margin-top: 4px; }
 .revs small { color: var(--soft); font-size: .9375rem; }
 .stars { display: flex; gap: 2px; }
-.results { transition: opacity .2s; }
-.results[aria-busy=true] { opacity: .6; transition-delay: .3s; }
 .pagination { display: flex; align-items: center; justify-content: center; gap: 12px; padding-top: 32px; }
 .page-item { display: flex; align-items: center; min-height: 44px; color: var(--soft); }
 .page-item a { display: flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1.5px solid var(--control); border-radius: 99px; color: var(--ink); font-weight: 600; }
@@ -260,6 +258,34 @@ html:has(dialog[open]) { overflow: hidden; }
   .filters .select select { padding-left: 12px; padding-right: 28px; }
   .filters .select svg { right: 9px; }
 }
+
+/* gig details: panel, sheet and page */
+#gigs-list, #gig-details { transition: opacity .2s; }
+#gigs-list[aria-busy=true], #gig-details[aria-busy=true] { opacity: .6; transition-delay: .3s; }
+#gig-panel { position: relative; }
+#gig-loading.hint { position: absolute; top: -20px; margin: 0; }
+#gig-title { outline-offset: 4px; }
+.detail dl > div { min-width: 0; }
+.detail .desc { white-space: pre-line; }
+.detail .note + .note { margin-top: 8px; }
+.gig-mini-map { height: 280px; margin-top: 32px; border-radius: 14px; }
+.pad > #gig-details { max-width: 640px; margin-top: 20px; }
+.form .acts { margin-top: 0; }
+.sheet > #gig-panel { min-height: 40svh; }
+.sheet #gig-details[aria-busy=true] { visibility: hidden; }
+.sheet #gig-loading.hint { top: 6px; }
+.sheet .close { z-index: 21; }
+.sheet .messages { top: -32px; }
+.sheet .messages:has(> :not(:empty)) { margin: -32px calc(-1 * var(--gut)) 24px; }
+.sheet .messages > div:not(:empty) { padding-block: 30px; }
+@media (max-width: 959px) {
+  .side { display: none; }
+}
+@media (min-width: 540px) and (max-width: 759px) {
+  .stage h1 { width: auto; font-size: 3.5rem; }
+  .slide img { max-height: 200px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition-duration: .01ms !important; }
   .btn:active, .dots:active { transform: none; }

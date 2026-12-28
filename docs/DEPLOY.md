@@ -13,7 +13,7 @@ Read from the environment or a local `.env` file (see `.env.example`).
 | `SERVE_MEDIA` | `true` to serve uploaded profile pictures through Django when `DEBUG=false`. Demo only: the files sit on the host's disk, which is ephemeral on Render. |
 | `SECURE_SSL` | Defaults to true when `DEBUG=false`: secure cookies, HTTPS redirect and a one-hour HSTS header. Set `false` to run a production-mode build over plain http locally. |
 | `DEMO_MODE` | `true` turns the site into a read-only portfolio demo (see below). Defaults to false. |
-| `GOOGLE_MAPS_FRONTEND_KEY`, `GOOGLE_MAPS_BACKEND_KEY` | Optional. Enable maps and geocoding. Without them geocoding is skipped and maps show a placeholder. |
+| `GOOGLE_MAPS_FRONTEND_KEY`, `GOOGLE_MAPS_BACKEND_KEY` | Optional. Enable maps and geocoding. Without them geocoding is skipped, the gig details have no map and My Applications shows a placeholder. |
 | `EMAIL_USER`, `EMAIL_PASS` | Optional. Gmail SMTP credentials. Without them, password-reset emails print to the console when `DEBUG=true`; with `DEBUG` off they are not sent at all (so reset links never reach the logs), and startup shows system check warning `gigs.W001`. |
 | `DEFAULT_FROM_EMAIL` | Optional. Sender address for outgoing email. Default `Find My Gig <noreply@findmygig.local>`. |
 
@@ -38,7 +38,7 @@ With `DEMO_MODE=true` (off by default in the code; `render.yaml` sets it, and th
 - Anyone can browse gigs, musicians and bands without an account. A banner labels everything as generated sample data.
 - "Try as musician" / "Try as band" sign the visitor in as the seeded `musician_1` or `band_user_1` to show both dashboards.
 - The server rejects every non-GET request (HTTP 403) except demo sign-in and sign-out, for all visitors including real accounts and the admin. Sign-up, password login, profile edits, applications, reviews and listing changes therefore cannot run, nothing is written to the shared database, and one visitor cannot change what another sees. Edits do not persist.
-- Maps need no key: without `GOOGLE_MAPS_FRONTEND_KEY` the gig page shows a "Map not configured" placeholder.
+- Maps need no key: without `GOOGLE_MAPS_FRONTEND_KEY` the gig details simply have no map.
 - Cold start: `render.yaml` runs `migrate` and `population_script.py` on every start. The seed uses a fixed random seed and skips if users exist. Set `SEED_SKIP_IMAGES=true` to skip the picture downloads.
 
 ## Production-mode run

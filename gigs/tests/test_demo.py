@@ -54,7 +54,7 @@ class DemoModeTests(DemoBase):
     def test_no_maps_key_path(self):
         with self.settings(GOOGLE_MAPS_FRONTEND_KEY=None):
             r = self.client.get(reverse('gigs:gig_detail', args=[self.listing.id]))
-        self.assertContains(r, 'Map not configured')
+        self.assertNotContains(r, 'gig-mini-map')
         self.assertNotContains(r, 'maps.googleapis.com')
 
     def test_demo_start_requires_post(self):
