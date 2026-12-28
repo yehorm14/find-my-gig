@@ -74,10 +74,12 @@ def menu(request):
 
 
 def _menu_entries(request):
+    list_of_gigs = reverse('gigs:gig_listings')
+    current = list_of_gigs if request.path == reverse('gigs:home') else request.path
     entries = []
     for label, route in PUBLIC_MENU + _personal_menu(request.user):
         url = reverse(route)
-        entries.append({'label': label, 'url': url, 'is_current': url == request.path})
+        entries.append({'label': label, 'url': url, 'is_current': url == current})
     return entries
 
 

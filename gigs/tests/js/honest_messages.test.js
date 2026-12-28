@@ -24,14 +24,16 @@ function element(classes = [], dataset = {}) {
 
 function load(script, { byId = {}, bySelector = {}, fetch }) {
     const status = element();
+    const sent = [];
     const location = { href: 'start', pathname: '/', search: '' };
     let ready;
     const ctx = vm.createContext({
-        console, Promise, JSON, URL, FormData: class {}, setTimeout: () => 0, confirm: () => true, fetch,
+        console, Promise, JSON, URL, FormData: class {}, setTimeout: () => 0, confirm: () => true, fetch, Event,
         window: { location },
         document: {
             cookie: '', body: element(['user-logged-in']),
             addEventListener: (type, fn) => { if (type === 'DOMContentLoaded') ready = fn; },
+            dispatchEvent: event => sent.push(event.type),
             getElementById: id => (id === 'status-message' || id === 'gig-detail-status' ? status : byId[id] || null),
             querySelector: () => null,
             querySelectorAll: sel => bySelector[sel] || [],
@@ -42,7 +44,7 @@ function load(script, { byId = {}, bySelector = {}, fetch }) {
         vm.runInContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), ctx);
     }
     ready();
-    return { status, location };
+    return { status, location, sent };
 }
 
 const tick = () => new Promise(r => setTimeout(r, 5));
@@ -141,6 +143,36 @@ test('post gig: a lost reply warns that the gig may exist', async () => {
     assert.match(page.status.textContent, /may have been posted/);
     assert.strictEqual(page.btn.disabled, false);
 });
+
+function applyFromList(fetch) {
+    const btn = element(['apply-btn'], { gigId: '1' });
+    btn.closest = selector => (btn.classList.contains(selector.slice(1)) ? btn : null);
+    const list = element();
+    const page = load('gigs.js', { byId: { 'gigs-list': list }, fetch });
+    return { ...page, btn, click: () => list.listeners.click({ target: btn }) };
+}
+
+test('gig list: a confirmed application changes the button and loads the list again', async () => {
+    let requests = 0;
+    const page = applyFromList(() => { requests++; return answer(200, { success: true })(); });
+    page.click(); page.click();
+    await tick();
+    assert.strictEqual(requests, 1);
+    assert.strictEqual(page.btn.textContent, 'Withdraw');
+    assert.deepStrictEqual(page.sent, ['gig-changed']);
+});
+
+for (const [kind, fetch] of [['offline', offline], ['refused', answer(400, { success: false, error: 'x' })]]) {
+    test(`gig list: ${kind} keeps the button and can be tried again`, async () => {
+        const page = applyFromList(fetch);
+        page.click();
+        await tick();
+        assert.ok(page.btn.classList.contains('apply-btn'));
+        assert.strictEqual(page.status.className, 'status-error');
+        assert.deepStrictEqual(page.sent, []);
+        assert.ok(!page.btn.dataset.sending);
+    });
+}
 
 test('gig page: applying does not reveal the review button', async () => {
     const apply = element([], { gigId: '1', applied: 'false' });

@@ -7,6 +7,7 @@ from django.contrib.auth.models import AnonymousUser, User
 from django.db.models import Count, Q, QuerySet
 from django.http import QueryDict
 from django.utils import timezone
+from django.utils.dateformat import format as format_date
 
 from gigs.models import Application, Listing
 
@@ -15,6 +16,8 @@ class InstrumentChoice(NamedTuple):
     value: str
     label: str
     matches: Q
+    needed: str
+    kind: str
 
 
 def _names_any(*words: str) -> Q:
@@ -24,13 +27,13 @@ def _names_any(*words: str) -> Q:
     return named
 
 
-ALL_INSTRUMENTS = InstrumentChoice('', 'All', Q())
+ALL_INSTRUMENTS = InstrumentChoice('', 'All', Q(), 'a player', '')
 NAMED_INSTRUMENTS = (
-    InstrumentChoice('Keys/Synth', 'Keys', _names_any('keys', 'keyboard', 'synth', 'piano')),
-    InstrumentChoice('Bass', 'Bass', _names_any('bass')),
-    InstrumentChoice('Vocals', 'Vocals', _names_any('vocal', 'singer')),
-    InstrumentChoice('Drums', 'Drums', _names_any('drum')),
-    InstrumentChoice('Guitar', 'Guitar', _names_any('guitar')),
+    InstrumentChoice('Keys/Synth', 'Keys', _names_any('keys', 'keyboard', 'synth', 'piano'), 'a keys player', 'keys player '),
+    InstrumentChoice('Bass', 'Bass', _names_any('bass'), 'a bassist', 'bassist '),
+    InstrumentChoice('Vocals', 'Vocals', _names_any('vocal', 'singer'), 'a singer', 'singer '),
+    InstrumentChoice('Drums', 'Drums', _names_any('drum'), 'a drummer', 'drummer '),
+    InstrumentChoice('Guitar', 'Guitar', _names_any('guitar'), 'a guitarist', 'guitarist '),
 )
 
 
@@ -42,7 +45,7 @@ def _none_of(choices: Iterable[InstrumentChoice]) -> Q:
 
 
 INSTRUMENT_CHOICES = (
-    ALL_INSTRUMENTS, *NAMED_INSTRUMENTS, InstrumentChoice('Other', 'Other', _none_of(NAMED_INSTRUMENTS)),
+    ALL_INSTRUMENTS, *NAMED_INSTRUMENTS, InstrumentChoice('Other', 'Other', _none_of(NAMED_INSTRUMENTS), 'another instrument', 'other '),
 )
 
 UNDECIDED_LOCATION = 'tbc'
@@ -57,6 +60,10 @@ class GigFilters:
     urgent: bool
     only_for_musician: User | None
     show_past: bool
+
+
+NO_FILTERS = GigFilters(
+    instrument=ALL_INSTRUMENTS, deadline=None, city='', urgent=False, only_for_musician=None, show_past=False)
 
 
 def read_gig_filters(params: QueryDict, user: User | AnonymousUser) -> GigFilters:
@@ -115,6 +122,54 @@ def count_by_instrument(gigs: QuerySet[Listing]) -> list[dict[str, str | int]]:
         choice.label: Count('pk', filter=choice.matches) for choice in INSTRUMENT_CHOICES})
     return [{'value': choice.value, 'label': choice.label, 'count': counts[choice.label]}
             for choice in INSTRUMENT_CHOICES]
+
+
+def describe_gigs(filters: GigFilters, city: str, count: int) -> str:
+    """The heading of the list, such as "6 gigs need a drummer in Leeds"."""
+    amount = f'{count or "No"} {"urgent " if filters.urgent else ""}'
+    place = f' in {city}' if city else ''
+    if filters.only_for_musician:
+        return f'{amount}{filters.instrument.kind}{"gig" if count == 1 else "gigs"}{place} saved or applied for'
+    return f'{amount}{"gig needs" if count == 1 else "gigs need"} {filters.instrument.needed}{place}'
+
+
+def describe_deadline(deadline: datetime.date, today: datetime.date) -> str:
+    """When a gig closes, with the year only where the day alone could mean another one."""
+    days_left = (deadline - today).days
+    if days_left in (0, 1):
+        return 'Closes today' if days_left == 0 else 'Closes tomorrow'
+    day = format_date(deadline, 'j M' if abs(days_left) < 365 else 'j M Y')
+    return f'{"By" if days_left > 0 else "Closed"} {day}'
+
+
+class GigRow(NamedTuple):
+    """One gig as the list shows it to this user."""
+    gig: Listing
+    place: str
+    closing: str
+    can_apply: bool
+    is_applied: bool
+    is_accepted: bool
+    is_saved: bool
+
+
+def rows_for(gigs: Iterable[Listing], user: User | AnonymousUser) -> list[GigRow]:
+    shown = list(gigs)
+    today = timezone.localdate()
+    statuses: dict[int, str] = {}
+    saved: set[int] = set()
+    if isinstance(user, User):
+        statuses = dict(Application.objects.filter(applicant=user, listing__in=shown).values_list('listing_id', 'status'))
+        saved = set(user.saved_gigs.filter(pk__in=[gig.pk for gig in shown]).values_list('pk', flat=True))
+    return [GigRow(
+        gig=gig,
+        place=city_of(gig.location) or gig.location.strip(),
+        closing=describe_deadline(gig.deadline, today),
+        can_apply=_musician_or_none(user) is not None and gig.deadline >= today and gig.band.user_id != user.pk,
+        is_applied=gig.pk in statuses,
+        is_accepted=statuses.get(gig.pk) == Application.ACCEPTED,
+        is_saved=gig.pk in saved,
+    ) for gig in shown]
 
 
 def city_of(location: str) -> str | None:

@@ -6,8 +6,10 @@ What exists, and where. Look here before writing something new: if a part alread
 
 | Part | What it does | Code | Tests |
 |---|---|---|---|
-| Browse gigs | Home, gig list with filters, gig page. Past gigs are hidden | `gigs/views.py#gig_listings`, `gigs/views.py#gig_detail` | `gigs/tests/test_views.py`, `gigs/tests/test_listing_polish.py`, `gigs/tests/test_saved_state.py` |
-| Gig filters | Which gigs the list shows, the count for each instrument, the cities to choose from, which gigs are open | `gigs/gig_filters.py#gigs_for_any_instrument`, `gigs/gig_filters.py#count_by_instrument`, `gigs/gig_filters.py#open_gigs` | `gigs/tests/test_gig_filters.py` |
+| Browse gigs | Gig list with filters, also the front page for visitors, and the gig page. Past gigs are hidden | `gigs/views.py#gig_listings`, `gigs/views.py#home`, `gigs/views.py#gig_detail` | `gigs/tests/test_views.py`, `gigs/tests/test_gigs_page.py`, `gigs/tests/test_listing_polish.py`, `gigs/tests/test_saved_state.py` |
+| Gig filters | Which gigs the list shows, the count for each instrument, the cities to choose from, which gigs are open. The words of the list: heading, rows and closing dates | `gigs/gig_filters.py#gigs_for_any_instrument`, `gigs/gig_filters.py#count_by_instrument`, `gigs/gig_filters.py#open_gigs`, `gigs/gig_filters.py#describe_gigs`, `gigs/gig_filters.py#rows_for`, `gigs/gig_filters.py#describe_deadline` | `gigs/tests/test_gig_filters.py`, `gigs/tests/test_gigs_page.py` |
+| Filtering without leaving the page | Loads the list for the chosen filters and swaps the parts marked `data-live`. The newest choice wins. A script that changes a gig sends `gig-changed` to load the list again | `static/find_my_gig/js/gig_list.js` | `gigs/tests/js/gig_list.test.js` |
+| Instrument slide | Drag, tap and swipe on the radio buttons, the glass drawn over them, and the drawings. The flat pictures in `images/instruments` are made from `art.js` | `static/find_my_gig/js/slide.js`, `static/find_my_gig/js/glass.js#Glass`, `static/find_my_gig/js/stage.js#stagePictures`, `static/find_my_gig/js/art.js#instrumentArt` | `gigs/tests/js/slide.test.js`, `gigs/tests/js/drawings.test.js` |
 | Apply, withdraw, bookmark | JSON actions on one gig. New ones use the `listing_action` wrapper | `gigs/views.py#listing_action`, `gigs/views.py#apply_gig`, `gigs/views.py#withdraw_gig`, `gigs/views.py#save_gig` | `gigs/tests/test_views.py` |
 | Manage gigs | A band posts and deletes gigs, accepts and declines applicants | `gigs/views.py#create_gig_listing`, `gigs/views.py#delete_listing`, `gigs/views.py#_set_application_status` | `gigs/tests/test_views.py` |
 | Dashboards | The signed-in pages for musicians and bands | `gigs/views.py#dashboard` | `gigs/tests/test_views.py` |
@@ -34,11 +36,11 @@ What exists, and where. Look here before writing something new: if a part alread
 | New layout | Head band, side menu, demo banner, messages and footer of the redesign. See [The new layout](#the-new-layout) | `templates/gigs/layout.html`, `templates/gigs/_menu.html`, `static/find_my_gig/css/site.css`, `static/find_my_gig/js/menu.js` | `gigs/tests/test_layout.py`, `gigs/tests/js/menu.test.js` |
 | Dialogs | Opens a `<dialog>` above the page, keeps Tab inside, returns focus. For the menu and for sheets | `static/find_my_gig/js/modal.js#createModal` | `gigs/tests/js/menu.test.js` |
 | Going back | Loads a page again when the back or forward button leads to it, except a page that answers a form, because that would send the form twice. Also the `data-go-back` links | `static/find_my_gig/js/history.js` | `gigs/tests/js/menu.test.js` |
-| Navigation and filters, old pages | Menu, sign-out question, gig filters | `static/find_my_gig/js/navbar.js`, `static/find_my_gig/js/filter.js` | |
+| Navigation and filters, old pages | Menu, sign-out question, instrument filter of the musician list | `static/find_my_gig/js/navbar.js`, `static/find_my_gig/js/filter.js` | |
 
 ## The new layout
 
-The redesign (#78) moves the pages one at a time from `templates/gigs/base.html` with Bootstrap and `style.css` to `templates/gigs/layout.html` with `site.css`. A page uses one or the other, never both. So far only the read-only demo page has moved. The reasons are in [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md).
+The redesign (#78) moves the pages one at a time from `templates/gigs/base.html` with Bootstrap and `style.css` to `templates/gigs/layout.html` with `site.css`. A page uses one or the other, never both. The gigs page and the read-only demo page have moved. The reasons are in [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md).
 
 To move a page, extend `gigs/layout.html` and fill these blocks:
 
@@ -54,9 +56,10 @@ The layout already shows Django's `messages` and has the `#status-message` eleme
 Classes in `site.css`:
 
 - Page: `.wrap`, `.pad`, `.results`, `.h2`, `.link`, `.sr` (read aloud, not shown)
-- Buttons and filters: `.btn` with `.line` or `.small`, `.chip` with `aria-pressed`, `.select` around a `select` and its arrow, `.filters`
+- Buttons and filters: `.btn` with `.line` or `.small`, `.chip` with `aria-pressed` or around a checkbox, `.select` around a `select` and its arrow, `.filters`
 - Top of a page: `.head`, `.brand-top`, `.seg` with `aria-pressed` or `aria-current`, `.floor`, `.says`
-- Lists: `.rows` (also `.small`), `.row` with `.row-main` and `.row-side`, `.urgent`, `aria-current` for the chosen row, `.empty`
+- Lists: `.rows` (also `.small`), `.row` with `.row-main` and `.row-side`, `.row-acts` beside a row for its buttons, `.urgent`, `aria-current` for the chosen row, `.pagination`, `.empty`
+- Gigs page only: `.stage`, `.wall`, `.slide`, `.tag`, `.lens`. The stage has `.no-gl` while it shows the flat pictures
 - List and details: `.split`, `.side`, `.detail`, `.by`, `.desc`, `.acts`, `.note`, `.revs`, `.stars`
 - Dialogs: `dialog.sheet` with a `.close[data-close]` button, opened with `createModal(dialog).open(button)`
 - Forms: `.form`, `.full`, `.field`, `.select.box`, `.check`, `.hint`, `.err` with `aria-invalid` on the field
