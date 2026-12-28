@@ -254,12 +254,14 @@ class MapTests(DetailsTestCase):
             with self.settings(GOOGLE_MAPS_FRONTEND_KEY=None):
                 self.assertNotRegex(show(placed), 'gig-map|gig-mini-map|Show map')
 
-    def test_the_full_page_loads_the_script_by_itself_and_only_with_a_key(self):
+    def test_the_full_page_loads_the_script_by_itself_only_when_there_is_a_map(self):
         gig = self.add_gig(latitude=1.0, longitude=2.0)
         page = self.gig_page(gig)
         self.assertEqual(self.google_scripts(page), ['https://maps.googleapis.com/maps/api/js?key=test-key&amp;callback=initMap'])
         self.assertNotIn('data-show-map', page)
         self.assertNotIn('data-waits', page)
+        for no_map in (self.add_gig(), self.add_gig(latitude=1.0), self.add_gig(longitude=1.0)):
+            self.assertNotIn('maps.googleapis.com', self.gig_page(no_map))
         with self.settings(GOOGLE_MAPS_FRONTEND_KEY=None):
             self.assertNotIn('maps.googleapis.com', self.gig_page(gig))
 

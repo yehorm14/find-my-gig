@@ -16,7 +16,7 @@
     <script src="{% static 'find_my_gig/js/live_parts.js' %}"></script>
     <script src="{% static 'find_my_gig/js/gig_page.js' %}"></script>
     <script src="{% static 'find_my_gig/js/gigs.js' %}"></script>
-    {% if google_maps_frontend_key %}
+    {% if has_map %}
     <script async src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_frontend_key }}&amp;callback=initMap"></script>
     {% endif %}
 {% endblock %}

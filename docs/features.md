@@ -48,7 +48,7 @@ The sample gigs close 1 to 60 days after the data was made.
 - Open: http://127.0.0.1:8000/gigs/7/ signed in as `musician_1`. The same buttons are on http://127.0.0.1:8000/gigs/?gig=7, beside the list and in the sheet
 - Do: press Apply, then Save
 - Expect: "Application submitted!" and "Gig saved!". The buttons become Withdraw application and Saved, and Applied counts you, such as "You and 2 others". On the list the row says Applied. All of it is the same after a reload
-- Also try: Withdraw application, which asks first, and Saved, which removes the bookmark. Signed out, Apply and Save lead to the login page and back to this gig. A band sees neither button, and the server refuses it with 403. Apply in one tab and then in another: "You have already applied for this gig."
+- Also try: Withdraw application, which asks first, and Saved, which removes the bookmark. Signed out, Apply and Save lead to the login page and back to this gig. A band sees neither button, and the server refuses it with 403. Apply in one tab and then in another: "You have already applied for this gig." Press Apply or Save twice in quick succession: only the first press counts. Press Apply on a gig that was deleted meanwhile: "This gig is no longer there.", and the focus is not on a button of the gig that is shown instead
 - Code: `gigs/views.py#apply_gig`, `gigs/views.py#save_gig`, `static/find_my_gig/js/gigs.js`
 - Diagram: [Apply](diagrams/apply.md)
 

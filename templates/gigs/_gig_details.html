@@ -25,7 +25,7 @@
     {% if can_review %}<a class="btn line" href="{% url 'gigs:submit_review' gig.id %}">Leave a review</a>{% endif %}
   </div>
   {% endif %}
-  {% if google_maps_frontend_key and gig.latitude is not None and gig.longitude is not None %}
+  {% if has_map %}
   <div class="gig-map" data-keep="{{ gig.id }}">
     {% if not is_full_page %}<button type="button" class="btn line" id="gig-show-map" data-show-map="https://maps.googleapis.com/maps/api/js?key={{ google_maps_frontend_key }}&amp;callback=initMap">Show map</button>{% endif %}
     <div class="gig-mini-map" role="region" aria-label="Map" tabindex="-1" data-lat="{{ gig.latitude|unlocalize }}" data-lng="{{ gig.longitude|unlocalize }}" data-title="{{ gig.title }}"{% if not is_full_page %} data-waits{% endif %} hidden></div>

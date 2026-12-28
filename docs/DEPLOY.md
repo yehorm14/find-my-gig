@@ -38,7 +38,7 @@ With `DEMO_MODE=true` (off by default in the code; `render.yaml` sets it, and th
 - Anyone can browse gigs, musicians and bands without an account. A banner labels everything as generated sample data.
 - "Try as musician" / "Try as band" sign the visitor in as the seeded `musician_1` or `band_user_1` to show both dashboards.
 - The server rejects every non-GET request (HTTP 403) except demo sign-in and sign-out, for all visitors including real accounts and the admin. Sign-up, password login, profile edits, applications, reviews and listing changes therefore cannot run, nothing is written to the shared database, and one visitor cannot change what another sees. Edits do not persist.
-- Maps need no key: without `GOOGLE_MAPS_FRONTEND_KEY` the gig details simply have no map. With a key, Google counts each map that is drawn: one for each visit to the page of a gig, one for each gig in My Applications, and beside the list or in the sheet one for each press on Show map.
+- Maps need no key: without `GOOGLE_MAPS_FRONTEND_KEY` the gig details simply have no map. With a key, Google counts each map that is drawn: one for each visit to the page of a gig that has coordinates, one for each gig in My Applications, and beside the list or in the sheet one for each press on Show map.
 - Cold start: `render.yaml` runs `migrate` and `population_script.py` on every start. The seed uses a fixed random seed and skips if users exist. Set `SEED_SKIP_IMAGES=true` to skip the picture downloads.
 
 ## Production-mode run
