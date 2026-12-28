@@ -372,14 +372,14 @@ class BandApplyRestrictionTests(ViewBaseTestCase):
     def test_apply_button_not_rendered_for_band(self):
         self.client.login(username='banduser', password='pass123')
         detail = self.client.get(reverse('gigs:gig_detail', args=[self.listing.id]))
-        self.assertNotContains(detail, 'gig-detail-apply-btn')
+        self.assertNotContains(detail, 'data-gig-action')
         listings = self.client.get(reverse('gigs:gig_listings'))
-        self.assertNotContains(listings, 'data-gig-id')
+        self.assertNotContains(listings, 'data-gig-action')
 
     def test_apply_button_rendered_for_musician(self):
         self.client.login(username='musicianuser', password='pass123')
         detail = self.client.get(reverse('gigs:gig_detail', args=[self.listing.id]))
-        self.assertContains(detail, 'gig-detail-apply-btn')
+        self.assertContains(detail, 'data-gig-action="apply"')
 
     def test_account_owning_the_band_cannot_apply_even_with_musician_profile(self):
         Musician.objects.create(user=self.band_user)

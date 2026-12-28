@@ -35,7 +35,7 @@ class DeadlineLabelTests(TestCase):
 
     def test_detail_labels_deadline_as_apply_by(self):
         response = self.client.get(reverse('gigs:gig_detail', args=[self.listing.id]))
-        self.assertContains(response, 'Apply By')
+        self.assertContains(response, 'Apply by')
 
     def test_filter_offers_keys_synth(self):
         response = self.client.get(reverse('gigs:gig_listings'))

@@ -7,7 +7,7 @@ from gigs.tests.test_views import ViewBaseTestCase
 
 @override_settings(GOOGLE_MAPS_FRONTEND_KEY="test-key")
 class MapZeroCoordinateTests(ViewBaseTestCase):
-    """Valid 0 latitude/longitude must render a map; None must show the placeholder."""
+    """Valid 0 latitude/longitude must render a map. None must not: the gig page leaves the map out, My Applications says why."""
 
     def _set_coords(self, lat, lng):
         type(self.listing).objects.filter(pk=self.listing.pk).update(latitude=lat, longitude=lng)
@@ -42,13 +42,11 @@ class MapZeroCoordinateTests(ViewBaseTestCase):
         self._set_coords(55.86, 0.0)
         self.assertMap(self._detail(), '55.86', '0.0')
 
-    def test_detail_missing_coordinates_show_placeholder(self):
-        self._set_coords(None, None)
-        self.assertPlaceholder(self._detail())
-
-    def test_detail_partial_coordinates_show_placeholder(self):
-        self._set_coords(0.0, None)
-        self.assertPlaceholder(self._detail())
+    def test_detail_without_both_coordinates_has_no_map(self):
+        for coordinates in ((None, None), (0.0, None), (None, 0.0)):
+            with self.subTest(coordinates=coordinates):
+                self._set_coords(*coordinates)
+                self.assertNotContains(self._detail(), 'gig-mini-map')
 
     def test_my_applications_zero_coordinates_render_map(self):
         self._set_coords(0.0, 0.0)
@@ -59,8 +57,6 @@ class MapZeroCoordinateTests(ViewBaseTestCase):
         self.assertPlaceholder(self._applications())
 
     @override_settings(GOOGLE_MAPS_FRONTEND_KEY=None)
-    def test_missing_key_shows_not_configured_placeholder(self):
+    def test_detail_without_a_key_has_no_map(self):
         self._set_coords(0.0, 0.0)
-        response = self._detail()
-        self.assertContains(response, 'Map not configured')
-        self.assertNotContains(response, 'data-lat=')
+        self.assertNotContains(self._detail(), 'gig-mini-map')

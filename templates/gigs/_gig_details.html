@@ -1,0 +1,34 @@
+{% load l10n %}<article class="detail" data-item-id="{{ gig.id }}">
+  {% if not is_full_page %}<h2 class="h2" id="gig-title" tabindex="-1">{{ gig.title }}</h2>{% endif %}
+  <p class="by"><a href="{% url 'gigs:band_detail' gig.band.id %}">{{ gig.band.name }}</a></p>
+  <dl>
+    <div><dt>Plays</dt><dd>{{ gig.req_instruments }}</dd></div>
+    <div><dt>Where</dt><dd>{{ gig.location }}</dd></div>
+    <div><dt>{% if is_open %}Apply by{% else %}Closed{% endif %}</dt><dd>{{ closing_day }}{% if gig.is_urgent %} <b class="urgent">Urgent</b>{% endif %}</dd></div>
+    <div><dt>Applied</dt><dd>{{ applicants }}</dd></div>
+  </dl>
+  <p class="desc">{{ gig.description }}</p>
+  {% if is_own_gig %}<p class="note">You posted this gig.</p>
+  {% elif not is_open %}<p class="note">Applications have closed.</p>{% endif %}
+  {% if has_reviewed %}<p class="note">You reviewed this gig.</p>{% endif %}
+  {% if has_applied or can_save or can_review %}
+  <div class="acts">
+    {% if has_applied %}<button type="button" class="btn line" id="gig-apply" data-gig-action="withdraw" data-url="{% url 'gigs:withdraw_gig' gig.id %}">Withdraw application</button>
+    {% elif can_apply and user.is_authenticated %}<button type="button" class="btn" id="gig-apply" data-gig-action="apply" data-url="{% url 'gigs:apply_gig' gig.id %}">Apply</button>
+    {% elif can_apply %}<a class="btn" href="{% url 'gigs:login' %}?next={% url 'gigs:gig_detail' gig.id %}">Apply</a>{% endif %}
+    {% if can_save %}
+    {% if user.is_authenticated %}<button type="button" class="btn line" id="gig-save" data-gig-action="{% if is_saved %}unsave{% else %}save{% endif %}" data-url="{% if is_saved %}{% url 'gigs:unsave_gig' gig.id %}{% else %}{% url 'gigs:save_gig' gig.id %}{% endif %}" aria-pressed="{{ is_saved|yesno:'true,false' }}">
+    {% else %}<a class="btn line" href="{% url 'gigs:login' %}?next={% url 'gigs:gig_detail' gig.id %}">{% endif %}
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="{{ is_saved|yesno:'currentColor,none' }}" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10v14l-5-3.6L5 17z"/></svg>{% if is_saved %}Saved{% else %}Save{% endif %}
+    {% if user.is_authenticated %}</button>{% else %}</a>{% endif %}
+    {% endif %}
+    {% if can_review %}<a class="btn line" href="{% url 'gigs:submit_review' gig.id %}">Leave a review</a>{% endif %}
+  </div>
+  {% endif %}
+  {% if has_map %}
+  <div class="gig-map" data-keep="{{ gig.id }}">
+    {% if not is_full_page %}<button type="button" class="btn line" id="gig-show-map" data-show-map="https://maps.googleapis.com/maps/api/js?key={{ google_maps_frontend_key }}&amp;callback=initMap">Show map</button>{% endif %}
+    <div class="gig-mini-map" role="region" aria-label="Map" tabindex="-1" data-lat="{{ gig.latitude|unlocalize }}" data-lng="{{ gig.longitude|unlocalize }}" data-title="{{ gig.title }}"{% if not is_full_page %} data-waits{% endif %} hidden></div>
+  </div>
+  {% endif %}
+</article>

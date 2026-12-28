@@ -10,6 +10,8 @@
 | [ADR-006](ADR-006-a-program-merges-to-dev.md) | A program merges to dev, through pull requests | proposed | 2026-12-27 |
 | [ADR-007](ADR-007-own-layout-next-to-bootstrap.md) | Own layout and stylesheet, next to Bootstrap until every page has moved | proposed | 2026-12-28 |
 | [ADR-008](ADR-008-the-glass-slide-is-a-form.md) | The glass slide is an ordinary form with a picture on top | proposed | 2026-12-28 |
+| [ADR-009](ADR-009-the-address-names-the-open-gig.md) | The list address names the open gig | proposed | 2026-12-28 |
+| [ADR-010](ADR-010-one-message-without-a-database-rule.md) | One message per band and musician, without a database rule | proposed | 2026-12-28 |
 
 Status is one of: proposed, accepted, superseded by ADR-NNN, rejected.
 New ADRs use `ADR-template.md`. Number them in order: `ADR-001-short-title.md`.

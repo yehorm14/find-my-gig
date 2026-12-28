@@ -13,6 +13,8 @@ from django import forms
 
 from gigs.models import Application, Review
 
+RATINGS = (('5', 'excellent'), ('4', 'very good'), ('3', 'average'), ('2', 'poor'), ('1', 'terrible'))
+
 
 class ReviewForm(forms.Form):
     rating = forms.IntegerField(

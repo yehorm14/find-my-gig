@@ -44,9 +44,8 @@ def _none_of(choices: Iterable[InstrumentChoice]) -> Q:
     return unnamed
 
 
-INSTRUMENT_CHOICES = (
-    ALL_INSTRUMENTS, *NAMED_INSTRUMENTS, InstrumentChoice('Other', 'Other', _none_of(NAMED_INSTRUMENTS), 'another instrument', 'other '),
-)
+OTHER_INSTRUMENT = InstrumentChoice('Other', 'Other', _none_of(NAMED_INSTRUMENTS), 'another instrument', 'other ')
+INSTRUMENT_CHOICES = (ALL_INSTRUMENTS, *NAMED_INSTRUMENTS, OTHER_INSTRUMENT)
 
 UNDECIDED_LOCATION = 'tbc'
 
@@ -140,8 +139,24 @@ def describe_deadline(deadline: datetime.date, today: datetime.date) -> str:
     days_left = (deadline - today).days
     if days_left in (0, 1):
         return 'Closes today' if days_left == 0 else 'Closes tomorrow'
-    day = format_date(deadline, 'j M' if abs(days_left) < 365 else 'j M Y')
+    day = _day_with_year_if_needed(deadline, today, 'j M')
     return f'{"By" if days_left > 0 else "Closed"} {day}'
+
+
+def describe_closing_day(deadline: datetime.date, today: datetime.date) -> str:
+    return _day_with_year_if_needed(deadline, today, 'D j F')
+
+
+def _day_with_year_if_needed(day: datetime.date, today: datetime.date, day_format: str) -> str:
+    return format_date(day, day_format if abs((day - today).days) < 365 else f'{day_format} Y')
+
+
+def describe_applicants(count: int, includes_you: bool) -> str:
+    if not count:
+        return 'Nobody yet'
+    if not includes_you:
+        return f'{count} musician{"" if count == 1 else "s"}'
+    return 'Just you' if count == 1 else f'You and {count - 1} other{"" if count == 2 else "s"}'
 
 
 class GigRow(NamedTuple):
@@ -149,27 +164,23 @@ class GigRow(NamedTuple):
     gig: Listing
     place: str
     closing: str
-    can_apply: bool
     is_applied: bool
-    is_accepted: bool
     is_saved: bool
 
 
 def rows_for(gigs: Iterable[Listing], user: User | AnonymousUser) -> list[GigRow]:
     shown = list(gigs)
     today = timezone.localdate()
-    statuses: dict[int, str] = {}
+    applied: set[int] = set()
     saved: set[int] = set()
     if isinstance(user, User):
-        statuses = dict(Application.objects.filter(applicant=user, listing__in=shown).values_list('listing_id', 'status'))
+        applied = set(Application.objects.filter(applicant=user, listing__in=shown).values_list('listing_id', flat=True))
         saved = set(user.saved_gigs.filter(pk__in=[gig.pk for gig in shown]).values_list('pk', flat=True))
     return [GigRow(
         gig=gig,
         place=city_of(gig.location) or gig.location.strip(),
         closing=describe_deadline(gig.deadline, today),
-        can_apply=_musician_or_none(user) is not None and gig.deadline >= today and gig.band.user_id != user.pk,
-        is_applied=gig.pk in statuses,
-        is_accepted=statuses.get(gig.pk) == Application.ACCEPTED,
+        is_applied=gig.pk in applied,
         is_saved=gig.pk in saved,
     ) for gig in shown]
 
