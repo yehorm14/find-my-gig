@@ -34,8 +34,10 @@ function readJson(response) {
     });
 }
 
+const statusTimers = {};
+
 /**
- * Displays a temporary status message on the screen.
+ * Displays a temporary status message on the screen. A new message gets its full time.
  */
 function showStatusMessage(elementId, message, type) {
     const messageDiv = document.getElementById(elementId);
@@ -44,7 +46,8 @@ function showStatusMessage(elementId, message, type) {
         messageDiv.className = 'status-' + type;
         messageDiv.style.display = 'block';
 
-        setTimeout(function () {
+        clearTimeout(statusTimers[elementId]);
+        statusTimers[elementId] = setTimeout(function () {
             messageDiv.style.display = 'none';
             messageDiv.textContent = '';
         }, 3000);

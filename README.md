@@ -21,13 +21,13 @@ A Django web app where bands post gigs and musicians find, apply for and review 
 ## Why it is useful
 
 - Bands post open spots with instrument, location and deadline in one place.
-- Musicians filter open gigs by instrument and date.
+- Musicians filter open gigs by instrument, city and urgency.
 - Reviews on both sides build a track record for each profile.
 
 ## Features
 
 - Musician and band accounts with sign-up, login and email password reset.
-- Gig listings with instrument and date filters and a Google Map on each gig.
+- Gig listings with instrument, city and urgency filters and a Google Map on each gig.
 - Musicians apply, withdraw and bookmark gigs.
 - Bands create and delete listings from a dashboard.
 - Bands browse musicians and send reach-out messages to an inbox.
