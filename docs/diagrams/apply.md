@@ -1,32 +1,38 @@
 # Apply
 
-What happens between pressing Apply Now and the button changing. The page only reports what the server confirmed. If two requests arrive at once, a database rule lets one through and the other gets "already applied".
+What happens between pressing Apply and the button changing. The page only reports what the server confirmed, and then loads itself again, so that the button, the row, the number of applicants and the Yours filter agree. If two requests arrive at once, a database rule lets one through and the other gets "already applied". Withdraw, Save and Saved work the same way. The new button stands where the old one was, so a quick second press is dropped until 0.6 seconds after the page has changed. For a visitor Apply is a link to sign in, which leads back to the page of the gig.
 
 ```mermaid
 sequenceDiagram
   participant Musician
+  participant Button
   participant Page
   participant Guard
   participant Apply
   participant Applications
-  Musician->>Page: press Apply Now
-  Page->>Guard: POST with the CSRF token
+  Musician->>Button: press Apply
+  Button->>Guard: POST with the CSRF token
   alt session has ended
-    Guard-->>Page: 401
-    Page-->>Musician: login page, then back here
+    Guard-->>Button: 401
+    Button-->>Musician: login page, then back here
   else signed in
     Guard->>Apply: the gig
     alt not a musician, own gig, closed, or already applied
-      Apply-->>Page: 403 or 400 with a reason
-      Page-->>Musician: the reason
+      Apply-->>Button: 403 or 400 with a code
+      Button-->>Musician: the sentence for that code
     else may apply
       Apply->>Applications: add as Pending
-      Apply-->>Page: success
-      Page-->>Musician: Withdraw Application
+      Apply-->>Button: success
+      Button-->>Musician: "Application submitted!"
     end
+    Button->>Page: the gig changed
+    Page->>Page: load this address again and take over the new parts
+    Page->>Button: the page is up to date, take presses again in 0.6 seconds
+    Page-->>Musician: Withdraw application
   end
   %% Musician = outside
-  %% Page = static/find_my_gig/js/gigs.js
+  %% Button = static/find_my_gig/js/gigs.js#changeGig
+  %% Page = static/find_my_gig/js/live_parts.js#takeLiveParts
   %% Guard = gigs/views.py#listing_action
   %% Apply = gigs/views.py#apply_gig
   %% Applications = gigs/models.py#Application

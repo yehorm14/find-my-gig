@@ -1,152 +1,105 @@
+const GIG_ACTION_DONE = {
+    apply: 'Application submitted!',
+    withdraw: 'Application withdrawn.',
+    save: 'Gig saved!',
+    unsave: 'Removed from saved.',
+};
+
+const repeatedPressTime = 600;
+const gigChanges = new Map();
+let lastPress = { at: -Infinity, key: '' };
+
+document.addEventListener('click', dropRepeatedPress, true);
+
+document.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && event.repeat && event.target.closest('[data-gig-action]')) event.preventDefault();
+});
+
+document.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-gig-action]');
+    if (button) changeGig(button);
+});
+
+/**
+ * An action puts the opposite button in the same place. The second half of a double press would undo the
+ * first, so presses in the details count again only a moment after the details have changed. Pressing the
+ * same button on and on makes that moment longer.
+ */
+function dropRepeatedPress(event) {
+    const control = event.target.closest('#gig-details a, #gig-details button');
+    if (!control) return;
+    const key = changeKey(control);
+    const isTooSoon = performance.now() - lastPress.at < repeatedPressTime;
+    if (!isTooSoon && !gigChanges.has(key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (key === lastPress.key) rememberPress(key);
+}
+
+function changeKey(control) {
+    return control.closest('[data-gig-id]').dataset.gigId + ' ' + control.id;
+}
+
+function rememberPress(key) {
+    lastPress = { at: performance.now(), key: key };
+}
+
+/**
+ * Sends the action of a button, then "gig-changed" so that the page is loaded again and every part of it
+ * agrees with the server. The page calls endGigChanges after that. Until then the button takes no press.
+ */
+function changeGig(button) {
+    const action = button.dataset.gigAction;
+    const key = changeKey(button);
+    const isWanted = action !== 'withdraw' || confirm('Are you sure you want to withdraw your application?');
+    rememberPress(key);
+    if (!isWanted) return;
+
+    gigChanges.set(key, 'sent');
+    button.dataset.sending = 'true';
+    clearStatusMessages();
+    fetch(button.dataset.url, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCookie('csrftoken'), 'Content-Type': 'application/json' }
+    })
+    .then(res => readJson(res))
+    .then(data => {
+        gigChanges.set(key, 'answered');
+        if (data.success) {
+            showMessage(GIG_ACTION_DONE[action], 'success');
+            tellGigChanged('This was saved, but the page could not be updated. Reload it to see the change.');
+        } else {
+            showMessage(failureMessage(data), 'error');
+            tellGigChanged('');
+        }
+    })
+    .catch(() => {
+        gigChanges.set(key, 'answered');
+        endGigChanges();
+        showMessage('Could not reach the site. Reload the page to see whether this was saved.', 'error');
+    });
+}
+
+/**
+ * Gives back the buttons of the changes that the server has answered. Call it when the page shows them,
+ * or could not be updated.
+ */
+function endGigChanges() {
+    const answered = Array.from(gigChanges.keys()).filter(key => gigChanges.get(key) === 'answered');
+    if (!answered.length) return;
+    answered.forEach(key => gigChanges.delete(key));
+    document.querySelectorAll('[data-sending]').forEach(button => {
+        if (answered.includes(changeKey(button))) delete button.dataset.sending;
+    });
+    rememberPress(answered.includes(lastPress.key) ? lastPress.key : answered.at(-1));
+}
+
+function tellGigChanged(failure) {
+    document.dispatchEvent(new CustomEvent('gig-changed', { detail: { failure: failure } }));
+}
+
 document.addEventListener('DOMContentLoaded', function () {
 
-    // ==========================================================================
-    // 1. GIG LIST PAGE LOGIC (APPLY / BOOKMARK via Event Delegation)
-    // ==========================================================================
-    const gigsList = document.getElementById('gigs-list');
-
-    if (gigsList) {
-        gigsList.addEventListener('click', function (e) {
-            
-            // --- Apply / Withdraw Actions ---
-            const applyBtn = e.target.closest('.apply-btn') || e.target.closest('.withdraw-btn');
-            if (applyBtn) {
-                const isApplying = applyBtn.classList.contains('apply-btn');
-                const gigId = applyBtn.dataset.gigId;
-
-                if (applyBtn.dataset.sending) return;
-                if (!isLoggedIn()) { redirectToLogin(); return; }
-                if (!isApplying && !confirm('Are you sure you want to withdraw your application?')) return;
-
-                const url = isApplying ? `/gigs/${gigId}/apply/` : `/gigs/${gigId}/withdraw/`;
-                applyBtn.dataset.sending = 'true';
-
-                fetch(url, {
-                    method: 'POST',
-                    headers: { 'X-CSRFToken': getCookie('csrftoken'), 'Content-Type': 'application/json' }
-                })
-                .then(res => readJson(res))
-                .then(data => {
-                    if (data.success) {
-                        applyBtn.textContent = isApplying ? 'Withdraw' : 'Apply';
-                        applyBtn.classList.toggle('apply-btn');
-                        applyBtn.classList.toggle('withdraw-btn');
-                        applyBtn.classList.toggle('line');
-                        showStatusMessage('status-message', isApplying ? 'Application submitted!' : 'Application withdrawn.', 'success');
-                        document.dispatchEvent(new Event('gig-changed'));
-                    } else {
-                        showStatusMessage('status-message', data.message || data.error || 'Something went wrong', 'error');
-                    }
-                })
-                .catch(() => showStatusMessage('status-message', 'Network error.', 'error'))
-                .finally(() => { delete applyBtn.dataset.sending; });
-            }
-
-            // --- Bookmark / Unbookmark Actions ---
-            const bookmarkBtn = e.target.closest('.bookmark-btn') || e.target.closest('.bookmarked-btn');
-            if (bookmarkBtn) {
-                const gigId = bookmarkBtn.dataset.gigId;
-                const isSaving = bookmarkBtn.classList.contains('bookmark-btn');
-
-                if (!isLoggedIn()) { redirectToLogin(); return; }
-
-                const url = isSaving ? `/gigs/${gigId}/save/` : `/gigs/${gigId}/unsave/`;
-
-                fetch(url, {
-                    method: 'POST',
-                    headers: { 'X-CSRFToken': getCookie('csrftoken'), 'Content-Type': 'application/json' }
-                })
-                .then(res => readJson(res))
-                .then(data => {
-                    if (data.success) {
-                        bookmarkBtn.textContent = isSaving ? '★ Bookmarked' : '☆ Bookmark';
-                        bookmarkBtn.classList.toggle('bookmark-btn');
-                        bookmarkBtn.classList.toggle('bookmarked-btn');
-                        bookmarkBtn.classList.toggle('btn-outline-light');
-                        bookmarkBtn.classList.toggle('btn-light');
-                        showStatusMessage('status-message', isSaving ? 'Gig saved!' : 'Removed from saved.', 'success');
-                    } else {
-                        showStatusMessage('status-message', data.message || data.error || 'Something went wrong', 'error');
-                    }
-                })
-                .catch(() => showStatusMessage('status-message', 'Network error.', 'error'));
-            }
-        });
-    }
-
-    // ==========================================================================
-    // 2. SINGLE GIG DETAIL PAGE LOGIC 
-    // ==========================================================================
-    const gigDetailApplyBtn = document.getElementById('gig-detail-apply-btn');
-    if (gigDetailApplyBtn) {
-        gigDetailApplyBtn.addEventListener('click', function () {
-            if (!isLoggedIn()) { redirectToLogin(); return; }
-
-            const gigId = this.dataset.gigId;
-            const isApplied = this.dataset.applied === 'true';
-            const btn = this;
-            const url = isApplied ? `/gigs/${gigId}/withdraw/` : `/gigs/${gigId}/apply/`;
-
-            if (isApplied && !confirm('Are you sure you want to withdraw your application?')) return;
-
-            fetch(url, {
-                method: 'POST',
-                headers: { 'X-CSRFToken': getCookie('csrftoken'), 'Content-Type': 'application/json' }
-            })
-            .then(res => readJson(res))
-            .then(data => {
-                if (data.success) {
-                    btn.dataset.applied = isApplied ? 'false' : 'true';
-                    btn.textContent = isApplied ? 'Apply Now' : 'Withdraw Application';
-                    btn.className = isApplied ? 'btn apply-btn rounded-pill px-4 py-2' : 'btn withdraw-btn rounded-pill px-4 py-2';
-                    
-                    const reviewBtn = document.getElementById('gig-detail-review-btn');
-                    // Only an accepted application can be reviewed, so applying never shows it.
-                    if (reviewBtn && isApplied) {
-                        reviewBtn.classList.add('d-none');
-                    }
-                    // --------------------------------------------
-
-                    showStatusMessage('gig-detail-status', isApplied ? 'Application withdrawn.' : 'Application submitted!', 'success');
-                } else {
-                    showStatusMessage('gig-detail-status', data.message || data.error || 'Something went wrong', 'error');
-                }
-            })
-            .catch(() => showStatusMessage('gig-detail-status', 'Network Error', 'error'));
-        });
-    }
-    
-    const gigDetailBookmarkBtn = document.getElementById('gig-detail-bookmark-btn');
-    if (gigDetailBookmarkBtn) {
-        gigDetailBookmarkBtn.addEventListener('click', function () {
-            if (!isLoggedIn()) { redirectToLogin(); return; }
-
-            const gigId = this.dataset.gigId;
-            const isBookmarked = this.dataset.bookmarked === 'true';
-            const btn = this;
-            const url = isBookmarked ? `/gigs/${gigId}/unsave/` : `/gigs/${gigId}/save/`;
-
-            fetch(url, {
-                method: 'POST',
-                headers: { 'X-CSRFToken': getCookie('csrftoken'), 'Content-Type': 'application/json' }
-            })
-            .then(res => readJson(res))
-            .then(data => {
-                if (data.success) {
-                    btn.dataset.bookmarked = isBookmarked ? 'false' : 'true';
-                    btn.textContent = isBookmarked ? '☆ Bookmark' : '★ Bookmarked';
-                    showStatusMessage('gig-detail-status', isBookmarked ? 'Gig removed from saved.' : 'Gig saved!', 'success');
-                } else {
-                    showStatusMessage('gig-detail-status', 'Something went wrong, try again', 'error');
-                }
-            })
-            .catch(() => showStatusMessage('gig-detail-status', 'Network Error', 'error'));
-        });
-    }
-
-    // ==========================================================================
-    // 3. BAND/VENUE INTERACTION LOGIC (SEND INTEREST)
-    // ==========================================================================
     const sendInterestBtn = document.getElementById('send-interest-btn');
     if (sendInterestBtn) {
         sendInterestBtn.addEventListener('click', function () {
@@ -173,7 +126,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                     showStatusMessage('status-message', 'Message sent successfully!', 'success');
                 } else {
-                    alert(data.error);
+                    alert(failureMessage(data));
                 }
             })
             .catch(() => alert('Network error.'));
@@ -182,19 +135,58 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 
-// ==========================================================================
-// 4. GOOGLE MAPS INITIALIZATION (Must be globally accessible)
-// ==========================================================================
+let mapScript = null;
+
+document.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-show-map]');
+    if (button && !button.dataset.loading) showMap(button);
+});
+
+/**
+ * Google counts every map that is drawn, so beside the list and in the sheet a map is drawn, and Google's
+ * script loaded, only for a press on its button. The script calls initMap when it is ready.
+ */
+function showMap(button) {
+    button.dataset.loading = 'true';
+    button.textContent = 'Loading the map';
+    delete button.nextElementSibling.dataset.waits;
+    clearStatusMessages();
+    if (window.google && window.google.maps) initMap();
+    else if (!mapScript) loadMapScript(button.dataset.showMap);
+}
+
+function loadMapScript(address) {
+    mapScript = document.createElement('script');
+    mapScript.src = address;
+    mapScript.addEventListener('error', function () {
+        mapScript.remove();
+        mapScript = null;
+        document.querySelectorAll('.gig-mini-map:not([data-waits])').forEach(offerMapAgain);
+    });
+    document.head.append(mapScript);
+}
+
+function offerMapAgain(mapDiv) {
+    const button = mapDiv.previousElementSibling;
+    mapDiv.dataset.waits = '';
+    delete button.dataset.loading;
+    button.textContent = 'Show map';
+    showMessage('Could not load the map. Please try again.', 'error');
+}
+
 function initMap() {
-    const mapElements = document.querySelectorAll('.gig-mini-map, .gig-map-large');
+    const mapElements = document.querySelectorAll('.gig-mini-map:not([data-waits]), .gig-map-large');
 
     mapElements.forEach((mapDiv) => {
         const lat = parseFloat(mapDiv.getAttribute('data-lat'));
         const lng = parseFloat(mapDiv.getAttribute('data-lng'));
         const title = mapDiv.getAttribute('data-title');
 
-        if (!isNaN(lat) && !isNaN(lng)) {
+        if (!isNaN(lat) && !isNaN(lng) && !mapDiv.dataset.drawn) {
             const location = { lat: lat, lng: lng };
+            mapDiv.dataset.drawn = 'true';
+            mapDiv.hidden = false;
+            replaceMapButton(mapDiv);
             const map = new google.maps.Map(mapDiv, {
                 zoom: 14,
                 center: location,
@@ -205,3 +197,10 @@ function initMap() {
     });
 }
 window.initMap = initMap;
+
+function replaceMapButton(mapDiv) {
+    const button = mapDiv.previousElementSibling;
+    if (!button || !button.matches('[data-show-map]')) return;
+    if (document.activeElement === button) mapDiv.focus({ preventScroll: true });
+    button.remove();
+}
