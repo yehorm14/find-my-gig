@@ -210,3 +210,6 @@ class ListingCreateForm(forms.Form):
 class InterestMessageForm(forms.Form):
     """Validates a band's reach-out message (capped at the model's max_length)."""
     message = forms.CharField(max_length=_model_max_length(BandInterest, 'message'))
+
+
+INTEREST_MESSAGE_MAX_LENGTH = _model_max_length(BandInterest, 'message')

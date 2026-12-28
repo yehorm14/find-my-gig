@@ -8,7 +8,7 @@
 The approved design for the gigs page (#80) filters with a glass pane that slides over seven instruments. It must also work with the keyboard, without JavaScript and without WebGL, and the prototype is written in React, which ADR-001 rules out.
 
 ## Decision
-The filters are one GET form with radio buttons and checkboxes, answered by the same view and template in every case. `glass.js` draws over the radio buttons and paints their words from the page. `gig_list.js` fetches the whole page at the new address and takes the parts marked `data-live` out of the answer. It replaces the address and does not add a history entry.
+The filters are one GET form with radio buttons and checkboxes, answered by the same view and template in every case. `glass.js` draws over the radio buttons and paints their words from the page. `list_page.js` fetches the whole page at the new address and takes the parts marked `data-live` out of the answer. It replaces the address and does not add a history entry.
 
 ## Options considered
 | Option | Pros | Cons |

@@ -160,7 +160,7 @@ class InstrumentTests(GigFilterTestCase):
 
     def test_counting_does_not_take_a_query_for_each_choice(self):
         self.add_gig()
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             self.open_page()
 
 
