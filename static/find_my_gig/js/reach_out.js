@@ -8,6 +8,8 @@ document.addEventListener('click', function (event) {
     if (cancel) showReachOutForm(cancel, false);
 });
 
+document.addEventListener('mousedown', keepFocusOnSecondPress);
+
 document.addEventListener('input', function (event) {
     if (event.target.id !== 'reach-out-message') return;
     messageDrafts.set(event.target.form.dataset.name, event.target.value);
@@ -19,6 +21,11 @@ document.addEventListener('submit', function (event) {
     event.preventDefault();
     sendMessage(event.target);
 });
+
+/** The second half of a double press lands beside the message, which would take the focus away from it. */
+function keepFocusOnSecondPress(event) {
+    if (isTooSoon() && event.target.closest('.acts') && event.target.id !== 'reach-out-message') event.preventDefault();
+}
 
 function showReachOutForm(pressed, isOpen) {
     const form = document.getElementById('reach-out-form');
