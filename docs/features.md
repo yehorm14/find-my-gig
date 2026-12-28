@@ -18,11 +18,40 @@ The sample gigs close 1 to 60 days after the data was made.
 ### Sign up
 
 - Open: http://127.0.0.1:8000/signup/
-- Do: choose Musician or Band / Venue, fill in the form and send it. A band also needs a name
+- Do: choose Musician or Band or venue, fill in the form and press Create account. A band also needs a name, and the field for it only shows for a band
 - Expect: you are signed in and see your own profile page
-- Also try: a username that is taken, and a band without a name. Both show a message and make no account
+- Also try: a username that is taken, and a band without a name. Both show a message under the field, move focus to it and make no account. What you typed stays, except the passwords. It works the same with JavaScript switched off
 - Code: `gigs/views.py#signup_choice`, `gigs/forms.py#UserSignUpForm`
 - Diagram: [Sign-up](diagrams/signup.md)
+
+### Sign in
+
+- Open: http://127.0.0.1:8000/musicians/ and press Sign In
+- Do: sign in as `musician_1`
+- Expect: the musicians page again, now signed in
+- Also try: a wrong password, which shows a message under the password and keeps the username. `/login/?next=https://example.com/`, which leads to the dashboard and never to the other site. Show password, which needs JavaScript
+- Code: `gigs/forms.py#SignInForm`, `gigs/context_processors.py#sign_in`
+- Diagram: [Sign in](diagrams/sign-in.md)
+
+### Choose a new password
+
+- Open: http://127.0.0.1:8000/login/ and press Forgot your password?
+- Do: send the email address of an account you made with Sign up. The email appears in the output of the server. Open the link in it and choose a new password
+- Expect: "Password changed", and the new password signs you in
+- Also try: the same link again, which says "This link no longer works". An address without an account, which gets the same answer and no email
+- Code: `gigs/forms.py#ForgottenPasswordForm`, `gigs/forms.py#NewPasswordForm`, `gigs/urls.py`
+- Diagram: none, because the steps are Django's own
+
+### See the error pages
+
+With `DEBUG=true` Django shows its own error pages instead. Stop the server and start it with `.venv/bin/python manage.py collectstatic --noinput && DEBUG=false SECURE_SSL=false ALLOWED_HOSTS=127.0.0.1 .venv/bin/python manage.py runserver --noreload 127.0.0.1:8000`.
+
+- Open: http://127.0.0.1:8000/no-such-page/
+- Do: press See all gigs
+- Expect: "Page not found" with the menu, then the gig list
+- Also try: move `db.sqlite3` away and open http://127.0.0.1:8000/gigs/ . It says "Something went wrong" with status 500. Move the file back afterwards
+- Code: `templates/404.html`, `templates/500.html`
+- Diagram: none, because each is one page
 
 ### Find a gig
 
@@ -80,12 +109,12 @@ The sample gigs close 1 to 60 days after the data was made.
 
 ### Use the side menu
 
-Only the read-only demo page has the new layout so far. Start the app with `DEMO_MODE=true` exported as well.
+Pages that have not moved to the new layout still show the old navigation.
 
-- Open: http://127.0.0.1:8000/password-reset/ , type any email address and send it
+- Open: http://127.0.0.1:8000/login/
 - Do: press the round button with three dots at the top right
 - Expect: a panel from the right with Gigs, Bands, Musicians, Sign in and Sign up
-- Also try: Tab, which stays in the panel, and Escape, which closes it and returns to the button. With JavaScript switched off the button still opens the panel. Signed in through Try as musician or Try as band, open the same address and send the form again: the panel has that role's pages and Sign out
+- Also try: Tab, which stays in the panel, and Escape, which closes it and returns to the button. With JavaScript switched off the button still opens the panel. Signed in, open http://127.0.0.1:8000/password-reset/ : the panel has the pages of a musician or a band, and Sign out
 - Code: `templates/gigs/_menu.html`, `static/find_my_gig/js/menu.js`, `gigs/context_processors.py#menu`
 - Diagram: none, because it is a list of links that opens in the browser
 

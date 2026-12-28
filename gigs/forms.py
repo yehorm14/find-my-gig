@@ -1,7 +1,13 @@
 import json
 
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import (
+    AuthenticationForm,
+    PasswordResetForm,
+    SetPasswordForm,
+    SetPasswordMixin,
+    UserCreationForm,
+)
 from django.contrib.auth.models import User
 from django.contrib.auth.validators import UnicodeUsernameValidator
 
@@ -11,43 +17,104 @@ from gigs.models import Band, BandInterest, Listing
 # --- HELPER MIXINS ---
 # ==========================================
 
-class StyledFormMixin:
+def _model_max_length(model, field):
+    return model._meta.get_field(field).max_length
+
+
+class FormFieldMixin(forms.BaseForm):
     """
-    Mixin to automatically apply standard Bootstrap classes and 
-    custom CSS variables to all form fields for UI consistency.
+    Prepares a form for gigs/_field.html: sets the words around each field, starts
+    focus at the first wrong field, and gives fields.js the message for an empty one.
     """
-    def apply_custom_styles(self):
-        for field_name, field in self.fields.items():
-            field.widget.attrs['class'] = 'form-control mb-2'
-            field.widget.attrs['style'] = (
-                'background-color: var(--card-bg, #2a2a35); '
-                'color: #fff; '
-                'border: 1px solid var(--border-dim, #444);'
-            )
+    labels: dict[str, str] = {}
+    hints: dict[str, str] = {}
+    required_messages: dict[str, str] = {}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name, field in self.fields.items():
+            field.label = self.labels.get(name, field.label)
+            field.help_text = self.hints.get(name, '')
+            field.widget.attrs.pop('autofocus', None)
+            if name in self.required_messages:
+                field.error_messages['required'] = self.required_messages[name]
+                field.widget.attrs['data-required'] = self.required_messages[name]
+
+    def full_clean(self):
+        super().full_clean()
+        first_wrong = next((field for name, field in self.fields.items() if name in self.errors), None)
+        if first_wrong:
+            first_wrong.widget.attrs['autofocus'] = True
+
+
+class NewPasswordMixin(SetPasswordMixin):
+    """Shows what is wrong with a new password next to the first of its two fields."""
+
+    def validate_password_for_user(self, user, password_field_name='password2'):
+        super().validate_password_for_user(user, password_field_name.replace('2', '1'))
 
 
 # ==========================================
 # --- AUTHENTICATION FORMS ---
 # ==========================================
 
-class UserSignUpForm(StyledFormMixin, UserCreationForm):
-    """
-    Custom user registration form requiring an email address.
-    """
-    email = forms.EmailField(required=True)
+PASSWORD_HINT = 'At least 8 characters, not only numbers, and not a common password.'
+EMAIL_REQUIRED = 'Enter your email address.'
+PASSWORD_REQUIRED = 'Enter a password.'
+PASSWORD_AGAIN_REQUIRED = 'Enter the password again.'
+BAND_NAME_MAX_LENGTH = _model_max_length(Band, 'name')
+BAND_NAME_MESSAGE = f'Please enter a band or venue name of up to {BAND_NAME_MAX_LENGTH} characters.'
 
-    class Meta:
-        model = User
-        fields = ['username', 'email']
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.apply_custom_styles()
-        
-        # Add dynamic placeholders for the signup form specifically
-        for field_name, field in self.fields.items():
-            if field.label:
-                field.widget.attrs['placeholder'] = f'Enter your {field.label.lower()}'
+class SignInForm(FormFieldMixin, AuthenticationForm):
+    required_messages = {'username': 'Enter your username.', 'password': 'Enter your password.'}
+
+    def get_invalid_login_error(self):
+        return forms.ValidationError({'password': 'Username or password was incorrect. Please try again.'})
+
+
+class UserSignUpForm(FormFieldMixin, NewPasswordMixin, UserCreationForm):
+    """
+    Custom user registration form requiring an email address, an account type
+    and, for a band, its name.
+    """
+    user_type = forms.ChoiceField(
+        choices=[('musician', 'Musician'), ('band', 'Band or venue')],
+        initial='musician',
+        error_messages=dict.fromkeys(('required', 'invalid_choice'), 'Please select an account type.'),
+    )
+    band_name = forms.CharField(required=False, widget=forms.TextInput(attrs={
+        'autocomplete': 'organization', 'maxlength': BAND_NAME_MAX_LENGTH, 'required': True}))
+    email = forms.EmailField(required=True, widget=forms.EmailInput(attrs={'autocomplete': 'email'}))
+
+    field_order = ['user_type', 'band_name', 'username', 'email', 'password1', 'password2']
+    labels = {'band_name': 'Band or venue name', 'email': 'Email address', 'password2': 'Password again'}
+    hints = {'username': 'Letters, numbers and @ . + - _ only.', 'password1': PASSWORD_HINT}
+    required_messages = {
+        'band_name': BAND_NAME_MESSAGE, 'username': 'Enter a username.', 'email': EMAIL_REQUIRED,
+        'password1': PASSWORD_REQUIRED, 'password2': PASSWORD_AGAIN_REQUIRED,
+    }
+
+    class Meta(UserCreationForm.Meta):
+        fields = ('username', 'email')
+
+    def clean(self):
+        cleaned_data = super().clean()
+        band_name = self.cleaned_data.get('band_name', '')
+        if self.cleaned_data.get('user_type') == 'band' and not 0 < len(band_name) <= BAND_NAME_MAX_LENGTH:
+            self.add_error('band_name', BAND_NAME_MESSAGE)
+        return cleaned_data
+
+
+class ForgottenPasswordForm(FormFieldMixin, PasswordResetForm):
+    labels = {'email': 'Email address'}
+    required_messages = {'email': EMAIL_REQUIRED}
+
+
+class NewPasswordForm(FormFieldMixin, NewPasswordMixin, SetPasswordForm):
+    labels = {'new_password2': 'New password again'}
+    hints = {'new_password1': PASSWORD_HINT}
+    required_messages = {'new_password1': PASSWORD_REQUIRED, 'new_password2': PASSWORD_AGAIN_REQUIRED}
 
 
 # ==========================================
@@ -128,10 +195,6 @@ class BandEditForm(forms.Form):
 # --- JSON ENDPOINT FORMS ---
 # ==========================================
 
-def _model_max_length(model, field):
-    return model._meta.get_field(field).max_length
-
-
 class ListingCreateForm(forms.Form):
     """Validates the JSON body of create_gig_listing against the Listing model's limits."""
     title = forms.CharField(max_length=_model_max_length(Listing, 'title'))
@@ -144,6 +207,3 @@ class ListingCreateForm(forms.Form):
 class InterestMessageForm(forms.Form):
     """Validates a band's reach-out message (capped at the model's max_length)."""
     message = forms.CharField(max_length=_model_max_length(BandInterest, 'message'))
-
-
-BAND_NAME_MAX_LENGTH = _model_max_length(Band, 'name')

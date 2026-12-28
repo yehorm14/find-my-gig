@@ -11,7 +11,7 @@ What exists, and where. Look here before writing something new: if a part alread
 | Apply, withdraw, bookmark | JSON actions on one gig. New ones use the `listing_action` wrapper | `gigs/views.py#listing_action`, `gigs/views.py#apply_gig`, `gigs/views.py#withdraw_gig`, `gigs/views.py#save_gig` | `gigs/tests/test_views.py` |
 | Manage gigs | A band posts and deletes gigs, accepts and declines applicants | `gigs/views.py#create_gig_listing`, `gigs/views.py#delete_listing`, `gigs/views.py#_set_application_status` | `gigs/tests/test_views.py` |
 | Dashboards | The signed-in pages for musicians and bands | `gigs/views.py#dashboard` | `gigs/tests/test_views.py` |
-| Accounts | Sign-up, profile edit, account deletion. Login and password reset are Django's own views | `gigs/views.py#signup_choice`, `gigs/views.py#update_profile`, `gigs/views.py#delete_account` | `gigs/tests/test_auth_flows.py`, `gigs/tests/test_profile_update.py` |
+| Accounts | Sign-up, profile edit, account deletion. Login and password reset are Django's own views with our forms | `gigs/views.py#signup_choice`, `gigs/views.py#update_profile`, `gigs/views.py#delete_account`, `gigs/forms.py#SignInForm`, `gigs/forms.py#NewPasswordForm` | `gigs/tests/test_account_pages.py`, `gigs/tests/test_auth_flows.py`, `gigs/tests/test_profile_update.py` |
 | Reach-outs | A band messages a musician, who sees it in an inbox | `gigs/views.py#send_interest`, `gigs/views.py#my_inbox` | `gigs/tests/test_views.py` |
 | JSON answers | One shape for every JSON success, failure and signed-out call | `gigs/views.py#json_success`, `gigs/views.py#json_error`, `gigs/views.py#json_login_required`, `gigs/views.py#parse_json_body` | `gigs/tests/test_views.py` |
 | Public directory | Musician and band lists and profiles | `gigs/directory.py` | `gigs/tests/test_views.py` |
@@ -30,7 +30,10 @@ What exists, and where. Look here before writing something new: if a part alread
 | Gig pages | Apply, withdraw, bookmark, reach out, maps | `static/find_my_gig/js/gigs.js` | `gigs/tests/js/honest_messages.test.js` |
 | Dashboard pages | Profile, gigs, applicants, inbox | `static/find_my_gig/js/dashboard.js` | `gigs/tests/js/dashboard_profile.test.js` |
 | Unsaved media links | Links added or removed before the profile is saved | `static/find_my_gig/js/media_state.js#createMediaState` | `gigs/tests/js/dashboard_profile.test.js` |
-| Account forms | Checks on sign-up, login and reset forms before sending | `static/find_my_gig/js/auth.js` | |
+| Account forms | Checks on sign-up, login and reset forms before sending, and the show password box | `static/find_my_gig/js/auth.js` | `gigs/tests/js/fields.test.js` |
+| Form fields | Label, hint and error of one field. Focus on the first wrong one. See [Form fields](#form-fields) | `templates/gigs/_field.html`, `gigs/forms.py#FormFieldMixin`, `static/find_my_gig/js/fields.js#showFieldErrors` | `gigs/tests/test_account_pages.py`, `gigs/tests/js/fields.test.js` |
+| Way back after signing in | The login address that leads back to the page the person is on, for every "Sign in" link | `gigs/context_processors.py#sign_in` | `gigs/tests/test_account_pages.py` |
+| Error pages | 404 in the new layout. 500 is one plain file that needs no database, no context and no other file | `templates/404.html`, `templates/500.html` | `gigs/tests/test_account_pages.py` |
 | New layout | Head band, side menu, demo banner, messages and footer of the redesign. See [The new layout](#the-new-layout) | `templates/gigs/layout.html`, `templates/gigs/_menu.html`, `static/find_my_gig/css/site.css`, `static/find_my_gig/js/menu.js` | `gigs/tests/test_layout.py`, `gigs/tests/js/menu.test.js` |
 | Dialogs | Opens a `<dialog>` above the page, keeps Tab inside, returns focus. For the menu and for sheets | `static/find_my_gig/js/modal.js#createModal` | `gigs/tests/js/menu.test.js` |
 | Going back | Loads a page again when the back or forward button leads to it, except a page that answers a form, because that would send the form twice. Also the `data-go-back` links | `static/find_my_gig/js/history.js` | `gigs/tests/js/menu.test.js` |
@@ -38,7 +41,7 @@ What exists, and where. Look here before writing something new: if a part alread
 
 ## The new layout
 
-The redesign (#78) moves the pages one at a time from `templates/gigs/base.html` with Bootstrap and `style.css` to `templates/gigs/layout.html` with `site.css`. A page uses one or the other, never both. So far only the read-only demo page has moved. The reasons are in [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md).
+The redesign (#78) moves the pages one at a time from `templates/gigs/base.html` with Bootstrap and `style.css` to `templates/gigs/layout.html` with `site.css`. A page uses one or the other, never both. The read-only demo page, the account pages and the 404 page have moved. The reasons are in [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md).
 
 To move a page, extend `gigs/layout.html` and fill these blocks:
 
@@ -60,6 +63,16 @@ Classes in `site.css`:
 - List and details: `.split`, `.side`, `.detail`, `.by`, `.desc`, `.acts`, `.note`, `.revs`, `.stars`
 - Dialogs: `dialog.sheet` with a `.close[data-close]` button, opened with `createModal(dialog).open(button)`
 - Forms: `.form`, `.full`, `.field`, `.select.box`, `.check`, `.hint`, `.err` with `aria-invalid` on the field
+
+## Form fields
+
+For any form in the new layout:
+
+- Put `FormFieldMixin` first in the bases of the Django form. `labels`, `hints` and `required_messages` hold the words by field name
+- Show a field with `{% include 'gigs/_field.html' with field=form.email %}`. The hint and the error are read aloud with the field, because Django connects them through `aria-describedby`. In a form with two columns wrap it in a `.full` to use both
+- Write `novalidate` on the form, so that the browser does not put its own bubbles in front of our messages. The server checks everything again and works without JavaScript
+- Load `fields.js` on the page. `showFieldErrors(form, {name: message})` shows messages from a JSON answer, `emptyFieldMessages(form)` finds required fields left empty
+- `.form.one` is a form with one narrow column, `.choices` a row of radio buttons
 
 ## Browser scripts
 

@@ -159,6 +159,12 @@ html:has(dialog[open]) { overflow: hidden; }
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 600; justify-self: start; cursor: pointer; }
 .check input { width: 24px; height: 24px; accent-color: var(--ink); }
 
+.form.one { grid-template-columns: minmax(0, 30rem); gap: 24px; }
+.form fieldset { border: 0; min-width: 0; }
+.form legend { font-weight: 600; }
+.choices { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.check[hidden], .form:has(#radio-musician:checked) #band-name-field { display: none; }
+
 .foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 96px; padding-bottom: 40px; color: var(--soft); font-size: .9375rem; }
 
 @media (min-width: 960px) {

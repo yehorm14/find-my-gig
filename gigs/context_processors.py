@@ -1,4 +1,5 @@
 from functools import partial
+from urllib.parse import urlencode
 
 from django.urls import reverse
 
@@ -63,6 +64,10 @@ BAND_MENU = (
     ('Profile', 'gigs:my_profile'),
 )
 ADMIN_MENU = (('Admin', 'admin:index'),)
+NO_RETURN_ROUTES = frozenset((
+    'gigs:home', 'gigs:login', 'gigs:signup', 'gigs:password_reset', 'gigs:password_reset_done',
+    'gigs:password_reset_confirm', 'gigs:password_reset_complete',
+))
 
 
 def menu(request):
@@ -76,8 +81,9 @@ def menu(request):
 def _menu_entries(request):
     entries = []
     for label, route in PUBLIC_MENU + _personal_menu(request.user):
-        url = reverse(route)
-        entries.append({'label': label, 'url': url, 'is_current': url == request.path})
+        path = reverse(route)
+        url = _sign_in_url(request) if route == 'gigs:login' else path
+        entries.append({'label': label, 'url': url, 'is_current': path == request.path})
     return entries
 
 
@@ -90,3 +96,24 @@ def _personal_menu(user):
     if hasattr(user, 'band'):
         return BAND_MENU + admin_menu
     return admin_menu
+
+
+def sign_in(request):
+    """
+    Globally injects 'sign_in_url', the login address that leads back to this
+    page. The login view decides whether that address is safe to open.
+    """
+    return {'sign_in_url': partial(_sign_in_url, request)}
+
+
+def _sign_in_url(request):
+    path = reverse('gigs:login')
+    came_from = _page_to_return_to(request)
+    return f'{path}?{urlencode({"next": came_from})}' if came_from else path
+
+
+def _page_to_return_to(request):
+    match = request.resolver_match
+    if match and match.view_name in NO_RETURN_ROUTES:
+        return request.POST.get('next') or request.GET.get('next')
+    return request.get_full_path() if request.method == 'GET' else None
