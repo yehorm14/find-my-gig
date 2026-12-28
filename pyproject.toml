@@ -57,7 +57,7 @@ type = "layers"
 layers = [
     "gigs.urls",
     "gigs.views | gigs.directory | gigs.demo | gigs.admin",
-    "gigs.reviews | gigs.forms | gigs.pagination | gigs.context_processors",
+    "gigs.reviews | gigs.forms | gigs.gig_filters | gigs.pagination | gigs.context_processors",
     "gigs.models",
 ]
 

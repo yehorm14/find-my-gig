@@ -6,7 +6,8 @@ What exists, and where. Look here before writing something new: if a part alread
 
 | Part | What it does | Code | Tests |
 |---|---|---|---|
-| Browse gigs | Home, gig list with filters, gig page. Past gigs are hidden | `gigs/views.py#gig_listings`, `gigs/views.py#gig_detail`, `gigs/views.py#_open_gigs` | `gigs/tests/test_views.py`, `gigs/tests/test_listing_polish.py`, `gigs/tests/test_saved_state.py` |
+| Browse gigs | Home, gig list with filters, gig page. Past gigs are hidden | `gigs/views.py#gig_listings`, `gigs/views.py#gig_detail` | `gigs/tests/test_views.py`, `gigs/tests/test_listing_polish.py`, `gigs/tests/test_saved_state.py` |
+| Gig filters | Which gigs the list shows, the count for each instrument, the cities to choose from, which gigs are open | `gigs/gig_filters.py#gigs_for_any_instrument`, `gigs/gig_filters.py#count_by_instrument`, `gigs/gig_filters.py#open_gigs` | `gigs/tests/test_gig_filters.py` |
 | Apply, withdraw, bookmark | JSON actions on one gig. New ones use the `listing_action` wrapper | `gigs/views.py#listing_action`, `gigs/views.py#apply_gig`, `gigs/views.py#withdraw_gig`, `gigs/views.py#save_gig` | `gigs/tests/test_views.py` |
 | Manage gigs | A band posts and deletes gigs, accepts and declines applicants | `gigs/views.py#create_gig_listing`, `gigs/views.py#delete_listing`, `gigs/views.py#_set_application_status` | `gigs/tests/test_views.py` |
 | Dashboards | The signed-in pages for musicians and bands | `gigs/views.py#dashboard` | `gigs/tests/test_views.py` |
