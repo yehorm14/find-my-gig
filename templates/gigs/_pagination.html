@@ -1,16 +1,16 @@
 {% if page_obj.has_other_pages %}
-<nav aria-label="Page navigation" class="mt-5">
-    <ul class="pagination justify-content-center">
+<nav aria-label="Page navigation">
+    <ul class="pagination">
         {% if page_obj.has_previous %}
-        <li class="page-item"><a class="page-link" href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}{{ page_anchor }}">Previous</a></li>
+        <li class="page-item"><a href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}{{ page_anchor }}">Previous</a></li>
         {% else %}
-        <li class="page-item disabled"><span class="page-link">Previous</span></li>
+        <li class="page-item"><span>Previous</span></li>
         {% endif %}
-        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        <li class="page-item"><span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
         {% if page_obj.has_next %}
-        <li class="page-item"><a class="page-link" href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}{{ page_anchor }}">Next</a></li>
+        <li class="page-item"><a href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}{{ page_anchor }}">Next</a></li>
         {% else %}
-        <li class="page-item disabled"><span class="page-link">Next</span></li>
+        <li class="page-item"><span>Next</span></li>
         {% endif %}
     </ul>
 </nav>

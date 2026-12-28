@@ -40,8 +40,8 @@ What exists, and where. Look here before writing something new: if a part alread
 | Account forms | Checks on sign-up, login and reset forms before sending, and the show password box | `static/find_my_gig/js/auth.js` | `gigs/tests/js/fields.test.js` |
 | Form fields | Label, hint and error of one field. Focus on the first wrong one. See [Form fields](#form-fields) | `templates/gigs/_field.html`, `gigs/forms.py#FormFieldMixin`, `static/find_my_gig/js/fields.js#showFieldErrors` | `gigs/tests/test_account_pages.py`, `gigs/tests/js/fields.test.js` |
 | Way back after signing in | The login address that leads back to the page the person is on, for every "Sign in" link. Plain on the account pages, on a page that does not exist, and on the start page before anything is chosen. In the menu it is a `data-live` part, so it follows the filters of a list, and `pointSignInHere` in `list_page.js` keeps it in step with the open gig, band or musician | `gigs/context_processors.py#sign_in`, `static/find_my_gig/js/list_page.js#pointSignInHere` | `gigs/tests/test_account_pages.py`, `gigs/tests/test_gig_details.py`, `gigs/tests/test_directory.py`, `gigs/tests/js/gig_details.test.js`, `gigs/tests/js/directory.test.js` |
-| Error pages | 404 in the new layout, answered by `page_not_found`. 500 is one plain file that needs no database, no context and no other file. The page for a refused form (CSRF) needs the stylesheet but no context | `gigs/views.py#page_not_found`, `templates/404.html`, `templates/500.html`, `templates/403_csrf.html` | `gigs/tests/test_account_pages.py` |
-| New layout | Head band, side menu, demo banner, messages and footer of the redesign. See [The new layout](#the-new-layout) | `templates/gigs/layout.html`, `templates/gigs/_menu.html`, `static/find_my_gig/css/site.css`, `static/find_my_gig/js/menu.js` | `gigs/tests/test_layout.py`, `gigs/tests/js/menu.test.js` |
+| Error pages | 404 in the layout, answered by `page_not_found`. 500 is one plain file that needs no database, no context and no other file. The page for a refused form (CSRF) needs the stylesheet but no context | `gigs/views.py#page_not_found`, `templates/404.html`, `templates/500.html`, `templates/403_csrf.html` | `gigs/tests/test_account_pages.py` |
+| Layout | Head band, side menu, demo banner, messages and footer of every page. See [The layout](#the-layout) | `templates/gigs/layout.html`, `templates/gigs/_menu.html`, `static/find_my_gig/css/site.css`, `static/find_my_gig/js/menu.js` | `gigs/tests/test_layout.py`, `gigs/tests/js/menu.test.js` |
 | Dialogs | Opens a `<dialog>` above the page, keeps Tab inside, returns focus. For the menu and for sheets | `static/find_my_gig/js/modal.js#createModal` | `gigs/tests/js/menu.test.js` |
 | Going back | Loads a page again when the back or forward button leads to it, except a page that answers a form, because that would send the form twice. Also the `data-go-back` links | `static/find_my_gig/js/history.js` | `gigs/tests/js/menu.test.js` |
 | Gig details | One template for the panel beside the list, the sheet and the full page. `_details_of` decides what each person sees and may press | `templates/gigs/_gig_details.html`, `gigs/views.py#_details_of` | `gigs/tests/test_gig_details.py`, `gigs/tests/js/gig_page.test.js` |
@@ -52,13 +52,12 @@ What exists, and where. Look here before writing something new: if a part alread
 | Unsaved links | Links added or removed before the profile is saved | `static/find_my_gig/js/media_state.js#createMediaState` | `gigs/tests/js/profile.test.js` |
 | What may be a link | Only http and https addresses. Use it wherever an address of a person is shown | `gigs/forms.py#is_web_link` | `gigs/tests/test_my_profile.py`, `gigs/tests/test_directory.py` |
 | Picture upload | The limit of 5 MB and the check that a file is a picture | `gigs/forms.py#PictureField` | `gigs/tests/test_my_profile.py` |
-| Navigation, old pages | Menu, sign-out question | `static/find_my_gig/js/navbar.js` | |
 
-## The new layout
+## The layout
 
-The redesign (#78) moves the pages one at a time from `templates/gigs/base.html` with Bootstrap and `style.css` to `templates/gigs/layout.html` with `site.css`. A page uses one or the other, never both. The gigs page, the page of one gig, the bands and musicians with their profiles, your own profile, both review forms, Post a gig, the read-only demo page, the account pages and the 404 page have moved. The reasons are in [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md).
+Every page extends `templates/gigs/layout.html` and loads one stylesheet, `site.css`. Nothing comes from another site, except a Google map that somebody asked for. The reasons are in [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md).
 
-To move a page, extend `gigs/layout.html` and fill these blocks:
+For a new page, extend `gigs/layout.html` and fill these blocks:
 
 - `title_block`: Page title, without the site name
 - `heading`: The words in the green head band
@@ -100,7 +99,7 @@ Put the button inside a `.detail` that has `data-item-id` or is inside one, give
 
 ## Form fields
 
-For any form in the new layout:
+For any form:
 
 - Put `FormFieldMixin` first in the bases of the Django form. `labels`, `hints` and `required_messages` hold the words by field name
 - Show a field with `{% include 'gigs/_field.html' with field=form.email %}`. The hint and the error are read aloud with the field, because Django connects them through `aria-describedby`. In a form with two columns wrap it in a `.full` to use both

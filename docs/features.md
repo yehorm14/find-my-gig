@@ -201,8 +201,6 @@ With `DEBUG=true` Django shows its own error pages instead. Stop the server and 
 
 ### Use the side menu
 
-The profile pages do not have the new layout yet. They still show the old navigation.
-
 - Open: http://127.0.0.1:8000/
 - Do: press the round button with three dots at the top right
 - Expect: a panel from the right with Gigs, Bands, Musicians, Sign in and Sign up. Gigs is marked as the current page

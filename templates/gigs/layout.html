@@ -6,7 +6,7 @@
     <title>{% block title_block %}{% endblock %} | Find My Gig</title>
     <link href="{% static 'find_my_gig/css/site.css' %}" rel="stylesheet">
   </head>
-  <body class="{% if user.is_authenticated %}user-logged-in{% endif %}"{% if request.method == 'GET' %} data-reload-on-return{% endif %}>
+  <body{% if request.method == 'GET' %} data-reload-on-return{% endif %}>
     <a class="skip" href="#main">Skip to content</a>
     {% include 'gigs/_menu.html' %}
 

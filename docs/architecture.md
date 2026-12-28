@@ -21,7 +21,7 @@ Exact versions are in `requirements.txt` and `requirements-dev.txt`.
 | Server | gunicorn, WhiteNoise | Hashed static files outside debug mode and tests |
 | Images, HTTP, config | Pillow, requests, python-dotenv | requests is used for geocoding and sample pictures |
 | Database | SQLite | No `DATABASE_URL` support |
-| Frontend | Own stylesheet and fonts for pages in the new layout, Bootstrap 5.3 from a CDN for the others, vanilla JavaScript | No build step. [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md) |
+| Frontend | Own stylesheet and fonts, vanilla JavaScript | No build step. [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md) |
 
 ## Outside services
 
