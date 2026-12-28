@@ -1,6 +1,6 @@
 # Sign in
 
-Every Sign in link carries the address of the page it is on. Only the login view decides whether to open that address, and it uses Django's own check, so a link made by someone else cannot send a person to another site.
+A Sign in link carries the address of the page it is on, except on the start page and the account pages, which are no use after signing in. Only the login view decides whether to open that address, and it uses Django's own check, so a link made by someone else cannot send a person to another site.
 
 ```mermaid
 sequenceDiagram
