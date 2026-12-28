@@ -28,6 +28,8 @@ from gigs.gig_filters import (
     NO_FILTERS,
     cities_with_open_gigs,
     count_by_instrument,
+    describe_applicants,
+    describe_closing_day,
     describe_gigs,
     gigs_for_any_instrument,
     read_gig_filters,
@@ -36,7 +38,7 @@ from gigs.gig_filters import (
 )
 from gigs.models import Application, Band, BandInterest, Listing, MediaLink, Musician, Review
 from gigs.pagination import paginate_list
-from gigs.reviews import ReviewForm, gig_review_problem, musician_review_problem
+from gigs.reviews import RATINGS, ReviewForm, gig_review_problem, musician_review_problem
 
 # Set up a logger for tracking issues in production
 logger = logging.getLogger(__name__)
@@ -78,7 +80,8 @@ def gig_listings(request):
     else:
         gigs_queryset = gigs_queryset.order_by('deadline', 'id')
     
-    gigs_page, page_query = paginate_list(request, gigs_queryset)
+    gigs_page, page_query = paginate_list(request, gigs_queryset, leave_out=['gig'])
+    chosen_gig = _chosen_gig(request) or next(iter(gigs_page), None)
 
     context = {
         'gigs': gigs_page,
@@ -97,34 +100,54 @@ def gig_listings(request):
         'show_past': filters.show_past,
         'is_filtered': filters != NO_FILTERS,
         'is_musician': hasattr(request.user, 'musician'),
+        'chosen_gig': chosen_gig,
     }
+    if chosen_gig:
+        context.update(_details_of(chosen_gig, request.user))
 
     return render(request, 'gigs/gig_listings.html', context)
 
-def gig_detail(request, gig_id):
-    """Shows the full details of a single gig, including the Google Map."""
-    listing = get_object_or_404(Listing, id=gig_id)
-    has_applied = False
-    is_bookmarked = False
-    has_reviewed = False 
-    can_review = False
-    
-    if request.user.is_authenticated:
-        has_applied = listing.applications_received.filter(applicant=request.user).exists()
-        is_bookmarked = listing.bookmarks.filter(id=request.user.id).exists()
-        has_reviewed = Review.objects.filter(reviewer=request.user, listing=listing).exists()
-        can_review = gig_review_problem(request.user, listing) is None
 
-    context = {
-        'listing': listing, 
+def gig_detail(request, gig_id):
+    """The page of one gig. The gig list shows the same details beside the list."""
+    listing = get_object_or_404(Listing.objects.select_related('band'), id=gig_id)
+    return render(request, 'gigs/gig_detail.html', {'listing': listing, **_details_of(listing, request.user)})
+
+
+def _chosen_gig(request):
+    """The gig named by ?gig=, also when the filters leave it out. A gig that is gone is reported."""
+    try:
+        gig_id = int(request.GET.get('gig', ''))
+    except ValueError:
+        return None
+    gig = Listing.objects.select_related('band').filter(pk=gig_id).first()
+    if gig is None:
+        messages.error(request, 'This gig is no longer there.')
+    return gig
+
+
+def _details_of(gig, user):
+    """What gigs/_gig_details.html shows this user about one gig."""
+    today = timezone.localdate()
+    applicants = gig.applications_received
+    has_applied = user.is_authenticated and applicants.filter(applicant=user).exists()
+    is_own_gig = gig.band.user_id == user.pk
+    is_open = gig.deadline >= today
+    can_act = not is_own_gig and (hasattr(user, 'musician') or not user.is_authenticated)
+    return {
+        'gig': gig,
+        'closing_day': describe_closing_day(gig.deadline, today),
+        'applicants': describe_applicants(applicants.count(), has_applied),
+        'is_open': is_open,
+        'is_own_gig': is_own_gig,
         'has_applied': has_applied,
-        'is_bookmarked': is_bookmarked,
-        'has_reviewed': has_reviewed,
-        'can_review': can_review,
-        'google_maps_frontend_key': settings.GOOGLE_MAPS_FRONTEND_KEY, 
+        'can_apply': can_act and is_open and not has_applied,
+        'can_save': can_act,
+        'is_saved': user.is_authenticated and gig.bookmarks.filter(id=user.id).exists(),
+        'has_reviewed': user.is_authenticated and Review.objects.filter(reviewer=user, listing=gig).exists(),
+        'can_review': user.is_authenticated and gig_review_problem(user, gig) is None,
+        'google_maps_frontend_key': settings.GOOGLE_MAPS_FRONTEND_KEY,
     }
-    
-    return render(request, 'gigs/gig_detail.html', context)
 
 # ==============================================================================
 # --- 2. USER DASHBOARD & MANAGEMENT ---
@@ -683,6 +706,7 @@ def submit_review(request, gig_id):
         'listing': listing,
         'target_user': target_user,
         'form': form,
+        'ratings': RATINGS,
     }
     return render(request, 'gigs/gig_review.html', context, status=status)
 

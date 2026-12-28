@@ -4,12 +4,11 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from django.contrib.auth.models import User
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 
 from gigs.gig_filters import describe_deadline
-from gigs.models import Application, Musician
+from gigs.models import Application
 from gigs.tests.test_gig_filters import CHOICE_VALUES, GigFilterTestCase
 
 CHECKED = re.compile(r'<input type="(?:radio|checkbox)" name="(\w+)" value="([^"]*)" checked>')
@@ -145,7 +144,7 @@ class RowTests(GigFilterTestCase):
             self.client.force_login(user)
         html = self.open_page(**query).content.decode()
         items = re.findall(r'<li>.*?</li>', html, re.DOTALL)
-        return next(item for item in items if f'id="gig-{gig.id}"' in item)
+        return next(item for item in items if f'id="row-{gig.id}"' in item)
 
     def test_a_row_opens_the_gig_and_escapes_its_words(self):
         gig = self.add_gig(title='<b>Loud</b>', location='SWG3, Glasgow', is_urgent=True)
@@ -159,31 +158,13 @@ class RowTests(GigFilterTestCase):
     def test_a_place_without_a_city_is_shown_as_written(self):
         self.assertIn('Band, TBC', self.row(self.add_gig(location='TBC')))
 
-    def test_a_musician_can_apply_and_withdraw(self):
-        gig = self.add_gig()
-        self.assertRegex(self.row(gig, self.musician_user), r'<button[^>]*apply-btn[^>]*>Apply</button>')
+    def test_an_applied_gig_says_so_and_the_row_has_no_buttons(self):
+        gig = self.add_gig(is_urgent=True)
+        self.musician_user.saved_gigs.add(gig)
         Application.objects.create(applicant=self.musician_user, listing=gig)
-        row = self.row(gig)
-        self.assertRegex(row, r'<button[^>]*withdraw-btn[^>]*>Withdraw</button>')
+        row = self.row(gig, self.musician_user)
         self.assertIn('<b>Applied</b>', row)
-        self.assertNotIn('Leave a review', row)
-
-    def test_an_accepted_musician_can_leave_a_review(self):
-        gig = self.add_gig()
-        Application.objects.create(applicant=self.musician_user, listing=gig, status=Application.ACCEPTED)
-        self.assertIn(reverse('gigs:submit_review', args=[gig.id]), self.row(gig, self.musician_user))
-
-    def test_a_closed_gig_can_be_withdrawn_from_but_not_applied_to(self):
-        gig = self.add_gig(deadline=self.today - datetime.timedelta(days=1))
-        self.assertNotIn('<button', self.row(gig, self.musician_user, show_past='1'))
-        Application.objects.create(applicant=self.musician_user, listing=gig)
-        self.assertIn('withdraw-btn', self.row(gig, show_past='1'))
-
-    def test_nobody_applies_to_their_own_gig(self):
-        gig = self.add_gig()
-        self.assertNotIn('<button', self.row(gig, self.band_user))
-        Musician.objects.create(user=self.band_user)
-        self.assertNotIn('<button', self.row(gig, User.objects.get(pk=self.band_user.pk)))
+        self.assertNotIn('<button', row)
 
     def test_a_saved_gig_says_so(self):
         gig = self.add_gig()

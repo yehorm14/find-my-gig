@@ -37,7 +37,8 @@ function readJson(response) {
 const statusTimers = {};
 
 /**
- * Displays a temporary status message on the screen. A new message gets its full time.
+ * Displays a status message on the screen. An error stays until clearStatusMessages or the next message,
+ * anything else goes after a while. A new message gets its full time.
  */
 function showStatusMessage(elementId, message, type) {
     const messageDiv = document.getElementById(elementId);
@@ -47,11 +48,54 @@ function showStatusMessage(elementId, message, type) {
         messageDiv.style.display = 'block';
 
         clearTimeout(statusTimers[elementId]);
-        statusTimers[elementId] = setTimeout(function () {
-            messageDiv.style.display = 'none';
-            messageDiv.textContent = '';
+        statusTimers[elementId] = type === 'error' ? null : setTimeout(function () {
+            hideStatusMessage(elementId);
         }, 3000);
     }
+}
+
+function hideStatusMessage(elementId) {
+    const messageDiv = document.getElementById(elementId);
+    clearTimeout(statusTimers[elementId]);
+    messageDiv.style.display = 'none';
+    messageDiv.textContent = '';
+}
+
+/**
+ * Takes away every status message. Call it when a person starts something new.
+ */
+function clearStatusMessages() {
+    Object.keys(statusTimers).forEach(hideStatusMessage);
+}
+
+/**
+ * Shows a status message where it can be seen and heard: in the open dialog if it has a message area,
+ * otherwise in the page. What is behind an open dialog is hidden from screen readers.
+ */
+function showMessage(message, type) {
+    const area = document.querySelector('dialog[open] .messages > [id]');
+    showStatusMessage(area ? area.id : 'status-message', message, type);
+}
+
+const FAILURE_SENTENCES = {
+    already_applied: 'You have already applied for this gig.',
+    deadline_passed: 'Applications for this gig have closed.',
+    demo_read_only: 'This is a read-only demo: changes are not saved.',
+    message_too_long: 'Your message is too long.',
+    not_a_band: 'Only bands can do this.',
+    not_a_musician: 'Only musicians can apply for gigs.',
+    not_found: 'This is no longer there. It may have been removed.',
+    own_gig: 'You cannot apply for your own gig.',
+};
+
+/**
+ * The sentence for a failure answer {success: false, error: code, message: text}. A text from the server
+ * comes first. A few answers carry a sentence as their code. An unknown code is never shown.
+ */
+function failureMessage(answer) {
+    if (answer.message) return answer.message;
+    if (Object.hasOwn(FAILURE_SENTENCES, answer.error)) return FAILURE_SENTENCES[answer.error];
+    return /\s.*\.$/.test(answer.error) ? answer.error : 'Something went wrong. Please try again.';
 }
 
 /**

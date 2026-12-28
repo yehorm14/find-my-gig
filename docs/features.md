@@ -29,17 +29,27 @@ The sample gigs close 1 to 60 days after the data was made.
 - Open: http://127.0.0.1:8000/ signed out. Signed in, open http://127.0.0.1:8000/gigs/
 - Do: drag the glass to Drums, or tap the drum kit, swipe the stage, or press Tab until the glass has a ring and then the right arrow key
 - Expect: the list, the heading ("6 gigs need a drummer") and the address change without a new page. The soonest deadline comes first
-- Also try: a city, Urgent and Show past gigs, which combine and change the numbers on the slide. With Show past gigs the heading reads "gigs for a drummer, past ones included". Reload, open the address in another browser, or open a gig and go back: the filters are kept. Other with Urgent shows an empty list with Show all gigs. Signed in as `musician_1`, Yours shows gigs applied to or bookmarked, and each row has Apply or Withdraw. On a phone, a thumb that starts on the glass and moves up scrolls the page. With more contrast or less transparency switched on in the device settings, the glass is solid white with dark words. With JavaScript switched off, choose and press Show gigs. `?date=nonsense` in the address is ignored
+- Also try: a city, Urgent and Show past gigs, which combine and change the numbers on the slide. With Show past gigs the heading reads "gigs for a drummer, past ones included". Reload, open the address in another browser, or open a gig and go back: the filters are kept. Other with Urgent shows an empty list with Show all gigs. Signed in as `musician_1`, Yours shows gigs applied to or bookmarked. On a phone, a thumb that starts on the glass and moves up scrolls the page. With more contrast or less transparency switched on in the device settings, the glass is solid white with dark words. With JavaScript switched off, choose and press Show gigs. `?date=nonsense` in the address is ignored
 - Code: `gigs/views.py#gig_listings`, `gigs/gig_filters.py`, `static/find_my_gig/js/gig_list.js`, `static/find_my_gig/js/slide.js`
 - Diagram: [Filter the gig list](diagrams/filter-gigs.md)
 
-### Apply for a gig
+### Open a gig
 
-- Open: http://127.0.0.1:8000/gigs/7/ signed in as `musician_1`
-- Do: press Apply Now
-- Expect: "Application submitted!", and the button becomes Withdraw Application, also after a reload
-- Also try: signed out, the button leads to the login page and back. A band sees no button, and the server refuses it with 403
-- Code: `gigs/views.py#apply_gig`, `static/find_my_gig/js/gigs.js`
+- Open: http://127.0.0.1:8000/gigs/ in a window at least 960 px wide, then again in one narrower than that
+- Do: press a row
+- Expect: in the wide window the row is marked and the gig is shown on the right, where the first gig was before. In the narrow one the gig comes up from the bottom as a sheet. The address gets `gig=` and the number of the gig
+- Also try: reload, which shows the same gig. In the narrow window close the sheet with Escape, the round button, a press beside it and the back button: the list keeps its filters and its place, and the focus is on the row again. Open a row in a new tab, or with JavaScript switched off: it is a full page with everything on it. Change a filter while a gig is open: the gig stays if the list still has it, otherwise the first gig is shown. Make the window narrower than 960 px while a gig is chosen: it moves to the sheet. Stop the app and press a row: "Could not load this gig. Please try again.", and the gig from before stays. With the keyboard, Enter on a row in the wide window moves to the details, and Escape returns to the row
+- Map: it is shown only when `GOOGLE_MAPS_FRONTEND_KEY` is set and the gig has coordinates. Otherwise there is no box for it
+- Code: `gigs/views.py#gig_listings`, `gigs/views.py#gig_detail`, `static/find_my_gig/js/gig_list.js`, `static/find_my_gig/js/gig_panel.js`
+- Diagram: [Open a gig from the list](diagrams/gig-details.md)
+
+### Apply for a gig, and bookmark it
+
+- Open: http://127.0.0.1:8000/gigs/7/ signed in as `musician_1`. The same buttons are on http://127.0.0.1:8000/gigs/?gig=7, beside the list and in the sheet
+- Do: press Apply, then Save
+- Expect: "Application submitted!" and "Gig saved!". The buttons become Withdraw application and Saved, and Applied counts you, such as "You and 2 others". On the list the row says Applied. All of it is the same after a reload
+- Also try: Withdraw application, which asks first, and Saved, which removes the bookmark. Signed out, Apply and Save lead to the login page and back to this gig. A band sees neither button, and the server refuses it with 403. Apply in one tab and then in another: "You have already applied for this gig."
+- Code: `gigs/views.py#apply_gig`, `gigs/views.py#save_gig`, `static/find_my_gig/js/gigs.js`
 - Diagram: [Apply](diagrams/apply.md)
 
 ### Accept or decline a musician
@@ -63,9 +73,9 @@ The sample gigs close 1 to 60 days after the data was made.
 ### Review a gig
 
 - Open: http://127.0.0.1:8000/gigs/7/ signed in as `musician_1`, after `band_user_1` accepted the application
-- Do: press Leave a Review, choose a rating, write a comment and press Submit Review
-- Expect: "Your review has been successfully published!" on the gig page
-- Also try: a second review, and a review without an accepted application. Both are refused with a message
+- Do: press Leave a review, choose a rating, write a review and press Send review
+- Expect: "Your review has been successfully published!" on the gig page, which now says "You reviewed this gig."
+- Also try: sending it empty, which shows an error under each field and puts the cursor in the first one. A second review, and a review without an accepted application, at http://127.0.0.1:8000/gigs/7/gig_review/ : both are refused with a message
 - Code: `gigs/views.py#submit_review`, `gigs/reviews.py#gig_review_problem`
 - Diagram: [Review](diagrams/review.md)
 
@@ -80,7 +90,7 @@ The sample gigs close 1 to 60 days after the data was made.
 
 ### Use the side menu
 
-The gigs page and the read-only demo page have the new layout so far.
+The gigs page, the page of one gig, the gig review form and the read-only demo page have the new layout so far.
 
 - Open: http://127.0.0.1:8000/
 - Do: press the round button with three dots at the top right
@@ -92,7 +102,7 @@ The gigs page and the read-only demo page have the new layout so far.
 ### Look around the read-only demo
 
 - Open: http://127.0.0.1:8000/ after starting the app with `DEMO_MODE=true` exported as well
-- Do: press Try as musician in the banner, open gig 7 and press Apply Now
+- Do: press Try as musician in the banner, open gig 7 and press Apply
 - Expect: the musician dashboard first, then a message that this is a read-only demo. Nothing is saved
 - Also try: signing up or logging in with a password. Both show the read-only page with status 403, and Go back returns to the form
 - Code: `gigs/demo.py#ReadOnlyDemoMiddleware`, `gigs/demo.py#demo_start`
