@@ -232,29 +232,6 @@ def my_listings(request):
 
 
 @login_required
-def my_profile(request):
-    """
-    Shows the user's editable profile settings.
-    """
-    if hasattr(request.user, 'musician'):
-        context = {
-            'profile': request.user.musician,
-            'profile_type': 'musician',
-            'media_links': request.user.musician.media_links.all()
-        }
-        return render(request, 'gigs/my_profile_musician.html', context)
-        
-    elif hasattr(request.user, 'band'):
-        context = {
-            'profile': request.user.band,
-            'profile_type': 'band',
-            'media_links': []
-        }
-        return render(request, 'gigs/my_profile_band.html', context)
-        
-    return redirect('gigs:home')
-
-@login_required
 def my_reach_outs(request):
     """View for a Band to see the musicians they have contacted."""
     
@@ -416,7 +393,7 @@ def update_profile(request):
             if is_musician:
                 profile = user.musician
                 profile.bio = cleaned['about']
-                if cleaned['age'] is not None:
+                if 'age' in data:
                     profile.age = cleaned['age']
                 profile.instruments = cleaned['instruments']
                 if cleaned['profile_picture']:
@@ -427,9 +404,8 @@ def update_profile(request):
                 # alongside the existing ones.
                 if cleaned['delete_media']:
                     MediaLink.objects.filter(musician=profile, id__in=cleaned['delete_media']).delete()
-                # Created one by one so each new link's id can be returned to the page.
-                saved_links = [MediaLink.objects.create(musician=profile, url=url)
-                               for url in cleaned['media_links']]
+                # Saved one by one so each link's id can be returned to the page.
+                saved_links = [_link_of(profile, url) for url in cleaned['media_links']]
             else:
                 profile = user.band
                 profile.bio = cleaned['about']
@@ -448,6 +424,11 @@ def update_profile(request):
     return json_success(media_links=[{'id': link.id, 'url': link.url} for link in saved_links])
 
 
+def _link_of(musician, url):
+    """The saved link with this address. A page that got no answer sends its links again, which must not double them."""
+    return musician.media_links.filter(url=url).first() or MediaLink.objects.create(musician=musician, url=url)
+
+
 @json_login_required
 def delete_account(request):
     """Permanently deletes the logged-in user and their cascaded profile."""
@@ -455,6 +436,7 @@ def delete_account(request):
         user = request.user
         logout(request)
         user.delete()
+        messages.success(request, 'Your account was deleted.')
         return json_success()
     return json_error('Invalid request method', 405)
 

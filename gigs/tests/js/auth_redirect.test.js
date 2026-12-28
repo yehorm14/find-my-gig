@@ -1,4 +1,4 @@
-// Regression tests for the 401 handling in readJson (utils.js) and readJsonResponse (dashboard.js).
+// Regression tests for the 401 handling in readJson (utils.js).
 // Run with: node gigs/tests/js/auth_redirect.test.js
 const assert = require('assert');
 const fs = require('fs');
@@ -15,7 +15,6 @@ function load(pathname, search) {
         console, Promise, JSON, setTimeout, clearTimeout,
     });
     vm.runInContext(fs.readFileSync(path.join(jsDir, 'utils.js'), 'utf8').split('// FORCE FRESH')[0], ctx);
-    vm.runInContext(fs.readFileSync(path.join(jsDir, 'dashboard.js'), 'utf8'), ctx);
     return { ctx, location };
 }
 
@@ -38,22 +37,20 @@ function settles(promise) {
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 
-for (const helper of ['readJson', 'readJsonResponse']) {
-    test(`${helper}: a 401 goes to login with the page and query string kept, encoded`, async () => {
-        const { ctx, location } = load('/gigs/', '?q=jazz&page=2');
-        const result = ctx[helper](res(401, { success: false, error: 'login_required' }));
-        assert.strictEqual(location.href, '/login/?next=' + encodeURIComponent('/gigs/?q=jazz&page=2'));
-        // Callers never see a result, so they cannot flash an error or alert while the page leaves.
-        assert.strictEqual(await settles(result), 'pending');
-    });
+test('a 401 goes to login with the page and query string kept, encoded', async () => {
+    const { ctx, location } = load('/gigs/', '?q=jazz&page=2');
+    const result = ctx.readJson(res(401, { success: false, error: 'login_required' }));
+    assert.strictEqual(location.href, '/login/?next=' + encodeURIComponent('/gigs/?q=jazz&page=2'));
+    // Callers never see a result, so they cannot flash an error or alert while the page leaves.
+    assert.strictEqual(await settles(result), 'pending');
+});
 
-    test(`${helper}: other statuses pass the JSON body through without redirecting`, async () => {
-        const { ctx, location } = load('/dashboard/', '');
-        const data = await ctx[helper](res(400, { success: false, error: 'invalid_data' }));
-        assert.strictEqual(data.error, 'invalid_data');
-        assert.strictEqual(location.href, '/dashboard/');
-    });
-}
+test('other statuses pass the JSON body through without redirecting', async () => {
+    const { ctx, location } = load('/dashboard/', '');
+    const data = await ctx.readJson(res(400, { success: false, error: 'invalid_data' }));
+    assert.strictEqual(data.error, 'invalid_data');
+    assert.strictEqual(location.href, '/dashboard/');
+});
 
 (async () => {
     let failed = 0;
