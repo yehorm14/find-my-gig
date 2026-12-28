@@ -77,7 +77,7 @@ button, select, summary { cursor: pointer; }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .stage.no-gl canvas { visibility: hidden; }
 .wall { position: absolute; inset: 0 0 var(--band); touch-action: pan-y pinch-zoom; }
-.stage h1 { position: absolute; left: var(--edge); bottom: 196px; width: min(3.4em, 21vw); color: var(--ink); font-size: clamp(2.75rem, 4.8vw, 4.5rem); line-height: .94; pointer-events: none; }
+.stage h1 { position: absolute; left: var(--edge); bottom: min(196px, calc(100% - 92px - 2.82em)); width: min(3.4em, 21vw); color: var(--ink); font-size: clamp(2.75rem, 4.8vw, 4.5rem); line-height: .94; pointer-events: none; }
 .slide { position: absolute; left: var(--edge); right: var(--edge); bottom: 0; height: var(--pane); display: flex; pointer-events: none; }
 .slide label { position: relative; flex: 190 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
 .slide label:nth-child(1) { flex-grow: 330; }
