@@ -1,4 +1,3 @@
-// Regression tests for the 401 handling in readJson (utils.js).
 // Run with: node gigs/tests/js/auth_redirect.test.js
 const assert = require('assert');
 const fs = require('fs');
@@ -41,7 +40,6 @@ test('a 401 goes to login with the page and query string kept, encoded', async (
     const { ctx, location } = load('/gigs/', '?q=jazz&page=2');
     const result = ctx.readJson(res(401, { success: false, error: 'login_required' }));
     assert.strictEqual(location.href, '/login/?next=' + encodeURIComponent('/gigs/?q=jazz&page=2'));
-    // Callers never see a result, so they cannot flash an error or alert while the page leaves.
     assert.strictEqual(await settles(result), 'pending');
 });
 
