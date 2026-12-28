@@ -8,6 +8,11 @@ let lastPress = { at: -Infinity, key: '' };
 
 document.addEventListener('click', dropRepeatedPress, true);
 
+document.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-done]');
+    if (button) askAndSend(button, button.dataset.done);
+});
+
 document.addEventListener('keydown', function (event) {
     if (event.key === 'Enter' && event.repeat && event.target.closest('.detail button')) event.preventDefault();
 });
@@ -31,8 +36,13 @@ function isTooSoon() {
     return performance.now() - lastPress.at < repeatedPressTime;
 }
 
+/**
+ * Names the change that a control makes. Buttons inside one data-one-change, such as Accept and Decline
+ * for one applicant, change the same thing, so while one is on its way the other takes no press.
+ */
 function changeKey(control) {
-    return control.closest('[data-item-id]').dataset.itemId + ' ' + control.id;
+    const group = control.closest('[data-one-change]');
+    return control.closest('[data-item-id]').dataset.itemId + ' ' + (group ? group.dataset.oneChange : control.id);
 }
 
 function rememberPress(key) {
@@ -40,9 +50,18 @@ function rememberPress(key) {
 }
 
 /**
+ * Sends the change of a button, after a yes to the question in data-question if there is one.
+ */
+function askAndSend(button, done) {
+    if (!button.dataset.question || confirm(button.dataset.question)) sendChange(button, done);
+    else rememberPress(changeKey(button));
+}
+
+/**
  * Posts to data-url of a button, with body as JSON if there is one, and says done or the reason of a refusal.
  * Then it sends "details-changed" so that the page is loaded again and every part of it agrees with the
- * server. The page calls endChanges after that. Until then the button takes no press.
+ * server. The page calls endChanges after that. Until then the button takes no press. A button marked
+ * data-removes deletes the item it belongs to, and the page says done when that is no longer shown.
  */
 function sendChange(button, done, body) {
     const key = changeKey(button);
@@ -58,7 +77,10 @@ function sendChange(button, done, body) {
     .then(res => readJson(res))
     .then(data => {
         changes.set(key, 'answered');
-        if (data.success) {
+        if (data.success && 'removes' in button.dataset) {
+            const removed = { item: button.closest('[data-item-id]').dataset.itemId, done: done };
+            tellDetailsChanged('This was deleted, but the page could not be updated. Reload it to see the change.', removed);
+        } else if (data.success) {
             showMessage(done, 'success');
             tellDetailsChanged('This was saved, but the page could not be updated. Reload it to see the change.');
         } else {
@@ -87,6 +109,6 @@ function endChanges() {
     rememberPress(answered.includes(lastPress.key) ? lastPress.key : answered.at(-1));
 }
 
-function tellDetailsChanged(failure) {
-    document.dispatchEvent(new CustomEvent('details-changed', { detail: { failure: failure } }));
+function tellDetailsChanged(failure, removed) {
+    document.dispatchEvent(new CustomEvent('details-changed', { detail: { failure: failure, removed: removed } }));
 }

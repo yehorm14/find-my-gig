@@ -1,110 +1,41 @@
-{% extends 'gigs/base.html' %}
-{% load static %}
+{% extends 'gigs/layout.html' %}
 
-{% block title_block %}My Reviews | Find My Gig{% endblock %}
+{% block title_block %}Reviews{% endblock %}
+
+{% block heading %}Reviews{% endblock %}
+
+{% block head_extra %}
+<nav class="seg" aria-label="Show">
+  <a href="{% url 'gigs:my_reviews' %}"{% if not is_written %} aria-current="page"{% endif %}>About you</a>
+  <a href="{% url 'gigs:my_reviews' %}?show=written"{% if is_written %} aria-current="page"{% endif %}>Written by you</a>
+</nav>
+{% endblock %}
 
 {% block body_block %}
-<div class="container mt-5 px-4 px-md-5 mb-5">
-  
-  <div class="text-center mb-4">
-    <h1 class="display-4" style="font-weight: 800; color: #fff;">My <span class="gig-accent-text">Reviews</span></h1>
-    <p class="lead text-muted-custom">Manage your reputation and community feedback.</p>
+<div class="wrap pad mine">
+<div class="detail">
+  {% if reviews %}
+  <ul class="revs">
+    {% for review in reviews %}
+    {% if is_written %}{% include 'gigs/_review.html' with person=review.reviewee %}
+    {% else %}{% include 'gigs/_review.html' with person=review.reviewer %}{% endif %}
+    {% endfor %}
+  </ul>
+  {% include 'gigs/_pagination.html' %}
+  {% else %}
+  <div class="empty">
+    {% if is_musician %}
+    <p>{% if is_written %}Reviews you write show up here. You can review a gig once the band has accepted you.{% else %}What bands write about you shows up here. They can review you once they have accepted you for a gig.{% endif %}</p>
+    <a class="btn" href="{% if is_written %}{% url 'gigs:my_applications' %}{% else %}{% url 'gigs:gig_listings' %}{% endif %}">{% if is_written %}Your applications{% else %}Find gigs{% endif %}</a>
+    {% elif is_band %}
+    <p>{% if is_written %}Reviews you write show up here. You can review musicians once you have accepted them for a gig.{% else %}What musicians write about your gigs shows up here. They can review a gig once you have accepted them.{% endif %}</p>
+    <a class="btn" href="{% url 'gigs:my_listings' %}">Your gigs</a>
+    {% else %}
+    <p>Reviews show up here for musicians and bands. This account is neither.</p>
+    <a class="btn" href="{% url 'gigs:gig_listings' %}">Look at gigs</a>
+    {% endif %}
   </div>
-
-  <div class="row justify-content-center mb-5">
-      <div class="col-lg-8">
-          <ul class="nav nav-pills justify-content-center gap-4" id="reviewTabs" role="tablist">
-              <li class="nav-item" role="presentation">
-                  <button class="nav-link active rounded-pill px-4 py-2 border border-secondary" id="received-tab" data-bs-toggle="tab" data-bs-target="#received" type="button" role="tab" style="color: #fff; font-weight: 600;">
-                      📥 Received Reviews
-                  </button>
-              </li>
-              <li class="nav-item" role="presentation">
-                  <button class="nav-link rounded-pill px-4 py-2 border border-secondary" id="written-tab" data-bs-toggle="tab" data-bs-target="#written" type="button" role="tab" style="color: #fff; font-weight: 600;">
-                      ✍️ Reviews I've Written
-                  </button>
-              </li>
-          </ul>
-      </div>
-  </div>
-
-  <div class="row justify-content-center">
-    <div class="col-lg-8">
-      <div class="tab-content" id="reviewTabsContent">
-          
-        <div class="tab-pane fade show active" id="received" role="tabpanel">
-            {% for review in received_reviews %}
-              <div class="listing-card p-4 mb-4">
-                  <div class="d-flex justify-content-between align-items-start mb-3 border-bottom-accent pb-3">
-                      <div>
-                          <h5 style="font-weight: 700; color: #fff; margin-bottom: 0;">
-                              {% if review.reviewer.band %}
-                                  {{ review.reviewer.band.name }}
-                              {% else %}
-                                  {{ review.reviewer.first_name }} {{ review.reviewer.last_name }}
-                              {% endif %}
-                          </h5>
-                          <span class="text-muted-custom small">@{{ review.reviewer.username }}</span>
-                      </div>
-                      <div class="badge apply-btn rounded-pill px-3 py-2" style="font-size: 1rem;">
-                          {{ review.rating }} / 5 ⭐
-                      </div>
-                  </div>
-                  <div class="p-3 rounded" style="background-color: var(--bg-dark); border: 1px solid var(--border-dim);">
-                      <p class="description-text mb-0">"{{ review.comment }}"</p>
-                  </div>
-              </div>
-            {% empty %}
-              <div class="text-center py-5 border rounded" style="border-color: var(--border-dim) !important;">
-                  <h1 class="display-1 text-muted mb-3">⭐</h1>
-                  <h4 class="text-muted-custom">No reviews received yet.</h4>
-                  <p class="text-muted-custom mb-0">Apply for gigs and collaborate to build your reputation!</p>
-              </div>
-            {% endfor %}
-        </div>
-
-        <div class="tab-pane fade" id="written" role="tabpanel">
-            {% for review in written_reviews %}
-              <div class="listing-card p-4 mb-4">
-                  <div class="d-flex justify-content-between align-items-start mb-3 border-bottom-accent pb-3">
-                      <div>
-                          <p class="text-muted-custom small mb-1">You reviewed:</p>
-                          <h5 style="font-weight: 700; color: #fff; margin-bottom: 0;">
-                              {% if review.reviewee.band %}
-                                  {{ review.reviewee.band.name }}
-                              {% else %}
-                                  {{ review.reviewee.first_name }} {{ review.reviewee.last_name }}
-                              {% endif %}
-                          </h5>
-                          <span class="text-muted-custom small">@{{ review.reviewee.username }}</span>
-                      </div>
-                      <div class="badge apply-btn rounded-pill px-3 py-2" style="font-size: 1rem;">
-                          {{ review.rating }} / 5 ⭐
-                      </div>
-                  </div>
-                  <div class="p-3 rounded" style="background-color: var(--bg-dark); border: 1px solid var(--border-dim);">
-                      <p class="description-text mb-0">"{{ review.comment }}"</p>
-                  </div>
-              </div>
-            {% empty %}
-              <div class="text-center py-5 border rounded" style="border-color: var(--border-dim) !important;">
-                  <h1 class="display-1 text-muted mb-3">✍️</h1>
-                  <h4 class="text-muted-custom">You haven't written any reviews.</h4>
-                  <p class="text-muted-custom mb-0">Once you work with a band or musician, leave them feedback here!</p>
-              </div>
-            {% endfor %}
-        </div>
-
-      </div>
-    </div>
-  </div>
+  {% endif %}
 </div>
-
-<style>
-    .nav-pills .nav-link.active {
-        background-color: var(--accent-color) !important;
-        color: #000 !important;
-        border-color: var(--accent-color) !important;
-    }
-</style>
+</div>
 {% endblock %}

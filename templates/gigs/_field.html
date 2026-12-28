@@ -1,6 +1,11 @@
-<div class="field">
+{% if field.widget_type == 'checkbox' %}<label class="check">{{ field }}{{ field.label }}</label>
+{% else %}<div class="field">
   <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-  {{ field }}
+  {% if field.widget_type == 'select' %}<span class="select box">
+    {{ field }}
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>
+  </span>{% else %}{{ field }}{% endif %}
   {% if field.help_text %}<p class="hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}
   <p class="err" id="{{ field.auto_id }}_error"{% if not field.errors %} hidden{% endif %}>{{ field.errors|join:" " }}</p>
 </div>
+{% endif %}

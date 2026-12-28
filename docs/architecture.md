@@ -21,14 +21,14 @@ Exact versions are in `requirements.txt` and `requirements-dev.txt`.
 | Server | gunicorn, WhiteNoise | Hashed static files outside debug mode and tests |
 | Images, HTTP, config | Pillow, requests, python-dotenv | requests is used for geocoding and sample pictures |
 | Database | SQLite | No `DATABASE_URL` support |
-| Frontend | Own stylesheet and fonts for pages in the new layout, Bootstrap 5.3 from a CDN for the others, vanilla JavaScript | No build step. [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md) |
+| Frontend | Own stylesheet and fonts, vanilla JavaScript | No build step. [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md) |
 
 ## Outside services
 
 | Service | Used for | Configured by |
 |---|---|---|
 | Google Geocoding API | Map position of a gig, looked up when it is saved | `GOOGLE_MAPS_BACKEND_KEY` |
-| Google Maps JavaScript API | Maps on the gig page and My Applications, and on request in the gig details of the gigs page | `GOOGLE_MAPS_FRONTEND_KEY` |
+| Google Maps JavaScript API | Maps on the gig page, and on request in the gig details beside the lists of gigs | `GOOGLE_MAPS_FRONTEND_KEY` |
 | Gmail SMTP | Password reset emails | `EMAIL_USER`, `EMAIL_PASS` |
 | picsum.photos | Pictures for the sample data | `SEED_SKIP_IMAGES` to skip |
 | Render | Hosting | `render.yaml` |
@@ -46,4 +46,4 @@ All variables are explained in [DEPLOY.md](DEPLOY.md).
 - Sample gigs close 1 to 60 days after the data was made, and closed gigs are hidden. A site that runs for 60 days without a restart shows none.
 - `DEMO_MODE` is off unless it is set. `render.yaml` sets it, so removing that line makes the public site writable.
 - Saving a gig waits for Google for up to 5 seconds when a backend key is set.
-- `gigs/views.py` mixes pages and JSON actions in about 800 lines.
+- `gigs/views.py` mixes pages and JSON actions in about 850 lines.

@@ -1,0 +1,29 @@
+{% extends 'gigs/layout.html' %}
+{% load static %}
+
+{% block body_block %}
+<div class="wrap pad people mine">
+<div class="split" data-list-of="gig" data-address="{{ request.path }}">
+<div>
+{% block above_list %}{% endblock %}
+<div id="gigs-list" data-live data-focus-instead="says">
+  {% if rows %}
+  <ul class="rows">{% include 'gigs/_gig_rows.html' %}</ul>
+  {% include 'gigs/_pagination.html' with page_anchor='#gigs-list' %}
+  {% else %}
+  <div class="empty">{% block empty %}{% endblock %}</div>
+  {% endif %}
+</div>
+</div>
+{% block details %}{% include 'gigs/_details_panel.html' with kind='gig' details='gigs/_gig_details.html' chosen=chosen_gig %}{% endblock %}
+</div>
+</div>
+{% endblock %}
+
+{% block scripts_block %}
+    <script src="{% static 'find_my_gig/js/live_parts.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/details_panel.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/list_page.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/changes.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/gigs.js' %}"></script>
+{% endblock %}

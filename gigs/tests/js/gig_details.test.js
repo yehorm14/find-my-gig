@@ -106,6 +106,58 @@ test('when the gig of a pressed button is gone, the focus is not on a button of 
     }
 });
 
+test('a gig closed before the answer to its change arrives is still the one a wide window shows', async () => {
+    for (const isAnsweredFirst of [false, true]) {
+        const gigs = load({ first: FIRST, wide: false });
+        await openGig(gigs, '2');
+        if (isAnsweredFirst) gigs.changeItem();
+        gigs.sheet.close();
+        await tick(10);
+        if (!isAnsweredFirst) gigs.changeItem();
+        assert.strictEqual(gigs.requests.at(-1).to, '/gigs/?gig=2');
+        gigs.requests.at(-1).show({ ...showing('2'), says: 'changed' });
+        await tick();
+        gigs.resize(true);
+        assert.deepStrictEqual(gigs.shown(), { says: 'changed', gig: '2', marked: ['2'], address: '/gigs/', sheet: false });
+        gigs.resize(false);
+        assert.ok(!gigs.sheet.open);
+    }
+});
+
+test('a deleted gig is gone from the list, and that is said once it is, with the focus off every button', async () => {
+    for (const wide of [true, false]) for (const gig of ['1', '']) {
+        const gigs = load({ first: FIRST, wide });
+        await openGig(gigs, '2');
+        gigs.get('gig-apply').focus();
+        gigs.changeItem('Reload it.', { item: '2', done: 'Gig deleted.' });
+        assert.strictEqual(gigs.requests[1].to, '/gigs/');
+        assert.deepStrictEqual(gigs.messages, []);
+        gigs.requests[1].show({ says: 'fewer', rows: gig ? ['1', '3'] : [], gig });
+        await tick(10);
+        assert.deepStrictEqual(gigs.shown(), { says: 'fewer', gig, marked: wide && gig ? [gig] : [], address: '/gigs/', sheet: false });
+        assert.deepStrictEqual(gigs.messages, [['Gig deleted.', 'success']]);
+        assert.strictEqual(gigs.document.activeElement.id, wide && gig ? 'gig-title' : 'says');
+    }
+});
+
+test('a gig deleted after another one was opened leaves the other one open', async () => {
+    const gigs = load({ first: FIRST, wide: false });
+    await openGig(gigs, '3');
+    gigs.changeItem('', { item: '2', done: 'Gig deleted.' });
+    gigs.requests[1].show({ says: 'fewer', rows: ['1', '3'], gig: '3' });
+    await tick(10);
+    assert.deepStrictEqual(gigs.shown(), { says: 'fewer', gig: '3', marked: ['3'], address: '/gigs/?gig=3', sheet: true });
+    assert.deepStrictEqual(gigs.messages, [['Gig deleted.', 'success']]);
+});
+
+test('when the page cannot be loaded after a delete, the message says to reload', async () => {
+    const gigs = load({ first: FIRST });
+    gigs.changeItem('Reload it.', { item: '1', done: 'Gig deleted.' });
+    gigs.requests[0].fail(new TypeError('offline'));
+    await tick();
+    assert.deepStrictEqual(gigs.messages, [['Reload it.', 'error']]);
+});
+
 test('after a change the focus stays on the button of the same gig', async () => {
     const gigs = load({ first: showing('2'), address: '/gigs/?gig=2' });
     gigs.get('gig-save').focus();

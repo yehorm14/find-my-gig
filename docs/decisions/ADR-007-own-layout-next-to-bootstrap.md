@@ -23,5 +23,7 @@ The menu is a native `<dialog>`. Its `popover` attribute lets the browser open i
 ## Consequences
 A page uses one stylesheet or the other, never both. Without JavaScript the menu needs a browser with popover support: Chrome 114, Safari 17, Firefox 125 or newer. With JavaScript older browsers work too. `main` must not be released before #86.
 
+#86 removed `base.html`, `style.css` and Bootstrap, so `layout.html` and `site.css` are now the only layout and stylesheet.
+
 ## Advisor notes
 None yet.

@@ -20,7 +20,7 @@ A task is done when all of these hold:
 - A fix to a failing stage reruns that stage, not everything.
 - New behaviour gets a test; a bug fix gets a regression test that failed before the fix.
 - Tests must not touch the network. The custom runner (`find_my_gig/test_runner.py`) blocks sockets and `requests`; use `unittest.mock` for Google APIs and any other HTTP call.
-- The Node tests in `gigs/tests/js/` run from `test_dashboard_js.py`, `test_layout.py`, `test_gigs_page.py`, `test_gig_details.py` and `test_directory.py` and are skipped when `node` is missing; install Node locally if you change browser scripts.
+- The Node tests in `gigs/tests/js/` run from `test_dashboard_js.py`, `test_layout.py`, `test_gigs_page.py`, `test_gig_details.py`, `test_directory.py`, `test_post_gig.py` and `test_my_profile.py` and are skipped when `node` is missing; install Node locally if you change browser scripts.
 
 ## Code standards
 Look on [the map](map.md) before writing something new. Few comments: `devteam check` refuses new ones that only say what the code does. Reasons go in a decision record, runtime behaviour in a diagram.
@@ -32,7 +32,7 @@ Conventions found in the repo. `ruff check .` (config in `pyproject.toml`: pyfla
 - **Python:** PEP 8 style, 4-space indents, snake_case functions, PascalCase models, function-based views with docstrings. Imports grouped stdlib, Django, local. Use `logging.getLogger(__name__)`, not `print`.
 - **URLs:** named routes in the `gigs` namespace (`gigs:dashboard`); refer to them with `reverse()` and `{% url %}`, never hard-coded paths.
 - **JSON endpoints:** POST only, CSRF token sent in the `X-CSRFToken` header (see `static/find_my_gig/js/utils.js`), respond with `JsonResponse`. Check ownership in the query itself, scoped to the current user's band or musician, and answer 404 for anyone else.
-- **Templates:** new and moved pages extend `gigs/layout.html` ([blocks and classes](map.md#the-new-layout)); pages not moved yet extend `gigs/base.html` with the blocks `title_block`, `navbar`, `body_block`, `scripts_block`. Forms in the new layout show their fields with [`gigs/_field.html`](map.md#form-fields). Keep JS in `static/find_my_gig/js/`, not inline. Never use `|safe` on user content; write user text into the DOM with `textContent`.
+- **Templates:** pages extend `gigs/layout.html` ([blocks and classes](map.md#the-layout)). Forms show their fields with [`gigs/_field.html`](map.md#form-fields). Keep JS in `static/find_my_gig/js/`, not inline. Never use `|safe` on user content; write user text into the DOM with `textContent`.
 - **Models:** every change ships with a migration. Put integrity rules in `Meta.constraints` as well as forms. Data migrations use `RunPython` with a reverse function.
 - **Config:** every setting comes from an environment variable read in `settings.py`, documented in `.env.example` and `docs/DEPLOY.md`.
 

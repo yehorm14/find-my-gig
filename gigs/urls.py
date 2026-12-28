@@ -49,7 +49,7 @@ urlpatterns = [
     path('dashboard/my-applications/', views.my_applications, name='my_applications'),
     path('dashboard/my-bookmarks/', views.my_bookmarks, name='my_bookmarks'),
     path('dashboard/my-listings/', views.my_listings, name='my_listings'),
-    path('dashboard/my-profile/', views.my_profile, name='my_profile'),
+    path('dashboard/my-profile/', directory.my_profile, name='my_profile'),
     path('dashboard/my-reach-outs/', views.my_reach_outs, name='my_reach_outs'),
     path('dashboard/my-reviews/', views.my_reviews, name='my_reviews'),
     # --- Dashboard Settings & Management Actions ---
@@ -71,7 +71,7 @@ urlpatterns = [
     
     path(
         'login/', 
-        auth_views.LoginView.as_view(
+        views.SignInView.as_view(
             template_name='gigs/login.html',
             authentication_form=SignInForm,
             redirect_authenticated_user=True,

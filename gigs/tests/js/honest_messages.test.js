@@ -46,7 +46,7 @@ function load(script, { byId = {}, bySelector = {}, openDialogArea = null, confi
             createElement: () => element(),
         },
     });
-    for (const file of ['utils.js', 'media_state.js', 'changes.js', script]) {
+    for (const file of ['utils.js', 'changes.js', script]) {
         vm.runInContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), ctx);
     }
     ready();
@@ -71,96 +71,6 @@ const answer = (code, body) => () => Promise.resolve({ ok: code < 400, status: c
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
-
-function withdraw(fetch) {
-    const card = element();
-    const btn = element([], { gigId: '1' });
-    btn.closest = () => card;
-    const page = load('dashboard.js', { bySelector: { '.withdraw-application-btn': [btn] }, fetch });
-    btn.listeners.click.call(btn);
-    return { ...page, card };
-}
-
-function deleteListing(fetch) {
-    const card = element();
-    const btn = element(['delete-listing-btn'], { listingId: '1' });
-    btn.closest = () => card;
-    const list = element();
-    const page = load('dashboard.js', { byId: { 'my-listings-list': list }, fetch });
-    list.listeners.click({ target: btn });
-    return { ...page, card };
-}
-
-function deleteAccount(fetch) {
-    const btn = element();
-    const page = load('dashboard.js', { byId: { 'delete-account-btn': btn }, fetch });
-    btn.listeners.click({ preventDefault() {} });
-    return page;
-}
-
-for (const [name, act] of [['withdraw', withdraw], ['delete listing', deleteListing]]) {
-    test(`${name}: the card goes only after the server confirms`, async () => {
-        const done = act(answer(200, { success: true }));
-        await tick();
-        assert.ok(done.card.removed);
-        assert.strictEqual(done.status.className, 'status-success');
-    });
-    for (const [kind, fetch] of [['offline', offline], ['refused', answer(403, { success: false, error: 'x' })]]) {
-        test(`${name}: ${kind} keeps the card and shows an error`, async () => {
-            const page = act(fetch);
-            await tick();
-            assert.ok(!page.card.removed);
-            assert.strictEqual(page.status.className, 'status-error');
-        });
-    }
-}
-
-for (const [kind, fetch] of [['offline', offline], ['refused', answer(500, { success: false })]]) {
-    test(`delete account: ${kind} stays on the page and shows an error`, async () => {
-        const page = deleteAccount(fetch);
-        await tick();
-        assert.strictEqual(page.location.href, 'start');
-        assert.strictEqual(page.status.className, 'status-error');
-    });
-}
-
-function postGig(fetch) {
-    const byId = {};
-    for (const id of ['listing-title', 'gig-position', 'gig-date', 'gig-description', 'gig-location']) {
-        byId[id] = element();
-        byId[id].value = 'x';
-    }
-    const btn = byId['create-gig-btn'] = element();
-    const page = load('dashboard.js', { byId, fetch });
-    // A disabled button gets no clicks in a browser.
-    const click = () => { if (!btn.disabled) btn.listeners.click.call(btn); };
-    return { ...page, btn, click };
-}
-
-test('post gig: a double click sends one request', async () => {
-    let sent = 0;
-    const page = postGig(() => { sent++; return answer(200, { success: true })(); });
-    page.click(); page.click();
-    await tick();
-    page.click();
-    assert.strictEqual(sent, 1);
-});
-
-test('post gig: a refusal shows the reason and can be tried again', async () => {
-    const page = postGig(answer(400, { success: false, error: 'invalid_data', message: 'The date cannot be in the past.' }));
-    page.click();
-    await tick();
-    assert.strictEqual(page.status.textContent, 'The date cannot be in the past.');
-    assert.strictEqual(page.btn.disabled, false);
-});
-
-test('post gig: a lost reply warns that the gig may exist', async () => {
-    const page = postGig(offline);
-    page.click();
-    await tick();
-    assert.match(page.status.textContent, /may have been posted/);
-    assert.strictEqual(page.btn.disabled, false);
-});
 
 test('a success stays for six seconds, and a message that follows another gets its full time', () => {
     const waiting = new Map();
@@ -199,18 +109,21 @@ test('no code is ever shown as a message', () => {
     assert.strictEqual(sentence({ error: 'Message cannot be empty.' }), 'Message cannot be empty.');
 });
 
-function gigControl(id, dataset = {}, gigId = '1') {
+function gigControl(id, dataset = {}, gigId = '1', group = '') {
     const control = element([], dataset);
     const matches = { '[data-item-id]': { dataset: { itemId: gigId } }, '.detail a, .detail button': control, '.detail button': control };
     if (dataset.gigAction) matches['[data-gig-action]'] = control;
+    if (dataset.done) matches['[data-done]'] = control;
+    if (group) matches['[data-one-change]'] = { dataset: { oneChange: group } };
     return Object.assign(control, { id, closest: selector => matches[selector] || null });
 }
 
 const actionButton = (action, gigId = '1') => gigControl(
-    ['save', 'unsave'].includes(action) ? 'gig-save' : 'gig-apply', { gigAction: action, url: `/gigs/${gigId}/${action}/` }, gigId);
+    ['save', 'unsave'].includes(action) ? 'gig-save' : 'gig-apply', { gigAction: action, url: `/gigs/${gigId}/${action}/`, ...(action === 'withdraw' && { question: 'Withdraw from “Gig”?' }) }, gigId);
 
-function gigButton(action, fetch, more = {}) {
-    const button = actionButton(action);
+const gigButton = (action, fetch, more) => pageWith(actionButton(action), fetch, more);
+
+function pageWith(button, fetch, more = {}) {
     const requests = [];
     const sending = [button];
     const page = load('gigs.js', {
@@ -303,6 +216,59 @@ test('a second press that waited behind the question does not ask it again', asy
     page.wait(700);
     page.press();
     assert.deepStrictEqual([asked, page.requests.length], [2, 0]);
+});
+
+const applicantButton = (action, id) => gigControl(
+    `${action}-${id}`, { done: `You did ${action} ${id}.`, url: `/${id}/${action}/` }, '7', `application-${id}`);
+
+test('accept and decline say what was done and never answer for the next applicant', async () => {
+    const page = pageWith(applicantButton('accept', 1), answer(200, { success: true }));
+    page.press();
+    await tick();
+    assert.strictEqual(page.status.textContent, 'You did accept 1.');
+    page.updated();
+    for (const next of [applicantButton('accept', 2), applicantButton('decline', 2), applicantButton('decline', 1)]) {
+        page.wait(150);
+        assert.ok(page.press(next).prevented);
+    }
+    page.wait(700);
+    page.press(applicantButton('accept', 2));
+    assert.deepStrictEqual(page.to(), ['/1/accept/', '/2/accept/']);
+});
+
+test('while accept is on its way decline for the same applicant waits, other applicants do not', () => {
+    const page = pageWith(applicantButton('accept', 1), () => new Promise(() => {}));
+    page.press();
+    page.wait(700);
+    page.press(applicantButton('decline', 1));
+    page.wait(700);
+    page.press(applicantButton('decline', 2));
+    assert.deepStrictEqual(page.to(), ['/1/accept/', '/2/decline/']);
+});
+
+test('a delete asks its question first, and a no sends nothing', async () => {
+    for (const yes of [false, true]) {
+        const asked = [];
+        const button = gigControl('gig-delete', { done: 'Gig deleted.', question: 'Delete “Gig”?', removes: '', url: '/delete/' }, '7');
+        const page = pageWith(button, answer(200, { success: true }), { confirm: words => { asked.push(words); return yes; } });
+        page.press();
+        await tick();
+        assert.deepStrictEqual([asked, page.to()], [['Delete “Gig”?'], yes ? ['/delete/'] : []]);
+        assert.strictEqual(page.status.textContent, '', 'the page says it when the gig is no longer shown');
+        assert.deepStrictEqual(page.sent.map(([, { removed }]) => ({ ...removed })), yes ? [{ item: '7', done: 'Gig deleted.' }] : []);
+    }
+});
+
+test('a delete that is refused or lost never says that it was done', async () => {
+    for (const [fetch, words] of [[answer(404, { success: false, error: 'not_found' }), 'This is no longer there. It may have been removed.'],
+        [answer(403, { success: false, error: 'demo_read_only', message: 'This is a read-only demo.' }), 'This is a read-only demo.'],
+        [offline, 'Could not reach the site. Reload the page to see whether this was saved.']]) {
+        const page = pageWith(gigControl('gig-delete', { done: 'Gig deleted.', removes: '', url: '/delete/' }, '7'), fetch);
+        page.press();
+        await tick();
+        assert.deepStrictEqual([page.status.className, page.status.textContent], ['status-error', words]);
+        assert.ok(page.sent.every(([, detail]) => !detail.removed));
+    }
 });
 
 test('a refusal is a sentence, loads the page again and can be tried again', async () => {

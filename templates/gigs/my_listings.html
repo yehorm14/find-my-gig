@@ -1,89 +1,16 @@
-{% extends 'gigs/base.html' %}
-{% load static %}
+{% extends 'gigs/_my_gig_list.html' %}
 
-{% block title_block %}My Listings{% endblock %}
+{% block title_block %}My gigs{% endblock %}
 
-{% block body_block %}
-<div id="status-message"></div>
+{% block heading %}<span id="says" tabindex="-1">My gigs</span>{% endblock %}
 
-<div class="container mt-5 px-4 px-md-5 mb-5">
-  
-  <div class="text-center mb-5">
-    <h1 class="display-4" style="font-weight: 800; color: #fff;">My <span class="gig-accent-text">Listings</span></h1>
-    <p class="lead text-muted-custom">Manage your active gig postings and open roles.</p>
-  </div>
-
-  <hr class="mb-5" style="border-color: var(--border-dim);">
-
-  <div class="row justify-content-center">
-    <div class="col-lg-10">
-      
-      <div class="text-end mb-4">
-          <a href="{% url 'gigs:create_gig' %}" class="btn apply-btn rounded-pill px-4 py-2">
-              + Post New Gig
-          </a>
-      </div>
-
-      <div id="my-listings-list" class="listings-container">
-        {% for gig in listings %}
-          <div class="listing-card p-4 mb-4">
-              <div class="row align-items-center">
-                  
-                  <div class="col-md-4 mb-3 mb-md-0">
-                      <h4 style="color: #fff; font-weight: 700;">{{ gig.title }}</h4>
-                      <p class="mb-1 text-muted-custom">🎸 Position: {{ gig.req_instruments }}</p>
-                      <p class="mb-0 text-muted-custom">⏳ Date: {{ gig.deadline }}</p>
-                  </div>
-
-                  <div class="col-md-5 mb-3 mb-md-0">
-                    <p class="description-text mb-1">{{ gig.description|truncatechars:100 }}</p>
-                    <p class="gig-accent-text mb-0">📍 {{ gig.location }}</p>
-                  </div>
-
-                  <div class="col-md-3 d-flex flex-column justify-content-center">
-                      <button type="button" class="delete-listing-btn btn btn-outline-danger rounded-pill w-100" data-listing-id="{{ gig.id }}">
-                          Delete Listing
-                      </button>
-                  </div>
-                  
-              </div>
-
-              <div class="mt-4 pt-3 border-top-accent">
-                  <h5 class="mb-3" style="color: #fff; font-weight: 600;">Applicants ({{ gig.applications_received.all|length }})</h5>
-                  {% for application in gig.applications_received.all %}
-                      <div class="applicant-row d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2" data-application-id="{{ application.id }}">
-                          <div>
-                              {% if application.applicant.musician %}
-                                  <a href="{% url 'gigs:musician_detail' application.applicant.musician.id %}" class="gig-accent-text">{{ application.applicant.username }}</a>
-                              {% else %}
-                                  <span class="gig-accent-text">{{ application.applicant.username }}</span>
-                              {% endif %}
-                              <span class="badge application-status status-{{ application.status|lower }} rounded-pill ms-2">{{ application.get_status_display }}</span>
-                          </div>
-                          <div class="d-flex gap-2">
-                              <button type="button" class="accept-application-btn btn btn-sm btn-outline-success rounded-pill px-3" data-application-id="{{ application.id }}" {% if application.status == 'Accepted' %}disabled{% endif %}>Accept</button>
-                              <button type="button" class="decline-application-btn btn btn-sm btn-outline-danger rounded-pill px-3" data-application-id="{{ application.id }}" {% if application.status == 'Declined' %}disabled{% endif %}>Decline</button>
-                          </div>
-                      </div>
-                  {% empty %}
-                      <p class="text-muted-custom small mb-0">No applications yet.</p>
-                  {% endfor %}
-              </div>
-          </div>
-          
-        {% empty %}
-          <div class="text-center py-5">
-              <h1 class="display-1 text-muted mb-3">📋</h1>
-              <h4 class="text-muted-custom">You haven't posted any gigs yet!</h4>
-          </div>
-        {% endfor %}
-      </div>
-      
-    </div>
-  </div>
-</div>
+{% block above_list %}
+{% if rows %}<div class="filters"><a class="btn small line" href="{% url 'gigs:create_gig' %}">Post a gig</a></div>{% endif %}
 {% endblock %}
 
-{% block scripts_block %}
-    <script src="{% static 'find_my_gig/js/dashboard.js' %}"></script>
+{% block empty %}
+    <p>Gigs you post show up here, with the musicians who apply.</p>
+    <a class="btn" href="{% url 'gigs:create_gig' %}">Post a gig</a>
 {% endblock %}
+
+{% block details %}{% include 'gigs/_details_panel.html' with kind='gig' details='gigs/_own_gig_details.html' chosen=chosen_gig %}{% endblock %}

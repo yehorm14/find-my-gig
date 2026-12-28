@@ -8,8 +8,8 @@
     {% if musician.age %}<div><dt>Age</dt><dd>{{ musician.age }}</dd></div>{% endif %}
   </dl>
   {% endif %}
-  {% if musician.bio %}<p class="desc">{{ musician.bio }}</p>{% else %}<p class="desc none">This musician has not written about themselves yet.</p>{% endif %}
-  {% if is_own_profile %}<p class="note">This is your profile.</p>
+  {% if musician.bio %}<p class="desc">{{ musician.bio }}</p>{% elif is_own_profile %}<p class="desc none">Bands see your text here. <a class="link" href="{% url 'gigs:my_profile' %}#id_about">Write about yourself</a></p>{% else %}<p class="desc none">This musician has not written about themselves yet.</p>{% endif %}
+  {% if is_own_profile %}{% if not is_own_page %}<p class="note">This is your profile.</p>{% endif %}
   {% elif has_reached_out %}<p class="note">You have reached out to this musician.</p>
   {% elif can_reach_out %}<p class="note needs-script">Turn on JavaScript to reach out.</p>
   {% elif user.is_authenticated %}<p class="note">Only bands can reach out to musicians.</p>
@@ -40,6 +40,9 @@
   <ul class="media">
     {% for link in media_links %}<li><a class="link" href="{{ link }}" target="_blank" rel="noopener noreferrer nofollow">{{ link }}<span class="sr"> (opens in a new tab)</span></a></li>{% endfor %}
   </ul>
+  {% elif is_own_profile %}
+  <h3>Listen and watch</h3>
+  <p class="none">Your links show here. <a class="link" href="{% url 'gigs:my_profile' %}#id_media_links">Add a link</a></p>
   {% endif %}
   {% include 'gigs/_reviews.html' %}
 </article>
