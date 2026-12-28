@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { load, run, tick } = require('./fake_gigs_page.js');
+const { load, run, tick } = require('./fake_list_page.js');
 
 const FIRST = { says: 'all', rows: ['1', '2', '3'], gig: '1' };
 const GIG_FAILED = [['Could not load this gig. Please try again.', 'error']];
@@ -26,7 +26,7 @@ test('beside the list: a row shows its gig, marks it and names it in the address
     await tick();
     assert.deepStrictEqual(gigs.shown(), { says: 'all', gig: '2', marked: ['2'], address: gigs.requests[0].to, sheet: false });
     assert.strictEqual(gigs.history.entries.length, 1);
-    assert.strictEqual(gigs.loading.textContent, 'Showing Gig 2');
+    assert.strictEqual(gigs.loading.textContent, 'Showing Title 2');
 });
 
 test('new tab, new window, download and middle click are left to the browser', () => {
@@ -89,7 +89,7 @@ test('when the gig of a pressed button is gone, the focus is not on a button of 
     for (const pressed of ['gig-apply', 'gig-save']) for (const gig of ['1', '']) {
         const wide = load({ first: showing('2'), address: '/gigs/?gig=2' });
         wide.get(pressed).focus();
-        wide.changeGig();
+        wide.changeItem();
         wide.requests[0].show({ says: 'fewer', rows: gig ? ['1', '3'] : [], gig });
         await tick();
         assert.deepStrictEqual(wide.messages, [['This gig is no longer there.', 'error']]);
@@ -98,7 +98,7 @@ test('when the gig of a pressed button is gone, the focus is not on a button of 
         const narrow = load({ first: FIRST, wide: false });
         await openGig(narrow, '2');
         narrow.get(pressed).focus();
-        narrow.changeGig();
+        narrow.changeItem();
         narrow.requests[1].show({ says: 'fewer', rows: gig ? ['1', '3'] : [], gig });
         await tick(10);
         assert.ok(!narrow.sheet.open);
@@ -109,7 +109,7 @@ test('when the gig of a pressed button is gone, the focus is not on a button of 
 test('after a change the focus stays on the button of the same gig', async () => {
     const gigs = load({ first: showing('2'), address: '/gigs/?gig=2' });
     gigs.get('gig-save').focus();
-    gigs.changeGig();
+    gigs.changeItem();
     gigs.requests[0].show({ ...showing('2'), says: 'changed' });
     await tick();
     assert.strictEqual(gigs.document.activeElement, gigs.get('gig-save'));
@@ -118,7 +118,7 @@ test('after a change the focus stays on the button of the same gig', async () =>
 test('a change ends when the page has been updated, or when that failed', async () => {
     for (const finish of [request => request.show(showing('1')), request => request.fail(new TypeError('offline'))]) {
         const gigs = load({ first: FIRST });
-        gigs.changeGig();
+        gigs.changeItem();
         assert.strictEqual(gigs.ended, 0);
         finish(gigs.requests[0]);
         await tick();
@@ -222,7 +222,7 @@ test('a button in the panel makes its gig the chosen one, also when the list los
     const gigs = load({ first: FIRST, address: '/gigs/?yours=1' });
     gigs.get('gig-details').fire('click', { target: { closest: () => ({}) } });
     assert.strictEqual(gigs.address(), '/gigs/?yours=1&gig=1');
-    gigs.changeGig();
+    gigs.changeItem();
     gigs.requests[0].show({ says: 'fewer', rows: ['2', '3'], gig: '1' });
     await tick();
     assert.deepStrictEqual(gigs.shown(), { says: 'fewer', gig: '1', marked: [], address: '/gigs/?yours=1&gig=1', sheet: false });

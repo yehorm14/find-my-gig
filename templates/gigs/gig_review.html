@@ -6,32 +6,8 @@
 {% block heading %}Review {{ target_user.band.name }}{% endblock %}
 
 {% block body_block %}
-<form class="wrap form" method="post" novalidate data-send-once>
-  {% csrf_token %}
-  <p class="full">For <a class="link" href="{% url 'gigs:gig_detail' listing.id %}">{{ listing.title }}</a></p>
-  <div class="field full">
-    <label for="rating">Rating</label>
-    <span class="select box">
-      <select id="rating" name="rating" required{% if form.rating.errors %} aria-invalid="true" aria-describedby="rating-error" autofocus{% else %} aria-describedby="rating-hint"{% endif %}>
-        <option value="">Choose one</option>
-        {% for value, words in ratings %}<option value="{{ value }}"{% if form.rating.value == value %} selected{% endif %}>{{ value }}, {{ words }}</option>{% endfor %}
-      </select>
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>
-    </span>
-    {% if form.rating.errors %}<p class="err" id="rating-error">{{ form.rating.errors.0 }}</p>
-    {% else %}<p class="hint" id="rating-hint">5 is the best</p>{% endif %}
-  </div>
-  <div class="field full">
-    <label for="comment">Your review</label>
-    <textarea id="comment" name="comment" rows="5" required{% if form.comment.errors %} aria-invalid="true" aria-describedby="comment-error"{% if not form.rating.errors %} autofocus{% endif %}{% else %} aria-describedby="comment-hint"{% endif %}>{{ form.comment.value|default_if_none:"" }}</textarea>
-    {% if form.comment.errors %}<p class="err" id="comment-error">{{ form.comment.errors.0 }}</p>
-    {% else %}<p class="hint" id="comment-hint">Up to 1000 characters. The band can read it</p>{% endif %}
-  </div>
-  <div class="acts full">
-    <button class="btn">Send review</button>
-    <a class="btn line" href="{% url 'gigs:gig_detail' listing.id %}">Cancel</a>
-  </div>
-</form>
+{% url 'gigs:gig_detail' listing.id as back %}
+{% include 'gigs/_review_form.html' with comment_name='comment' readers='The band can read it' %}
 {% endblock %}
 
 {% block scripts_block %}

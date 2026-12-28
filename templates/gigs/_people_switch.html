@@ -1,0 +1,4 @@
+<nav class="seg" aria-label="Show">
+  <a href="{% url 'gigs:bands_list' %}"{% if kind == 'band' %} aria-current="page"{% endif %}>Bands</a>
+  <a href="{% url 'gigs:musicians_list' %}"{% if kind == 'musician' %} aria-current="page"{% endif %}>Musicians</a>
+</nav>

@@ -2,7 +2,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const { run, tick, target } = require('./fake_gigs_page.js');
+const { run, tick, target } = require('./fake_list_page.js');
 
 const jsDir = path.join(__dirname, '..', '..', '..', 'static', 'find_my_gig', 'js');
 
@@ -11,7 +11,7 @@ function load(files, page) {
         AbortController, Error, Promise, performance,
         DOMParser: class { parseFromString(answer) { return answer; } },
         showMessage: (...message) => page.messages.push(message),
-        endGigChanges: () => { page.ended++; },
+        endChanges: () => { page.ended++; },
         fetch: async to => { page.requests.push(to); return page.reply(); },
         window: page.window, document: page.document,
     });
@@ -38,13 +38,13 @@ function gigPage(fresh) {
     return page;
 }
 
-const changed = page => page.document.fire('gig-changed', { detail: { failure: 'Reload it.' } });
+const changed = page => page.document.fire('details-changed', { detail: { failure: 'Reload it.' } });
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 
 test('after a change the full page takes the new details from its own address', async () => {
     const page = gigPage(details('Withdraw'));
-    load(['live_parts.js', 'gig_page.js'], page);
+    load(['live_parts.js', 'details_page.js'], page);
     changed(page);
     await tick();
     assert.deepStrictEqual([page.requests, page.part.words, page.messages, page.ended], [['/gigs/7/'], 'Withdraw', [], 1]);
@@ -52,7 +52,7 @@ test('after a change the full page takes the new details from its own address', 
 
 test('when that fails the details stay and the person is told', async () => {
     const page = gigPage(details('Withdraw'));
-    load(['live_parts.js', 'gig_page.js'], page);
+    load(['live_parts.js', 'details_page.js'], page);
     page.reply = () => ({ ok: false, status: 500 });
     changed(page);
     await tick();
