@@ -38,8 +38,6 @@
 
 - Done later that day, without the autopilot because the owner wanted it quicker: post a gig (#83), dashboards, inbox and profile (#84) and removing the old look (#86) joined on one branch and tested together. Every page was measured in Chromium, Firefox and WebKit at 320, 390, 768, 1024 and 1440 px.
 - Done: the bands and musicians work (#82, PR 93) is in `dev` at `e6e8bf9`, after the base page and menu, gig filters, gigs page, sign-in pages and gig details. Each had an independent verdict in Chromium, Firefox and WebKit. The branches for post a gig (#83) and for dashboards and profile pages (#84) are built, pushed and pass `devteam check`.
-- Waits: none of the three branches is independently checked or merged yet. The dashboards and profile branches also need a joint merge on `PROGRESS.md` and shared files. Reason: the verifier and integrator steps have not run for them yet. Owner decisions are listed under Now.
-- Next: step 1 under Now.
 
 ### 2026-12-27
 
