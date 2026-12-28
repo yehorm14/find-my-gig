@@ -191,6 +191,14 @@ class ReachOutTests(DirectoryTestCase):
         return self.client.post(reverse('gigs:send_interest', args=[(musician or self.musician).id]),
                                 json.dumps({'message': message}), content_type='application/json')
 
+    def test_a_message_that_is_not_text_is_refused_like_an_empty_one(self):
+        self.client.force_login(self.band_user)
+        for message in (None, 5, 0, True, ['Hello'], {'text': 'Hello'}, '', '  '):
+            with self.subTest(message=message):
+                response = self.send(message)
+                self.assertEqual((response.status_code, response.json()['error']), (400, 'Message cannot be empty.'))
+        self.assertFalse(BandInterest.objects.exists())
+
     def test_a_band_gets_the_form_and_everyone_else_is_told_who_may(self):
         form, only_bands = 'id="reach-out-form"', 'Only bands can reach out to musicians.'
         visitor = self.on_page(self.musician)

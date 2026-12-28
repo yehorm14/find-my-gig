@@ -747,11 +747,11 @@ def send_interest(request, musician_id):
         data = parse_json_body(request)
         if data is None:
             return json_error('invalid_json', 400)
-        message = str(data.get('message', '') if isinstance(data, dict) else '').strip()
+        message = data.get('message') if isinstance(data, dict) else None
 
-        if not message:
+        if not isinstance(message, str) or not message.strip():
             return json_error('Message cannot be empty.', 400)
-        form = InterestMessageForm({'message': message})
+        form = InterestMessageForm({'message': message.strip()})
         if not form.is_valid():
             return json_error('message_too_long', 400)
         message = form.cleaned_data['message']

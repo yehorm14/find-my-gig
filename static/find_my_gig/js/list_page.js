@@ -140,6 +140,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (leavesSheet) {
             panel.close();
+            shown = Object.assign({}, shown, { item: '' });
             if (isLoading) show({ query: wanted.query, item: '' }, { failure: listFailure });
             else settle();
             if (next) next();
@@ -155,6 +156,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function chooseAgain(target) {
         if (!panel.isWide()) openSheet(target);
+        if (!isLoading && target.item && target.item === itemIn(document)) {
+            shown = Object.assign({}, shown, { item: target.item });
+            settle();
+            return;
+        }
         show(target, { opensItem: true, failure: itemFailure });
     }
 

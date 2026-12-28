@@ -39,6 +39,7 @@ sequenceDiagram
   end
   opt back button, Escape, close button or a press beside the sheet
     Panel->>Page: closed, go back to the entry of the list
+    Page->>Page: forget the choice, so a change of width does not open the sheet again
     Page-->>Person: same filters, same place, focus on the row
   end
   %% Person = outside
