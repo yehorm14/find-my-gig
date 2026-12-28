@@ -78,11 +78,22 @@ The sample gigs close 1 to 60 days after the data was made.
 - Code: `gigs/views.py#send_interest`, `gigs/views.py#my_inbox`
 - Diagram: none, because it is one request that adds one row
 
+### Use the side menu
+
+Only the read-only demo page has the new layout so far. Start the app with `DEMO_MODE=true` exported as well.
+
+- Open: http://127.0.0.1:8000/password-reset/ , type any email address and send it
+- Do: press the round button with three dots at the top right
+- Expect: a panel from the right with Gigs, Bands, Musicians, Sign in and Sign up
+- Also try: Tab, which stays in the panel, and Escape, which closes it and returns to the button. With JavaScript switched off the button still opens the panel. Signed in through Try as musician or Try as band, open the same address and send the form again: the panel has that role's pages and Sign out
+- Code: `templates/gigs/_menu.html`, `static/find_my_gig/js/menu.js`, `gigs/context_processors.py#menu`
+- Diagram: none, because it is a list of links that opens in the browser
+
 ### Look around the read-only demo
 
 - Open: http://127.0.0.1:8000/ after starting the app with `DEMO_MODE=true` exported as well
 - Do: press Try as musician in the banner, open gig 7 and press Apply Now
 - Expect: the musician dashboard first, then a message that this is a read-only demo. Nothing is saved
-- Also try: signing up or logging in with a password. Both show the read-only page with status 403
+- Also try: signing up or logging in with a password. Both show the read-only page with status 403, and Go back returns to the form
 - Code: `gigs/demo.py#ReadOnlyDemoMiddleware`, `gigs/demo.py#demo_start`
 - Diagram: [Read-only demo](diagrams/demo.md)

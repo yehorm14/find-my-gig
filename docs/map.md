@@ -18,7 +18,7 @@ What exists, and where. Look here before writing something new: if a part alread
 | Review rules | Who may review whom. Never decide that elsewhere | `gigs/reviews.py#gig_review_problem`, `gigs/reviews.py#musician_review_problem`, `gigs/reviews.py#ReviewForm` | `gigs/tests/test_reviews.py` |
 | Input rules | Lengths and formats of everything a user types | `gigs/forms.py` | `gigs/tests/test_profile_update.py`, `gigs/tests/test_views.py` |
 | Pagination | 20 rows a page, keeps the other query parameters | `gigs/pagination.py#paginate_list` | `gigs/tests/test_views.py` |
-| Template context | Profile type and picture for every page | `gigs/context_processors.py` | `gigs/tests/test_views.py` |
+| Template context | Profile type and picture for every page, and the menu entries for each kind of user | `gigs/context_processors.py`, `gigs/context_processors.py#menu` | `gigs/tests/test_views.py`, `gigs/tests/test_layout.py` |
 | Data model | All tables and their constraints, and geocoding when a gig is saved | `gigs/models.py`, `gigs/migrations` | `gigs/tests/test_models.py`, `gigs/tests/test_geocoding.py`, `gigs/tests/test_map_coordinates.py` |
 | Demo mode | Refuses every write on the public demo, and signs visitors in | `gigs/demo.py#ReadOnlyDemoMiddleware`, `gigs/demo.py#demo_start` | `gigs/tests/test_demo.py` |
 | Admin and startup | Admin registrations, app start, the missing-email warning | `gigs/admin.py`, `gigs/apps.py`, `gigs/checks.py#email_configured` | `gigs/tests/test_email_settings.py` |
@@ -31,7 +31,37 @@ What exists, and where. Look here before writing something new: if a part alread
 | Dashboard pages | Profile, gigs, applicants, inbox | `static/find_my_gig/js/dashboard.js` | `gigs/tests/js/dashboard_profile.test.js` |
 | Unsaved media links | Links added or removed before the profile is saved | `static/find_my_gig/js/media_state.js#createMediaState` | `gigs/tests/js/dashboard_profile.test.js` |
 | Account forms | Checks on sign-up, login and reset forms before sending | `static/find_my_gig/js/auth.js` | |
-| Navigation and filters | Menu, sign-out question, gig filters | `static/find_my_gig/js/navbar.js`, `static/find_my_gig/js/filter.js` | |
+| New layout | Head band, side menu, demo banner, messages and footer of the redesign. See [The new layout](#the-new-layout) | `templates/gigs/layout.html`, `templates/gigs/_menu.html`, `static/find_my_gig/css/site.css`, `static/find_my_gig/js/menu.js` | `gigs/tests/test_layout.py`, `gigs/tests/js/menu.test.js` |
+| Dialogs | Opens a `<dialog>` above the page, keeps Tab inside, returns focus. For the menu and for sheets | `static/find_my_gig/js/modal.js#createModal` | `gigs/tests/js/menu.test.js` |
+| Going back | Loads a page again when the back or forward button leads to it, except a page that answers a form, because that would send the form twice. Also the `data-go-back` links | `static/find_my_gig/js/history.js` | `gigs/tests/js/menu.test.js` |
+| Navigation and filters, old pages | Menu, sign-out question, gig filters | `static/find_my_gig/js/navbar.js`, `static/find_my_gig/js/filter.js` | |
+
+## The new layout
+
+The redesign (#78) moves the pages one at a time from `templates/gigs/base.html` with Bootstrap and `style.css` to `templates/gigs/layout.html` with `site.css`. A page uses one or the other, never both. So far only the read-only demo page has moved. The reasons are in [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md).
+
+To move a page, extend `gigs/layout.html` and fill these blocks:
+
+- `title_block`: Page title, without the site name
+- `heading`: The words in the green head band
+- `head_extra`: Something beside the heading, such as a `.seg` switch
+- `head`: Replaces the whole band. Bring your own `.brand-top` link and `h1`
+- `body_block`: The page. Start with a `.wrap`
+- `scripts_block`: Page scripts. `utils.js`, `modal.js`, `menu.js` and `history.js` are already loaded
+
+The layout already shows Django's `messages` and has the `#status-message` element for `showStatusMessage`, so a page must not add its own.
+
+Classes in `site.css`:
+
+- Page: `.wrap`, `.pad`, `.results`, `.h2`, `.link`, `.sr` (read aloud, not shown)
+- Buttons and filters: `.btn` with `.line` or `.small`, `.chip` with `aria-pressed`, `.select` around a `select` and its arrow, `.filters`
+- Top of a page: `.head`, `.brand-top`, `.seg` with `aria-pressed` or `aria-current`, `.floor`, `.says`
+- Lists: `.rows` (also `.small`), `.row` with `.row-main` and `.row-side`, `.urgent`, `aria-current` for the chosen row, `.empty`
+- List and details: `.split`, `.side`, `.detail`, `.by`, `.desc`, `.acts`, `.note`, `.revs`, `.stars`
+- Dialogs: `dialog.sheet` with a `.close[data-close]` button, opened with `createModal(dialog).open(button)`
+- Forms: `.form`, `.full`, `.field`, `.select.box`, `.check`, `.hint`, `.err` with `aria-invalid` on the field
+
+## Browser scripts
 
 The browser code is plain scripts without a build step. Functions at the top level are shared between files, so names must be unique.
 

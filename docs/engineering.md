@@ -32,7 +32,7 @@ Conventions found in the repo. `ruff check .` (config in `pyproject.toml`: pyfla
 - **Python:** PEP 8 style, 4-space indents, snake_case functions, PascalCase models, function-based views with docstrings. Imports grouped stdlib, Django, local. Use `logging.getLogger(__name__)`, not `print`.
 - **URLs:** named routes in the `gigs` namespace (`gigs:dashboard`); refer to them with `reverse()` and `{% url %}`, never hard-coded paths.
 - **JSON endpoints:** POST only, CSRF token sent in the `X-CSRFToken` header (see `static/find_my_gig/js/utils.js`), respond with `JsonResponse`. Check ownership in the query itself, scoped to the current user's band or musician, and answer 404 for anyone else.
-- **Templates:** extend `gigs/base.html`; blocks `title_block`, `navbar`, `body_block`, `scripts_block`. Keep JS in `static/find_my_gig/js/`, not inline. Never use `|safe` on user content; write user text into the DOM with `textContent`.
+- **Templates:** new and moved pages extend `gigs/layout.html` ([blocks and classes](map.md#the-new-layout)); pages not moved yet extend `gigs/base.html` with the blocks `title_block`, `navbar`, `body_block`, `scripts_block`. Keep JS in `static/find_my_gig/js/`, not inline. Never use `|safe` on user content; write user text into the DOM with `textContent`.
 - **Models:** every change ships with a migration. Put integrity rules in `Meta.constraints` as well as forms. Data migrations use `RunPython` with a reverse function.
 - **Config:** every setting comes from an environment variable read in `settings.py`, documented in `.env.example` and `docs/DEPLOY.md`.
 
