@@ -1,0 +1,17 @@
+<button type="button" class="dots" id="menu-button" popovertarget="menu" aria-haspopup="dialog" aria-label="Menu">
+  <span class="nav-glass"></span>
+  <svg width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true"><circle cx="14" cy="6.5" r="1.9"/><circle cx="14" cy="14" r="1.9"/><circle cx="14" cy="21.5" r="1.9"/></svg>
+</button>
+<dialog class="menu" id="menu" aria-label="Menu" popover>
+  <button type="button" class="close" data-close popovertarget="menu" popovertargetaction="hide" aria-label="Close">
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l14 14M18 4L4 18"/></svg>
+  </button>
+  <nav aria-label="Main">
+    {% for entry in menu_entries %}
+    <a href="{{ entry.url }}"{% if entry.is_current %} aria-current="page"{% endif %}>{{ entry.label }}</a>
+    {% endfor %}
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'gigs:logout' %}">{% csrf_token %}<button>Sign out</button></form>
+    {% endif %}
+  </nav>
+</dialog>
