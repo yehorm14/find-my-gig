@@ -32,7 +32,7 @@ What exists, and where. Look here before writing something new: if a part alread
 | Account forms | Checks on sign-up, login and reset forms before sending | `static/find_my_gig/js/auth.js` | |
 | New layout | Head band, side menu, demo banner, messages and footer of the redesign. See [The new layout](#the-new-layout) | `templates/gigs/layout.html`, `templates/gigs/_menu.html`, `static/find_my_gig/css/site.css`, `static/find_my_gig/js/menu.js` | `gigs/tests/test_layout.py`, `gigs/tests/js/menu.test.js` |
 | Dialogs | Opens a `<dialog>` above the page, keeps Tab inside, returns focus. For the menu and for sheets | `static/find_my_gig/js/modal.js#createModal` | `gigs/tests/js/menu.test.js` |
-| Going back | Loads a page again when the back button leads to it, and the `data-go-back` links | `static/find_my_gig/js/history.js` | `gigs/tests/js/menu.test.js` |
+| Going back | Loads a page again when the back or forward button leads to it, except a page that answers a form, because that would send the form twice. Also the `data-go-back` links | `static/find_my_gig/js/history.js` | `gigs/tests/js/menu.test.js` |
 | Navigation and filters, old pages | Menu, sign-out question, gig filters | `static/find_my_gig/js/navbar.js`, `static/find_my_gig/js/filter.js` | |
 
 ## The new layout

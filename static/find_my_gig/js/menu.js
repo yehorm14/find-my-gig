@@ -4,7 +4,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     takeOverFromPopover(button, menu);
     const modal = createModal(menu);
-    button.addEventListener('click', function () { modal.open(button); });
+    button.addEventListener('click', function (event) {
+        if (!isRepeatedClick(event)) modal.open(button);
+    });
     tuckAwayWhileReadingDown(button);
 });
 
