@@ -38,10 +38,13 @@ function load(fields, { musician = null } = {}) {
         addEventListener(type, fn) { this['on' + type] = fn; },
         querySelectorAll: selector => elements.filter(input => (
             selector === 'input[type=email]' ? input.type === 'email' : input.attributes.autocomplete === 'new-password')),
+        dataset: { sendOnce: '' },
+        querySelector: () => ({ dataset: {} }),
         submit() {
-            const event = { stopped: false, preventDefault() { this.stopped = true; } };
+            const event = { target: this, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
             this.onsubmit(event);
-            return event.stopped;
+            listeners.submit(event);
+            return event.defaultPrevented;
         },
     };
     box.form = form;
@@ -49,9 +52,9 @@ function load(fields, { musician = null } = {}) {
     document.addEventListener = (type, fn) => { listeners[type] = fn; };
     document.querySelectorAll = selector => ({ 'form[data-check]': [form], '[data-show-password]': [box] })[selector];
     const context = vm.createContext({
-        document, window: { addEventListener(type, fn) { (windowListeners[type] ||= []).push(fn); } },
+        document, performance, setTimeout: () => 0, clearTimeout() {}, window: { addEventListener(type, fn) { (windowListeners[type] ||= []).push(fn); } },
     });
-    for (const file of ['fields.js', 'auth.js']) {
+    for (const file of ['fields.js', 'auth.js', 'send_once.js']) {
         vm.runInContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), context);
     }
     listeners.DOMContentLoaded();

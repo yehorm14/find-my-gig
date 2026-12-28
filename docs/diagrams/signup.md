@@ -1,6 +1,6 @@
 # Sign-up
 
-One request makes the account and its profile together. If either fails, neither is kept. The page sends the form only once, however often the button is pressed.
+One request makes the account and its profile together. If either fails, neither is kept. The page drops a second press on the button while the form is being sent, for up to 8 seconds.
 
 ```mermaid
 sequenceDiagram

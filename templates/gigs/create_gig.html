@@ -1,77 +1,37 @@
-{% extends 'gigs/base.html' %}
+{% extends 'gigs/layout.html' %}
 {% load static %}
 
-{% block title_block %}List a Gig{% endblock %}
+{% block title_block %}Post a gig{% endblock %}
+
+{% block heading %}Post a gig{% endblock %}
 
 {% block body_block %}
-<div id="status-message"></div>
-
-<div class="container mt-5 px-4 px-md-5 mb-5">
-  
-  <div class="text-center mb-5">
-    <h1 class="display-4" style="font-weight: 800; color: #fff;">
-        List a <span class="gig-accent-text">Gig</span>
-    </h1>
-    <p class="lead text-muted-custom">Create a new opportunity and find the perfect musician.</p>
-  </div>
-
-  <div class="row justify-content-center">
-    <div class="col-lg-10">
-        <div class="listing-card p-4 p-md-5">
-          <form method="POST" action="">
-            {% csrf_token %}
-            <h4 class="mb-4 border-bottom-accent pb-2">Gig Details</h4>
-
-            <div class="row g-4 mb-4">
-              <div class="col-md-6">
-                <label for="listing-title" class="detail-label">Title</label>
-                  <input type="text" class="form-control" id="listing-title" name="title" placeholder="e.g. Lead guitarist needed for indie band" required />
-              </div>
-              
-              <div class="col-md-6">
-                <label for="gig-position" class="detail-label">Position</label>
-                <select class="form-select" id="gig-position" name="position" style="color: #fff !important" required>
-                  <option value="">Select an instrument</option>
-                  <option value="guitar">Guitar</option>
-                  <option value="bass">Bass</option>
-                  <option value="drums">Drums</option>
-                  <option value="keys/synth">Keys/Synth</option>
-                  <option value="vocals">Vocals</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
-
-              <div class="col-md-6">
-                <label for="gig-date" class="detail-label">Date</label>
-                <input type="date" class="form-control" id="gig-date" name="gig_date" style="color: #fff !important" required />
-              </div>
-
-              <div class="col-md-6">
-                <label for="gig-location" class="detail-label">Location</label>
-                <input type="text" class="form-control" id="gig-location" name="location" placeholder="City or venue" required />
-              </div>
-              
-              <div class="col-12">
-                <label for="gig-description" class="detail-label">Description</label>
-                <textarea class="form-control" id="gig-description" rows="5" name="description" placeholder="Describe the gig, the sound you want, and any requirements..." required></textarea>
-              </div>
-            </div>
-
-            <hr style="border-color: var(--border-dim);">
-
-            <div class="d-flex justify-content-end mt-4">
-              <button type="button" id="create-gig-btn" class="btn apply-btn rounded-pill px-5 py-2" style="font-size: 1.1rem;">
-                Post Gig
-              </button>
-            </div>
-            
-          </form>
-        </div>
-    </div>
-  </div>
+{% if form %}
+<div class="wrap empty needs-script"><p>Turn on JavaScript to post a gig.</p></div>
+<form method="post" class="wrap form with-script" id="post-gig" data-url="{% url 'gigs:create_gig_listing' %}" data-done="{% url 'gigs:my_listings' %}" novalidate>
+  {% csrf_token %}
+  <div class="full">{% include 'gigs/_field.html' with field=form.title %}</div>
+  {% include 'gigs/_field.html' with field=form.req_instruments %}
+  {% include 'gigs/_field.html' with field=form.date %}
+  {% include 'gigs/_field.html' with field=form.venue %}
+  {% include 'gigs/_field.html' with field=form.city %}
+  <div class="full">{% include 'gigs/_field.html' with field=form.description %}</div>
+  {% include 'gigs/_field.html' with field=form.is_urgent %}
+  <button class="btn">Post gig</button>
+  <p class="full" id="post-gig-progress" role="status"></p>
+</form>
+{% else %}
+<div class="wrap empty">
+  <p>Only bands can post gigs.</p>
+  <a href="{% url 'gigs:gig_listings' %}" class="btn">See all gigs</a>
 </div>
+{% endif %}
 {% endblock %}
 
 {% block scripts_block %}
-    <script src="{% static 'find_my_gig/js/dashboard.js' %}"></script>
+{% if form %}
+<script src="{% static 'find_my_gig/js/fields.js' %}"></script>
+<script src="{% static 'find_my_gig/js/send_once.js' %}"></script>
+<script src="{% static 'find_my_gig/js/post_gig.js' %}"></script>
+{% endif %}
 {% endblock %}

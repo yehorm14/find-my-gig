@@ -1,17 +1,21 @@
 import functools
 import json
 import logging
+from urllib.parse import unquote, urljoin, urlsplit
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import LoginView
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import F, Prefetch
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.views import defaults
 
 from gigs.forms import (
     AccountEditForm,
@@ -24,6 +28,7 @@ from gigs.forms import (
 
 # Local App Imports
 from gigs.gig_filters import (
+    INSTRUMENTS_TO_PLAY,
     NO_FILTERS,
     cities_with_open_gigs,
     count_by_instrument,
@@ -47,10 +52,10 @@ logger = logging.getLogger(__name__)
 # --- 1. CORE PAGES (Browsing & Viewing) ---
 # ==============================================================================
 
-LISTING_FIELD_LABELS = {
-    'title': 'Title', 'req_instruments': 'Position', 'date': 'Date',
-    'description': 'Description', 'location': 'Location',
-}
+def page_not_found(request, exception):
+    """The 404 page. A page that is missing has no route, also when its address looks like a real one."""
+    request.resolver_match = None
+    return defaults.page_not_found(request, exception)
 
 
 def home(request):
@@ -270,12 +275,20 @@ def my_reach_outs(request):
 @login_required
 def create_gig(request):
     """
-    Renders the gig creation form for Bands.
+    The page Post a gig. post_gig.js sends the form to create_gig_listing. Without that script the
+    form comes here: nothing is posted, and it is shown again with what was typed.
     """
     if not hasattr(request.user, 'band'):
-        return redirect('gigs:dashboard')
+        return render(request, 'gigs/create_gig.html', status=403)
 
-    return render(request, 'gigs/create_gig.html')
+    if request.method != 'POST':
+        return render(request, 'gigs/create_gig.html', {'form': _listing_form()})
+    messages.error(request, 'Your gig was not posted, because JavaScript had not loaded. Press Post gig again.')
+    return render(request, 'gigs/create_gig.html', {'form': _listing_form(request.POST)}, status=400)
+
+
+def _listing_form(data=None):
+    return ListingCreateForm(data, instruments=[(choice.value, choice.label) for choice in INSTRUMENTS_TO_PLAY])
 
 
 def login_required_error():
@@ -300,6 +313,16 @@ def json_login_required(view_func):
 # ==============================================================================
 # --- 3. AUTHENTICATION & SETTINGS ---
 # ==============================================================================
+
+class SignInView(LoginView):
+    """Signs in and leads back to the page the person came from, but never to signing in or out."""
+
+    def get_redirect_url(self, *args, **kwargs):
+        address = super().get_redirect_url(*args, **kwargs)
+        path = urlsplit(urljoin(self.request.path, address)).path
+        is_dead_end = f'{unquote(path).rstrip("/")}/' in (reverse('gigs:login'), reverse('gigs:logout'))
+        return '' if is_dead_end else address
+
 
 def signup_choice(request):
     """
@@ -452,21 +475,10 @@ def create_gig_listing(request):
         data = parse_json_body(request)
         if data is None:
             return json_error('invalid_json', 400)
-        if not isinstance(data, dict):
-            return json_error('invalid_json', 400)
-        fields = ('title', 'req_instruments', 'date', 'description', 'location')
-        raw = {name: str(data.get(name) or '').strip() for name in fields}
-        if not all(raw.values()):
-            return json_error('missing_fields', 400, message='Please fill out all fields.')
-
-        form = ListingCreateForm(raw)
+        form = _listing_form({name: str(data.get(name) or '').strip() for name in ListingCreateForm.base_fields})
         if not form.is_valid():
-            too_long = any(e.code == 'max_length' for errs in form.errors.as_data().values() for e in errs)
-            details = ' '.join(f"{LISTING_FIELD_LABELS[name]}: {' '.join(errs)}" for name, errs in form.errors.items())
-            return json_error('field_too_long' if too_long else 'invalid_data', 400, message=details)
+            return _listing_refused(form)
         cleaned = form.cleaned_data
-        if cleaned['date'] < timezone.localdate():
-            return json_error('invalid_data', message='The date cannot be in the past.')
 
         try:
             listing = Listing.objects.create(
@@ -476,7 +488,7 @@ def create_gig_listing(request):
                 deadline=cleaned['date'],
                 description=cleaned['description'],
                 location=cleaned['location'],
-                is_urgent=False
+                is_urgent=cleaned['is_urgent'],
             )
         except (ValidationError, ValueError):
             return json_error('invalid_data', 400)
@@ -511,15 +523,27 @@ def delete_listing(request, listing_id):
     return json_error('invalid_request', 405)
 
 
-def json_error(error, status=400, message=None):
+def _listing_refused(form):
+    """The answer to a gig with something wrong: one code, and the messages of each field."""
+    codes = {error.code for errors in form.errors.as_data().values() for error in errors}
+    code = 'missing_fields' if 'required' in codes else 'field_too_long' if 'max_length' in codes else 'invalid_data'
+    errors = {name: [str(error) for error in found] for name, found in form.errors.items()}
+    message = ' '.join(f'{form.fields[name].label}: {" ".join(found)}' for name, found in errors.items())
+    return json_error(code, 400, message=message, errors=errors)
+
+
+def json_error(error, status=400, message=None, errors=None):
     """
     Standard failure payload for the AJAX endpoints. The HTTP status says what
     kind of failure it was: 400 bad input, 401 not logged in, 403 not allowed
-    (wrong role), 404 not found, 405 wrong method. `message` is text for the user.
+    (wrong role), 404 not found, 405 wrong method. `message` is text for the user,
+    `errors` holds the messages of each field that was wrong.
     """
     payload = {'success': False, 'error': error}
     if message:
         payload['message'] = message
+    if errors:
+        payload['errors'] = errors
     return JsonResponse(payload, status=status)
 
 
