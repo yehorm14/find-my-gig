@@ -23,7 +23,7 @@ sequenceDiagram
       Google-->>Gig: position, or a refusal
     end
     Posting-->>Page: success
-    Page-->>Band: My Listings
+    Page-->>Band: My gigs
   end
   %% Band = outside
   %% Page = static/find_my_gig/js/dashboard.js

@@ -1,6 +1,6 @@
 # Open a gig from the list
 
-What happens between pressing a row and seeing the gig. The page asks for the list address with the gig added and takes the list and the details from one answer. The reasons are in [ADR-009](../decisions/ADR-009-the-address-names-the-open-gig.md). Without JavaScript, and in a new tab, the row opens the full page of the gig. A band and a musician open the same way, with `band=` or `musician=` in the address, `gigs/directory.py` as the list and no map.
+What happens between pressing a row and seeing the gig. The page asks for the list address with the gig added and takes the list and the details from one answer. The reasons are in [ADR-009](../decisions/ADR-009-the-address-names-the-open-gig.md). Without JavaScript, and in a new tab, the row opens the full page of the gig. A band and a musician open the same way, with `band=` or `musician=` in the address, `gigs/directory.py` as the list and no map. Applications, bookmarks and My gigs are such lists too, each at its own address.
 
 ```mermaid
 sequenceDiagram
@@ -40,6 +40,7 @@ sequenceDiagram
   opt back button, Escape, close button or a press beside the sheet
     Panel->>Page: closed, go back to the entry of the list
     Page->>Page: forget the choice, so a change of width does not open the sheet again
+    Page->>Page: if a change to this gig is still on its way, load the same gig for a wide window
     Page-->>Person: same filters, same place, focus on the row
   end
   %% Person = outside

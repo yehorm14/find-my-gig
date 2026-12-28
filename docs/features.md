@@ -52,20 +52,65 @@ The sample gigs close 1 to 60 days after the data was made.
 - Code: `gigs/views.py#apply_gig`, `gigs/views.py#save_gig`, `static/find_my_gig/js/gigs.js`
 - Diagram: [Apply](diagrams/apply.md)
 
+### Start from the dashboard
+
+- Open: http://127.0.0.1:8000/dashboard/ signed in as `band_user_1`, then as `musician_1`
+- Do: read it from the top and press a row
+- Expect: a band sees the gigs with applicants waiting first, then its other open gigs. A musician sees the answers for gigs that are still open, accepted ones first, then messages, then the applications without an answer. The other pages are under Your pages with their numbers. A row of a band opens the gig on My gigs, a row of a musician opens the gig
+- Also try: an account without a profile, such as one made with `manage.py createsuperuser`: "This account is neither a musician nor a band" and a link to the gigs, at http://127.0.0.1:8000/ too
+- Code: `gigs/views.py#dashboard`
+- Diagram: none, because it is one page without steps
+
+### Follow your applications and bookmarks
+
+- Open: http://127.0.0.1:8000/dashboard/my-applications/ and http://127.0.0.1:8000/dashboard/my-bookmarks/ signed in as `musician_1`
+- Do: press a row, then Withdraw application. On the bookmarks press Saved
+- Expect: the rows say Accepted, Pending or Declined, and the details say it in words. Open gigs come first, past ones last. Withdraw asks "Withdraw your application for ...?" and Cancel changes nothing. After yes the row is gone, also after a reload, and the gig stays open with Apply. Saved removes the row without a question, and Save in the same place brings it back
+- Also try: close the sheet right after Withdraw in a narrow window and make the window wide: the same gig is shown. With `GOOGLE_MAPS_FRONTEND_KEY` set, nothing is loaded from Google before Show map is pressed. Stop the app and press Withdraw: a sentence says that the site could not be reached. A band that opens these addresses gets its dashboard
+- Code: `gigs/views.py#my_applications`, `gigs/views.py#my_bookmarks`, `gigs/gig_filters.py#applied_gigs`
+- Diagram: [Apply](diagrams/apply.md)
+
 ### Accept or decline a musician
 
-- Open: http://127.0.0.1:8000/dashboard/my-listings/ signed in as `band_user_1`, after `musician_1` applied to gig 7
+- Open: http://127.0.0.1:8000/dashboard/my-listings/?gig=7 signed in as `band_user_1`, after `musician_1` applied to gig 7
 - Do: press Accept next to `musician_1`, then Decline
-- Expect: the badge changes to Accepted, then to Declined, and stays after a reload
-- Also try: another band calling the same address gets 404 and nothing changes
-- Code: `gigs/views.py#accept_application`, `gigs/views.py#decline_application`
+- Expect: "You accepted musician_1." and Accepted next to the name, then the same for Declined. The button of the given answer is off. The row of the gig counts who is still waiting, and gigs with someone waiting come first. All of it stays after a reload
+- Also try: press Accept twice quickly: it counts once, and the next person is still Pending. Answer in one tab and then in another: each shows the last answer afterwards. Withdraw as `musician_1` and press Accept in a page that is still open: "This is no longer there. It may have been removed." Another band calling the same address gets 404 and nothing changes
+- Code: `gigs/views.py#accept_application`, `gigs/views.py#decline_application`, `static/find_my_gig/js/changes.js`
 - Diagram: [Accept or decline](diagrams/accept.md)
+
+### Delete a gig
+
+- Open: http://127.0.0.1:8000/dashboard/my-listings/ signed in as `band_user_1`
+- Do: open a gig, press Delete gig at the end of its details and confirm
+- Expect: the question names the gig and says how many applications and reviews are deleted with it. Then "Gig deleted.", the row is gone and the first gig is shown, or the sheet is closed
+- Also try: Cancel and Escape, which change nothing. `?gig=` with the gig of another band says "This gig is no longer there."
+- Code: `gigs/views.py#my_listings`, `gigs/views.py#delete_listing`
+- Diagram: [Delete a gig or a message](diagrams/delete.md)
+
+### Read and delete messages
+
+- Open: http://127.0.0.1:8000/dashboard/inbox/ signed in as `musician_1`, after `band_user_1` [reached out](#reach-out-to-a-musician)
+- Do: press Delete below the message and confirm
+- Expect: the question names the band. Then "Message deleted." and the message is gone. A band reads what it sent at http://127.0.0.1:8000/dashboard/my-reach-outs/ , newest first, without a button to delete it. A message that the musician deleted is gone there too
+- Also try: Cancel, which changes nothing. More than 20 messages: the page stays the same one after a delete
+- Code: `gigs/views.py#my_inbox`, `gigs/views.py#delete_interest`, `gigs/views.py#my_reach_outs`
+- Diagram: [Delete a gig or a message](diagrams/delete.md)
+
+### Read your reviews
+
+- Open: http://127.0.0.1:8000/dashboard/my-reviews/ signed in as `musician_1` or `band_user_1`
+- Do: press Written by you in the switch at the top
+- Expect: first the reviews about you, then the ones you wrote, each with stars, words such as "4 out of 5", the other person and the gig
+- Also try: a new account. It says what will be there and links to where to start
+- Code: `gigs/views.py#my_reviews`
+- Diagram: none, because it only shows a list
 
 ### Post a gig
 
 - Open: http://127.0.0.1:8000/create-gig/ signed in as `band_user_1`
 - Do: fill in every field with a future date and press Post Gig
-- Expect: My Listings opens and shows the new gig
+- Expect: My gigs opens and shows the new gig
 - Also try: a date in the past, and a title over 50 characters sent to the server. Both are refused with a message
 - Code: `gigs/views.py#create_gig_listing`, `gigs/models.py#Listing`
 - Diagram: [Post a gig](diagrams/post-gig.md)
@@ -108,7 +153,7 @@ The sample gigs close 1 to 60 days after the data was made.
 
 ### Use the side menu
 
-The gigs page, the page of one gig, the bands and musicians, both review forms and the read-only demo page have the new layout so far.
+The profile pages, posting a gig, sign-up, sign-in and the password pages do not have the new layout yet.
 
 - Open: http://127.0.0.1:8000/
 - Do: press the round button with three dots at the top right
