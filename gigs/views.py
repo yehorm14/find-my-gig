@@ -1,4 +1,3 @@
-import datetime
 import functools
 import json
 import logging
@@ -9,7 +8,7 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Prefetch, Q
+from django.db.models import Prefetch
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -25,6 +24,14 @@ from gigs.forms import (
 )
 
 # Local App Imports
+from gigs.gig_filters import (
+    cities_with_open_gigs,
+    count_by_instrument,
+    gigs_for_any_instrument,
+    open_gigs,
+    read_gig_filters,
+    spelled_like_choice,
+)
 from gigs.models import Application, Band, BandInterest, Listing, MediaLink, Musician, Review
 from gigs.pagination import paginate_list
 from gigs.reviews import ReviewForm, gig_review_problem, musician_review_problem
@@ -43,16 +50,12 @@ LISTING_FIELD_LABELS = {
 }
 
 
-def _open_gigs():
-    return Listing.objects.filter(deadline__gte=timezone.localdate())
-
-
 def home(request):
     """Show an open gig to visitors and send signed-in users to their dashboard."""
     if request.user.is_authenticated:
         return redirect('gigs:dashboard')
 
-    featured_gig = _open_gigs().select_related('band').order_by('deadline', 'id').first()
+    featured_gig = open_gigs().select_related('band').order_by('deadline', 'id').first()
     return render(request, 'gigs/home.html', {'featured_gig': featured_gig})
 
 
@@ -61,29 +64,11 @@ def gig_listings(request):
     Handles the main Gig list page with dropdown filtering and sorting.
     Gigs whose deadline has passed are hidden unless ?show_past=1 is given.
     """
-    show_past = request.GET.get('show_past') == '1'
-    gigs_queryset = Listing.objects.all() if show_past else _open_gigs()
-
-    # Extract filter and sort parameters from URL
-    instrument_filter = request.GET.get('instrument', '')
-    date_query = request.GET.get('date', '')
+    filters = read_gig_filters(request.GET, request.user)
     sort_by = request.GET.get('sort', '')
-
-    # Apply filters
-    if instrument_filter:
-        matches = Q(req_instruments__icontains=instrument_filter)
-        if instrument_filter == 'Keys/Synth':
-            # The posting form used to save this choice as "piano".
-            matches |= Q(req_instruments__icontains='piano')
-        gigs_queryset = gigs_queryset.filter(matches)
-    if date_query:
-        try:
-            deadline_filter = datetime.date.fromisoformat(date_query)
-        except ValueError:
-            # Malformed date: ignore the filter and leave the form field empty.
-            date_query = ''
-        else:
-            gigs_queryset = gigs_queryset.filter(deadline=deadline_filter)
+    cities = cities_with_open_gigs()
+    gigs_for_counts = gigs_for_any_instrument(filters)
+    gigs_queryset = gigs_for_counts.filter(filters.instrument.matches)
 
     # Apply sorting
     if sort_by == 'name':
@@ -109,10 +94,15 @@ def gig_listings(request):
         'page_query': page_query,
         'applied_gig_ids': applied_gig_ids,
         'accepted_gig_ids': accepted_gig_ids,
-        'selected_instrument': instrument_filter,
-        'selected_date': date_query,
+        'instrument_choices': count_by_instrument(gigs_for_counts),
+        'selected_instrument': filters.instrument.value,
+        'cities': cities,
+        'selected_city': spelled_like_choice(filters.city, cities),
+        'urgent': filters.urgent,
+        'yours': filters.only_for_musician is not None,
+        'selected_date': filters.deadline.isoformat() if filters.deadline else '',
         'current_sort': sort_by,
-        'show_past': show_past,
+        'show_past': filters.show_past,
         'bookmarked_gig_ids': bookmarked_gig_ids,
     }
 
