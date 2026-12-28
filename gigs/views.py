@@ -8,7 +8,7 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Prefetch
+from django.db.models import F, Prefetch
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -36,7 +36,7 @@ from gigs.gig_filters import (
     spelled_like_choice,
 )
 from gigs.models import Application, Band, BandInterest, Listing, MediaLink, Musician, Review
-from gigs.pagination import paginate_list
+from gigs.pagination import chosen_item, paginate_list
 from gigs.reviews import RATINGS, ReviewForm, gig_review_problem, musician_review_problem
 
 # Set up a logger for tracking issues in production
@@ -80,7 +80,7 @@ def gig_listings(request):
         gigs_queryset = gigs_queryset.order_by('deadline', 'id')
     
     gigs_page, page_query = paginate_list(request, gigs_queryset, leave_out=['gig'])
-    chosen_gig = _chosen_gig(request) or next(iter(gigs_page), None)
+    chosen_gig = chosen_item(request, 'gig', Listing.objects.select_related('band')) or next(iter(gigs_page), None)
 
     context = {
         'gigs': gigs_page,
@@ -111,18 +111,6 @@ def gig_detail(request, gig_id):
     """The page of one gig. The gig list shows the same details beside the list."""
     listing = get_object_or_404(Listing.objects.select_related('band'), id=gig_id)
     return render(request, 'gigs/gig_detail.html', {'listing': listing, **_details_of(listing, request.user)})
-
-
-def _chosen_gig(request):
-    """The gig named by ?gig=, also when the filters leave it out. A gig that is gone is reported."""
-    try:
-        gig_id = int(request.GET.get('gig', ''))
-    except ValueError:
-        return None
-    gig = Listing.objects.select_related('band').filter(pk=gig_id).first()
-    if gig is None:
-        messages.error(request, 'This gig is no longer there.')
-    return gig
 
 
 def _details_of(gig, user):
@@ -716,7 +704,7 @@ def submit_musician_review(request, musician_id):
             return redirect('gigs:musician_detail', id=musician_id)
         status = 400
 
-    return render(request, 'gigs/musician_review.html', {'musician': musician, 'form': form}, status=status)
+    return render(request, 'gigs/musician_review.html', {'musician': musician, 'form': form, 'ratings': RATINGS}, status=status)
 
 
 @json_login_required
@@ -734,23 +722,32 @@ def send_interest(request, musician_id):
         data = parse_json_body(request)
         if data is None:
             return json_error('invalid_json', 400)
-        message = str(data.get('message', '') if isinstance(data, dict) else '').strip()
+        message = data.get('message') if isinstance(data, dict) else None
 
-        if not message:
+        if not isinstance(message, str) or not message.strip():
             return json_error('Message cannot be empty.', 400)
-        form = InterestMessageForm({'message': message})
+        form = InterestMessageForm({'message': message.strip()})
         if not form.is_valid():
             return json_error('message_too_long', 400)
         message = form.cleaned_data['message']
 
-        if BandInterest.objects.filter(band=band, musician=musician).exists():
-            return json_error('You have already reached out to this musician.', 400)
-
-        BandInterest.objects.create(band=band, musician=musician, message=message)
+        with transaction.atomic():
+            _let_other_requests_wait(band)
+            if BandInterest.objects.filter(band=band, musician=musician).exists():
+                return json_error('You have already reached out to this musician.', 400)
+            BandInterest.objects.create(band=band, musician=musician, message=message)
         return json_success()
         
     return json_error('Invalid request method', 405)
     
+
+def _let_other_requests_wait(band):
+    """
+    Locks the row of a band until the transaction ends, with a write that changes nothing,
+    because SQLite has no SELECT FOR UPDATE. See docs/decisions/ADR-010.
+    """
+    Band.objects.filter(pk=band.pk).update(name=F('name'))
+
 
 @login_required
 def my_inbox(request):

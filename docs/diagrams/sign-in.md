@@ -1,6 +1,6 @@
 # Sign in
 
-A Sign in link carries the address of the page it is on, except on the account pages and on a start page where nothing is chosen yet. On the gigs page it follows the filters and the open gig. Apply and Save lead back to the page of the gig. Only the login view decides whether to open that address, and it uses Django's own check, so a link made by someone else cannot send a person to another site.
+A Sign in link carries the address of the page it is on, except on the account pages and on a start page where nothing is chosen yet. On the lists of gigs, bands and musicians it follows the filters and the open item, and leads to the plain list again when the sheet is closed. Apply and Save lead back to the page of the gig, and Sign in on a musician's profile to the page of the musician, where a band then finds Reach out. Only the login view decides whether to open that address, and it uses Django's own check, so a link made by someone else cannot send a person to another site.
 
 ```mermaid
 sequenceDiagram

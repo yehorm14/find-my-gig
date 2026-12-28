@@ -26,10 +26,10 @@ The sample gigs close 1 to 60 days after the data was made.
 
 ### Sign in
 
-- Open: http://127.0.0.1:8000/musicians/ and press Sign In
+- Open: http://127.0.0.1:8000/musicians/ , press the round button with three dots and then Sign in
 - Do: sign in as `musician_1`
 - Expect: the musicians page again, now signed in
-- Also try: the gigs page with a few filters, which is the same after signing in from its menu. A wrong password, which shows a message under the password and keeps the username. `/login/?next=https://example.com/`, which leads to the dashboard and never to the other site. Show password, which needs JavaScript
+- Also try: the gigs page with a few filters, which is the same after signing in from its menu. A band or musician that is open beside the list or in the sheet, which is open again after signing in. A profile page such as http://127.0.0.1:8000/musicians/2/ as `band_user_1`, which then has the Reach out button. A wrong password, which shows a message under the password and keeps the username. `/login/?next=https://example.com/`, which leads to the dashboard and never to the other site. Show password, which needs JavaScript
 - Code: `gigs/forms.py#SignInForm`, `gigs/context_processors.py#sign_in`
 - Diagram: [Sign in](diagrams/sign-in.md)
 
@@ -60,7 +60,7 @@ With `DEBUG=true` Django shows its own error pages instead. Stop the server and 
 - Do: drag the glass to Drums, or tap the drum kit, swipe the stage, or press Tab until the glass has a ring and then the right arrow key
 - Expect: the list, the heading ("6 gigs need a drummer") and the address change without a new page. The soonest deadline comes first
 - Also try: a city, Urgent and Show past gigs, which combine and change the numbers on the slide. With Show past gigs the heading reads "gigs for a drummer, past ones included". Reload, open the address in another browser, or open a gig and go back: the filters are kept. Other with Urgent shows an empty list with Show all gigs. Signed in as `musician_1`, Yours shows gigs applied to or bookmarked. On a phone, a thumb that starts on the glass and moves up scrolls the page. With more contrast or less transparency switched on in the device settings, the glass is solid white with dark words. With JavaScript switched off, choose and press Show gigs. `?date=nonsense` in the address is ignored
-- Code: `gigs/views.py#gig_listings`, `gigs/gig_filters.py`, `static/find_my_gig/js/gig_list.js`, `static/find_my_gig/js/slide.js`
+- Code: `gigs/views.py#gig_listings`, `gigs/gig_filters.py`, `static/find_my_gig/js/list_page.js`, `static/find_my_gig/js/slide.js`
 - Diagram: [Filter the gig list](diagrams/filter-gigs.md)
 
 ### Open a gig
@@ -68,9 +68,9 @@ With `DEBUG=true` Django shows its own error pages instead. Stop the server and 
 - Open: http://127.0.0.1:8000/gigs/ in a window at least 960 px wide, then again in one narrower than that
 - Do: press a row
 - Expect: in the wide window the row is marked and the gig is shown on the right, where the first gig was before. In the narrow one the gig comes up from the bottom as a sheet. The address gets `gig=` and the number of the gig
-- Also try: reload, which shows the same gig. In the narrow window close the sheet with Escape, the round button, a press beside it and the back button: the list keeps its filters and its place, and the focus is on the row again. Open a row in a new tab, or with JavaScript switched off: it is a full page with everything on it. Change a filter while a gig is open: the gig stays if the list still has it, otherwise the first gig is shown. Make the window narrower than 960 px while a gig is chosen: it moves to the sheet. Stop the app and press a row: "Could not load this gig. Please try again.", and the gig from before stays. With the keyboard, Enter on a row in the wide window moves to the details, and Escape returns to the row
+- Also try: reload, which shows the same gig. In the narrow window close the sheet with Escape, the round button, a press beside it and the back button: the list keeps its filters and its place, and the focus is on the row again. Open a row in a new tab, or with JavaScript switched off: it is a full page with everything on it. Change a filter while a gig is open: the gig stays if the list still has it, otherwise the first gig is shown. Make the window narrower than 960 px while a gig is chosen: it moves to the sheet. Close that sheet, then make the window wide and narrow again: the sheet stays closed until you press a row. Stop the app and press a row: "Could not load this gig. Please try again.", and the gig from before stays. With the keyboard, Enter on a row in the wide window moves to the details, and Escape returns to the row
 - Map: when `GOOGLE_MAPS_FRONTEND_KEY` is set and the gig has coordinates, the panel and the sheet have a Show map button. Nothing is loaded from Google before it is pressed. The map stays after Apply or Save, and another gig has the button again. The full page shows the map by itself. Without a key or coordinates there is no button and no box
-- Code: `gigs/views.py#gig_listings`, `gigs/views.py#gig_detail`, `static/find_my_gig/js/gig_list.js`, `static/find_my_gig/js/gig_panel.js`
+- Code: `gigs/views.py#gig_listings`, `gigs/views.py#gig_detail`, `static/find_my_gig/js/list_page.js`, `static/find_my_gig/js/details_panel.js`
 - Diagram: [Open a gig from the list](diagrams/gig-details.md)
 
 ### Apply for a gig, and bookmark it
@@ -109,14 +109,32 @@ With `DEBUG=true` Django shows its own error pages instead. Stop the server and 
 - Code: `gigs/views.py#submit_review`, `gigs/reviews.py#gig_review_problem`
 - Diagram: [Review](diagrams/review.md)
 
+### Look at bands and musicians
+
+- Open: http://127.0.0.1:8000/bands/ in a window at least 960 px wide, then again in one narrower than that
+- Do: press a row, then Musicians in the switch at the top, and choose Bass in All instruments
+- Expect: the profile is shown on the right, or in a sheet from the bottom, with its text, a band's open gigs or a musician's links, and the reviews with stars and words such as "4 out of 5". The address gets `band=` or `musician=` and a number. After Bass the list and the number of musicians change
+- Also try: page 2 of the musicians, Escape, the round button and the back button, which close the sheet and keep the place and the focus. Open a row in a new tab, or with JavaScript switched off: it is a full page, such as http://127.0.0.1:8000/bands/2/ . A profile without a picture shows none, and one without text, gigs or reviews says so. `?musician=99999` says "This musician is no longer there."
+- Code: `gigs/directory.py`, `static/find_my_gig/js/list_page.js`, `static/find_my_gig/js/details_panel.js`
+- Diagram: [Open a gig from the list](diagrams/gig-details.md), which works the same way here
+
 ### Reach out to a musician
 
-- Open: http://127.0.0.1:8000/musicians/1/ signed in as `band_user_1`
-- Do: press Reach Out, write a message and press Send Message
-- Expect: "Message sent successfully!", and `musician_1` sees it at http://127.0.0.1:8000/dashboard/inbox/
-- Also try: a second message to the same musician, which is refused
-- Code: `gigs/views.py#send_interest`, `gigs/views.py#my_inbox`
-- Diagram: none, because it is one request that adds one row
+- Open: http://127.0.0.1:8000/musicians/1/ signed in as `band_user_1`. The same button is on http://127.0.0.1:8000/musicians/?musician=1
+- Do: press Reach out, write a message and press Send message
+- Expect: "Message sent to musician_1." and, in place of the button, "You have reached out to this musician.", also after a reload. `musician_1` sees the message at http://127.0.0.1:8000/dashboard/inbox/
+- Also try: open the form in two tabs and send from both: the second says "You have already reached out to this musician." Send an empty message or one over 500 characters: the reason is next to the field. Press Send message twice in quick succession: one message arrives. Signed out, or as `musician_1` at http://127.0.0.1:8000/musicians/2/ , there is no button and the page says who may reach out. `musician_1` reads "This is your profile." at http://127.0.0.1:8000/musicians/1/
+- Code: `gigs/views.py#send_interest`, `gigs/views.py#my_inbox`, `static/find_my_gig/js/reach_out.js`
+- Diagram: [Reach out](diagrams/reach-out.md)
+
+### Review a musician
+
+- Open: http://127.0.0.1:8000/musicians/5/ signed in as `band_user_1`, who accepted `musician_5` for gig 7
+- Do: press Leave a review, choose a rating, write a review and press Send review
+- Expect: "Your review has been published." on the profile, which now shows the review and "You reviewed this musician."
+- Also try: sending it empty, which shows an error under each field. A second review at http://127.0.0.1:8000/musicians/5/review/ , and a review of a musician who was not accepted at http://127.0.0.1:8000/musicians/2/review/ : both are refused with a message
+- Code: `gigs/views.py#submit_musician_review`, `gigs/reviews.py#musician_review_problem`
+- Diagram: [Review](diagrams/review.md)
 
 ### Use the side menu
 

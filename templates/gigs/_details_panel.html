@@ -1,0 +1,12 @@
+<aside class="side" id="{{ kind }}-side" aria-label="Chosen {{ kind }}">
+  <div class="panel" id="{{ kind }}-panel">
+    <p class="sr loading" id="{{ kind }}-loading" role="status"></p>
+    <div id="{{ kind }}-details" data-live data-focus-instead="{{ kind }}-title">{% if chosen %}{% include details %}{% endif %}</div>
+  </div>
+</aside>
+<dialog class="sheet" id="{{ kind }}-sheet" aria-label="Chosen {{ kind }}">
+  <button type="button" class="close" data-close aria-label="Close">
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l14 14M18 4L4 18"/></svg>
+  </button>
+  <div class="messages" role="status"><div id="sheet-message"></div></div>
+</dialog>

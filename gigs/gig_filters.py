@@ -44,9 +44,8 @@ def _none_of(choices: Iterable[InstrumentChoice]) -> Q:
     return unnamed
 
 
-INSTRUMENT_CHOICES = (
-    ALL_INSTRUMENTS, *NAMED_INSTRUMENTS, InstrumentChoice('Other', 'Other', _none_of(NAMED_INSTRUMENTS), 'another instrument', 'other '),
-)
+OTHER_INSTRUMENT = InstrumentChoice('Other', 'Other', _none_of(NAMED_INSTRUMENTS), 'another instrument', 'other ')
+INSTRUMENT_CHOICES = (ALL_INSTRUMENTS, *NAMED_INSTRUMENTS, OTHER_INSTRUMENT)
 
 UNDECIDED_LOCATION = 'tbc'
 
