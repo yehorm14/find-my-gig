@@ -60,7 +60,7 @@
                 </form>
 
               {% else %}
-                <a href="{% url 'gigs:login' %}" class="btn btn-sm apply-btn rounded-pill px-4">Sign In</a>
+                <a href="{{ sign_in_url }}" class="btn btn-sm apply-btn rounded-pill px-4">Sign In</a>
                 <a href="{% url 'gigs:signup' %}" class="btn btn-sm btn-outline-light rounded-pill px-4">Sign Up</a>
               {% endif %}
             </div>

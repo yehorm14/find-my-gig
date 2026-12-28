@@ -22,7 +22,7 @@ sequenceDiagram
   alt answered
     List-->>Page: the whole page
     Page->>Panel: take over the details, beside the list or in the sheet
-    Page->>Page: name the gig in the address
+    Page->>Page: name the gig in the address and in the Sign in link of the menu
   else the gig was removed
     List-->>Page: the page with the first gig
     Page-->>Person: "This gig is no longer there.", focus on a heading and not on a button of the first gig
