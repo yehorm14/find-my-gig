@@ -145,6 +145,24 @@ With `DEBUG=true` Django shows its own error pages instead. Stop the server and 
 - Code: `gigs/views.py#create_gig`, `gigs/views.py#create_gig_listing`, `gigs/forms.py#ListingCreateForm`, `static/find_my_gig/js/post_gig.js`
 - Diagram: [Post a gig](diagrams/post-gig.md)
 
+### Fill in your profile
+
+- Open: http://127.0.0.1:8000/dashboard/my-profile/ signed in as `musician_1`, then as `band_user_1`
+- Do: change every field, choose a picture, add a link, press Remove next to another one and press Save profile
+- Expect: the picture shows before saving and a new link says "Not saved yet". Then "Profile saved.", What others see changes too, and everything is there after a reload. A band has a name instead of an age, names, an instrument and links
+- Also try: an empty username, `band_user_1` as the username of `musician_1`, `151` as the age, 501 characters about you, `ftp://example.com` as a link, a text file named `a.png` and a picture over 5 MB. The message is next to the field, the first wrong field has the focus and everything typed stays. Take out the age and save: it stays empty. Press Save profile twice in quick succession: it is sent once. Stop the app and press it: "We could not confirm that your profile was saved.", and the form can be sent again without doubling a link. Make an account with [Sign up](#sign-up): one line says what to fill in first, and each empty part says what goes there. With JavaScript switched off the profile can be read. With `DEMO_MODE=true` a message says that changes are not saved
+- Code: `gigs/directory.py#my_profile`, `gigs/views.py#update_profile`, `gigs/forms.py#MusicianEditForm`, `static/find_my_gig/js/profile.js`
+- Diagram: [Your profile](diagrams/profile.md)
+
+### Delete your account
+
+- Open: http://127.0.0.1:8000/dashboard/my-profile/ signed in to an account you made with [Sign up](#sign-up)
+- Do: press Delete account, then Cancel. Press it again and confirm
+- Expect: the question says what is deleted with the account, for a band also its gigs with their applications and reviews. Cancel and Escape change nothing. After confirming, the gig list says "Your account was deleted.", you are signed out, and the username and password no longer work
+- Also try: stop the app and confirm: "We could not confirm that your account was deleted." and you stay on the page
+- Code: `gigs/views.py#delete_account`, `static/find_my_gig/js/profile.js`
+- Diagram: [Your profile](diagrams/profile.md#deleting-the-account)
+
 ### Review a gig
 
 - Open: http://127.0.0.1:8000/gigs/7/ signed in as `musician_1`, after `band_user_1` accepted the application

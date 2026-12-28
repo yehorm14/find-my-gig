@@ -204,10 +204,6 @@ body {
     transform: scale(1.1);
 }
 
-.profile-pic-label:hover .profile-pic {
-    transform: scale(1.05);
-}
-
 /* Star Rating System */
 .star-rating { 
     direction: rtl; 

@@ -1,0 +1,65 @@
+{% extends 'gigs/layout.html' %}
+{% load static %}
+
+{% block title_block %}Your profile{% endblock %}
+
+{% block heading %}Your profile{% endblock %}
+
+{% block body_block %}
+<div class="wrap pad own">
+  <div>
+    <p class="note needs-script">Turn on JavaScript to change your profile or delete your account.</p>
+    <div class="with-script" id="profile-start" data-live data-focus-instead="main">
+      {% if not profile.bio %}<p class="start">{% if form.instruments %}Start with your instrument and a few words about you, because bands read them before they write to you.{% else %}Start with a few words about the band, because musicians read them before they apply.{% endif %}</p>{% endif %}
+    </div>
+    <form method="post" class="form with-script" id="profile-form" data-url="{% url 'gigs:update_profile' %}" autocomplete="off" novalidate>
+      {% csrf_token %}
+      <div class="full">{% include 'gigs/_field.html' with field=account_form.username %}</div>
+      {% if form.instruments %}
+      {% include 'gigs/_field.html' with field=account_form.firstname %}
+      {% include 'gigs/_field.html' with field=account_form.surname %}
+      {% include 'gigs/_field.html' with field=form.instruments %}
+      {% include 'gigs/_field.html' with field=form.age %}
+      {% else %}
+      <div class="full">{% include 'gigs/_field.html' with field=form.band_name %}</div>
+      {% endif %}
+      <div class="full">{% include 'gigs/_field.html' with field=form.about %}</div>
+      <div class="full picture">
+        <img class="face" id="picture-preview" src="{% if profile.profile_picture %}{{ profile.profile_picture.url }}{% else %}{% static 'find_my_gig/images/pfp-placeholder.png' %}{% endif %}" data-placeholder="{% static 'find_my_gig/images/pfp-placeholder.png' %}" width="112" height="112" alt="">
+        {% include 'gigs/_field.html' with field=form.profile_picture %}
+      </div>
+      {% if form.instruments %}
+      <fieldset class="full">
+        <legend>Your links</legend>
+        <p class="none" id="no-links"{% if own_links %} hidden{% endif %}>No links yet. The ones you add below show here and on your profile.</p>
+        <ul class="own-links" id="own-links">
+          {% for link in own_links %}{% include 'gigs/_own_link.html' %}{% endfor %}
+        </ul>
+        <template id="new-link">{% include 'gigs/_own_link.html' with link=None %}</template>
+        {% include 'gigs/_field.html' with field=form.media_links %}
+        <button type="button" class="btn line small" id="add-link">Add link</button>
+      </fieldset>
+      {% endif %}
+      <button class="btn">Save profile</button>
+      <p class="full" id="profile-progress" role="status"></p>
+    </form>
+  </div>
+  <section id="profile-details" data-live data-focus-instead="main" aria-label="What others see">
+    <p class="seen">What others see</p>
+    {% if form.instruments %}{% include 'gigs/_musician_details.html' with is_own_page=True %}{% else %}{% include 'gigs/_band_details.html' with is_own_page=True %}{% endif %}
+  </section>
+  <section class="with-script" aria-labelledby="delete-title">
+    <h2 class="h2" id="delete-title">Delete account</h2>
+    <p class="none">{{ loss }}</p>
+    <button type="button" class="btn line" id="delete-account" data-url="{% url 'gigs:delete_account' %}" data-next="{% url 'gigs:home' %}" data-question="Delete your account? {{ loss }} You cannot undo this.">Delete account</button>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts_block %}
+<script src="{% static 'find_my_gig/js/fields.js' %}"></script>
+<script src="{% static 'find_my_gig/js/send_once.js' %}"></script>
+<script src="{% static 'find_my_gig/js/live_parts.js' %}"></script>
+<script src="{% static 'find_my_gig/js/media_state.js' %}"></script>
+<script src="{% static 'find_my_gig/js/profile.js' %}"></script>
+{% endblock %}

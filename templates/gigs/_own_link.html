@@ -1,0 +1,7 @@
+<li>
+  <span>
+    {% if link and not link.is_web_link %}<span data-address>{{ link.url }}</span>{% else %}<a class="link" data-address{% if link %} href="{{ link.url }}"{% endif %} target="_blank" rel="noopener noreferrer nofollow">{{ link.url }}</a>{% endif %}
+    {% if not link %}<span class="hint" data-unsaved>Not saved yet</span>{% endif %}
+  </span>
+  <button type="button" class="btn line small" data-link-id="{{ link.id }}">Remove<span class="sr"> {{ link.url }}</span></button>
+</li>
