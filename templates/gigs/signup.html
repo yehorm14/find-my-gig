@@ -6,7 +6,7 @@
 {% block heading %}Sign up{% endblock %}
 
 {% block body_block %}
-<form method="post" class="wrap form one" data-check novalidate>
+<form method="post" class="wrap form one" data-check data-send-once novalidate>
   {% csrf_token %}
   <fieldset{% if form.user_type.errors %} aria-describedby="id_user_type_error"{% endif %}>
     <legend>I am signing up as a</legend>
@@ -29,4 +29,5 @@
 {% block scripts_block %}
 <script src="{% static 'find_my_gig/js/fields.js' %}"></script>
 <script src="{% static 'find_my_gig/js/auth.js' %}"></script>
+<script src="{% static 'find_my_gig/js/send_once.js' %}"></script>
 {% endblock %}

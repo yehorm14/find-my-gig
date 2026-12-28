@@ -25,7 +25,7 @@ function target(more = {}) {
     }, more);
 }
 
-function makeParts(page, { says = 'first', rows = [], gig = '' }) {
+function makeParts(page, kind, { says = 'first', rows = [], gig = '' }) {
     const make = (id, more) => target({ id, page, ...more });
     const part = (id, content, focusInstead) => make(id, {
         content, dataset: { focusInstead },
@@ -42,21 +42,21 @@ function makeParts(page, { says = 'first', rows = [], gig = '' }) {
         querySelectorAll(selector) { return selector === 'a.row' ? this.content.elements : []; },
     });
     const rowElements = rows.map(id => {
-        const row = make('row-' + id, { dataset: { gigId: id } });
-        row.closest = selector => (['a.row', '[data-gig-id]'].includes(selector) ? row : null);
+        const row = make('row-' + id, { dataset: { itemId: id } });
+        row.closest = selector => (['a.row', '[data-item-id]'].includes(selector) ? row : null);
         return row;
     });
-    const articleOf = make('', { isArticle: true, dataset: { gigId: gig } });
-    const inArticle = { closest: selector => (selector === '[data-gig-id]' ? articleOf : null) };
+    const articleOf = make('', { isArticle: true, dataset: { itemId: gig } });
+    const inArticle = { closest: selector => (selector === '[data-item-id]' ? articleOf : null) };
     const detail = gig ? [
-        make('gig-title', { textContent: 'Gig ' + gig, ...inArticle }),
+        make(kind + '-title', { textContent: 'Title ' + gig, ...inArticle }),
         make('gig-apply', inArticle), make('gig-save', inArticle),
         articleOf,
     ] : [];
     const parts = {
         says: part('says', { words: says, elements: [] }, 'says'),
-        'gigs-list': part('gigs-list', { words: says + rows, elements: rowElements }, 'says'),
-        'gig-details': part('gig-details', { words: says + gig, elements: detail }, 'gig-title'),
+        [kind + 's-list']: part(kind + 's-list', { words: says + rows, elements: rowElements }, 'says'),
+        [kind + '-details']: part(kind + '-details', { words: says + gig, elements: detail }, kind + '-title'),
     };
     Object.values(parts).forEach(owner => owner.content.elements.forEach(element => { element.inside = owner; }));
     return parts;
@@ -66,8 +66,8 @@ function find(parts, id) {
     return parts[id] || Object.values(parts).flatMap(part => part.content?.elements || []).find(element => element.id === id) || null;
 }
 
-function article(parts) {
-    return parts['gig-details'].content.elements.find(element => element.isArticle) || null;
+function article(parts, kind) {
+    return parts[kind + '-details'].content.elements.find(element => element.isArticle) || null;
 }
 
 function fakeHistory(page, address) {
@@ -87,21 +87,26 @@ function fakeHistory(page, address) {
     };
 }
 
-/** first: what the page shows at the start, {says, rows, gig}. controls: the elements of the filter form. */
-function load({ first = {}, controls = [], address = '/gigs/', signedIn = '', wide = true } = {}) {
+/**
+ * first: what the page shows at the start, {says, rows, gig}, where gig is the chosen item of any kind.
+ * controls: the elements of the filter form, or null for a page without one.
+ */
+function load({ kind = 'gig', first = {}, controls = [], address = `/${kind}s/`, signedIn = '', wide = true } = {}) {
     const page = { requests: [], messages: [], cleared: 0, ended: 0, reloads: 0, left: null };
-    const parts = makeParts(page, first);
+    const parts = makeParts(page, kind, first);
     const make = (id, more) => (parts[id] = target({ id, page, ...more }));
 
-    page.form = make('gig-filters', { elements: controls, getAttribute: () => '/gigs/' });
-    page.send = make('send-filters');
-    page.side = make('gig-side', { append(child) { child.where = 'side'; } });
-    page.panel = make('gig-panel');
-    page.loading = make('gig-loading');
+    if (controls) {
+        page.form = make(kind + '-filters', { elements: controls });
+        page.send = make('send-filters');
+    }
+    page.side = make(kind + '-side', { append(child) { child.where = 'side'; } });
+    page.panel = make(kind + '-panel');
+    page.loading = make(kind + '-loading');
     page.close = target({ page });
     page.signIn = signedIn ? null : { search: '' };
     page.wayBack = () => new URLSearchParams(page.signIn.search).get('next');
-    page.sheet = make('gig-sheet', {
+    page.sheet = make(kind + '-sheet', {
         open: false, append(child) { child.where = 'sheet'; },
         showModal() { this.open = true; },
         close() { this.open = false; queueMicrotask(() => this.fire('close')); },
@@ -114,8 +119,12 @@ function load({ first = {}, controls = [], address = '/gigs/', signedIn = '', wi
     page.document = target({
         page, body: { className: signedIn }, activeElement: null,
         getElementById: id => find(parts, id),
-        querySelector: selector => ({ '#gig-details [data-gig-id]': article(parts), '#sign-in-entry a': page.signIn })[selector] || null,
-        querySelectorAll: selector => (selector === '[data-live]' ? [parts.says, parts['gigs-list'], parts['gig-details']] : []),
+        querySelector: selector => ({
+            '[data-list-of]': { dataset: { listOf: kind, address: `/${kind}s/` } },
+            [`#${kind}-details [data-item-id]`]: article(parts, kind),
+            '#sign-in-entry a': page.signIn,
+        })[selector] || null,
+        querySelectorAll: selector => (selector === '[data-live]' ? [parts.says, parts[kind + 's-list'], parts[kind + '-details']] : []),
     });
     page.window = target({ page, matchMedia: () => width });
     page.history = page.window.history = fakeHistory(page, address);
@@ -138,34 +147,34 @@ function load({ first = {}, controls = [], address = '/gigs/', signedIn = '', wi
             page.requests.push({
                 to, signal, fail: reject, answer,
                 show(shown, className = '') {
-                    const fresh = makeParts(page, shown);
-                    answer({ body: { className }, getElementById: id => find(fresh, id), querySelector: () => article(fresh) });
+                    const fresh = makeParts(page, kind, shown);
+                    answer({ body: { className }, getElementById: id => find(fresh, id), querySelector: () => article(fresh, kind) });
                 },
             });
         }),
         showMessage: (message, type) => page.messages.push([message, type]),
-        endGigChanges: () => { page.ended++; },
+        endChanges: () => { page.ended++; },
         clearStatusMessages: () => { page.cleared++; page.messages.length = 0; },
     });
-    for (const file of ['modal.js', 'live_parts.js', 'gig_panel.js', 'gig_list.js']) {
+    for (const file of ['modal.js', 'live_parts.js', 'details_panel.js', 'list_page.js']) {
         vm.runInContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), ctx);
     }
     page.document.fire('DOMContentLoaded');
 
     page.get = id => find(parts, id);
     page.change = () => page.form.fire('change');
-    page.click = (id, event = {}) => page.get('gigs-list').fire('click', {
+    page.click = (id, event = {}) => page.get(kind + 's-list').fire('click', {
         target: page.get('row-' + id), button: 0, detail: 1, ...event });
-    page.changeGig = (failure = '') => page.document.fire('gig-changed', { detail: { failure } });
+    page.changeItem = (failure = '') => page.document.fire('details-changed', { detail: { failure } });
     page.address = () => page.history.here.pathname + page.history.here.search;
     page.shown = () => ({
         says: parts.says.content.words,
-        gig: article(parts)?.dataset.gigId || '',
-        marked: parts['gigs-list'].content.elements.filter(row => row.attributes['aria-current']).map(row => row.dataset.gigId),
+        gig: article(parts, kind)?.dataset.itemId || '',
+        marked: parts[kind + 's-list'].content.elements.filter(row => row.attributes['aria-current']).map(row => row.dataset.itemId),
         address: page.address(),
         sheet: page.sheet.open,
     });
-    page.isBusy = () => ['gigs-list', 'gig-details'].some(id => 'aria-busy' in parts[id].attributes);
+    page.isBusy = () => [kind + 's-list', kind + '-details'].some(id => 'aria-busy' in parts[id].attributes);
     return page;
 }
 

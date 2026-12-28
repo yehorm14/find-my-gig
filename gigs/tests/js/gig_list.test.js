@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { load, run, tick } = require('./fake_gigs_page.js');
+const { load, run, tick } = require('./fake_list_page.js');
 
 const LIST_FAILED = [['Could not load the gigs. Please try again.', 'error']];
 const instrument = value => ({ name: 'instrument', value, checked: true });
@@ -72,18 +72,18 @@ test('a failed request says so and puts the filters back to what is shown', asyn
 test('after a change the list is loaded again on the same page, and never undoes a choice on its way', async () => {
     const radio = instrument('');
     const gigs = load({ controls: [radio], address: '/gigs/?page=2' });
-    gigs.changeGig();
+    gigs.changeItem();
     assert.strictEqual(gigs.requests[0].to, '/gigs/?page=2');
     radio.value = 'Bass';
     gigs.change();
-    gigs.changeGig();
+    gigs.changeItem();
     assert.strictEqual(gigs.requests[2].to, '/gigs/?instrument=Bass');
 });
 
 test('a list that cannot be loaded after a change says what the change said to say', async () => {
     for (const [failure, messages] of [['Reload it.', [['Reload it.', 'error']]], ['', []]]) {
         const gigs = load();
-        gigs.changeGig(failure);
+        gigs.changeItem(failure);
         gigs.requests[0].fail(new TypeError('offline'));
         await tick();
         assert.deepStrictEqual(gigs.messages, messages);

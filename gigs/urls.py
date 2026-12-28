@@ -71,7 +71,7 @@ urlpatterns = [
     
     path(
         'login/', 
-        auth_views.LoginView.as_view(
+        views.SignInView.as_view(
             template_name='gigs/login.html',
             authentication_form=SignInForm,
             redirect_authenticated_user=True,

@@ -20,7 +20,7 @@ A task is done when all of these hold:
 - A fix to a failing stage reruns that stage, not everything.
 - New behaviour gets a test; a bug fix gets a regression test that failed before the fix.
 - Tests must not touch the network. The custom runner (`find_my_gig/test_runner.py`) blocks sockets and `requests`; use `unittest.mock` for Google APIs and any other HTTP call.
-- The Node tests in `gigs/tests/js/` run from `test_dashboard_js.py`, `test_layout.py`, `test_gigs_page.py` and `test_gig_details.py` and are skipped when `node` is missing; install Node locally if you change browser scripts.
+- The Node tests in `gigs/tests/js/` run from `test_dashboard_js.py`, `test_layout.py`, `test_gigs_page.py`, `test_gig_details.py`, `test_directory.py` and `test_post_gig.py` and are skipped when `node` is missing; install Node locally if you change browser scripts.
 
 ## Code standards
 Look on [the map](map.md) before writing something new. Few comments: `devteam check` refuses new ones that only say what the code does. Reasons go in a decision record, runtime behaviour in a diagram.

@@ -10,6 +10,7 @@ from django.contrib.auth.forms import (
 )
 from django.contrib.auth.models import User
 from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.utils import timezone
 
 from gigs.models import Band, BandInterest, Listing
 
@@ -198,15 +199,73 @@ class BandEditForm(forms.Form):
 # --- JSON ENDPOINT FORMS ---
 # ==========================================
 
-class ListingCreateForm(forms.Form):
-    """Validates the JSON body of create_gig_listing against the Listing model's limits."""
-    title = forms.CharField(max_length=_model_max_length(Listing, 'title'))
-    req_instruments = forms.CharField(max_length=_model_max_length(Listing, 'req_instruments'))
-    date = forms.DateField(input_formats=['%Y-%m-%d'])
-    description = forms.CharField(max_length=_model_max_length(Listing, 'description'))
-    location = forms.CharField(max_length=_model_max_length(Listing, 'location'))
+TOO_LONG_MESSAGE = 'This has %(show_value)d characters. Up to %(limit_value)d fit.'
+
+
+class ListingCreateForm(FormFieldMixin, forms.Form):
+    """
+    The form of the page Post a gig, and the check of the JSON it sends to create_gig_listing.
+    A gig is stored with one location, "Venue, City", because the gig list reads the city from its end.
+    """
+    title = forms.CharField(
+        max_length=_model_max_length(Listing, 'title'), error_messages={'max_length': TOO_LONG_MESSAGE},
+        widget=forms.TextInput(attrs={'autocomplete': 'off'}))
+    req_instruments = forms.ChoiceField()
+    date = forms.DateField(
+        input_formats=['%Y-%m-%d'], widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}))
+    venue = forms.CharField(widget=forms.TextInput(attrs={'autocomplete': 'off'}))
+    city = forms.CharField(widget=forms.TextInput(attrs={'autocomplete': 'off'}))
+    description = forms.CharField(
+        max_length=_model_max_length(Listing, 'description'), error_messages={'max_length': TOO_LONG_MESSAGE},
+        widget=forms.Textarea(attrs={'rows': 5}))
+    is_urgent = forms.BooleanField(required=False)
+
+    labels = {'req_instruments': 'Instrument', 'date': 'Apply by', 'is_urgent': 'Mark as urgent'}
+    hints = {
+        'title': f'Up to {_model_max_length(Listing, "title")} characters.',
+        'description': f'Up to {_model_max_length(Listing, "description")} characters.',
+    }
+    required_messages = {
+        'title': 'Give the gig a title.', 'req_instruments': 'Choose an instrument.', 'date': 'Choose a date.',
+        'venue': 'Add the venue.', 'city': 'Add the city.', 'description': 'Say what you need.',
+    }
+
+    def __init__(self, *args, instruments, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['req_instruments'].choices = [('', 'Choose one'), *instruments]
+        self.fields['req_instruments'].error_messages['invalid_choice'] = self.required_messages['req_instruments']
+        self.fields['date'].widget.attrs['min'] = timezone.localdate().isoformat()
+        self.fields['date'].error_messages['invalid'] = 'Choose a valid date.'
+        del self.fields['description'].widget.attrs['maxlength']
+
+    def clean_date(self):
+        date = self.cleaned_data['date']
+        if date < timezone.localdate():
+            raise forms.ValidationError('Choose today or later.', code='past_date')
+        return date
+
+    def clean_city(self):
+        city = self.cleaned_data['city']
+        if ',' in city or any(character.isdigit() for character in city):
+            raise forms.ValidationError('Write only the city, without commas or numbers.', code='not_a_city')
+        return city
+
+    def clean(self):
+        super().clean()
+        if 'venue' in self.cleaned_data and 'city' in self.cleaned_data:
+            location = f'{self.cleaned_data["venue"]}, {self.cleaned_data["city"]}'
+            self.cleaned_data['location'] = location
+            too_long = len(location) - _model_max_length(Listing, 'location')
+            if too_long > 0:
+                self.add_error('venue', forms.ValidationError(
+                    f'Venue and city are too long together. Take out at least {too_long} '
+                    f'character{"" if too_long == 1 else "s"}.', code='max_length'))
+        return self.cleaned_data
 
 
 class InterestMessageForm(forms.Form):
     """Validates a band's reach-out message (capped at the model's max_length)."""
     message = forms.CharField(max_length=_model_max_length(BandInterest, 'message'))
+
+
+INTEREST_MESSAGE_MAX_LENGTH = _model_max_length(BandInterest, 'message')

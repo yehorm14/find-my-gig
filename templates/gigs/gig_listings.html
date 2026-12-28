@@ -53,13 +53,13 @@
 
 {% block body_block %}
 <div class="wrap results">
-<div class="split">
+<div class="split" data-list-of="gig" data-address="{% url 'gigs:gig_listings' %}">
 <div id="gigs-list" data-live data-focus-instead="says">
   {% if rows %}
   <ul class="rows">
     {% for row in rows %}
     <li>
-      <a class="row" id="row-{{ row.gig.id }}" href="{% url 'gigs:gig_detail' row.gig.id %}" data-gig-id="{{ row.gig.id }}"{% if row.gig == chosen_gig %} aria-current="true"{% endif %}>
+      <a class="row" id="row-{{ row.gig.id }}" href="{% url 'gigs:gig_detail' row.gig.id %}" data-item-id="{{ row.gig.id }}"{% if row.gig == chosen_gig %} aria-current="true"{% endif %}>
         <span class="row-main"><b>{{ row.gig.title }}</b><span>{{ row.gig.band.name }}{% if row.place %}, {{ row.place }}{% endif %}</span></span>
         <span class="row-side">
           <span>{% if row.is_applied %}<b>Applied</b>{% elif row.gig.is_urgent %}<b class="urgent">Urgent</b>{% elif row.is_saved %}<b>Saved</b>{% endif %}</span>
@@ -79,20 +79,9 @@
   </div>
   {% endif %}
 </div>
-<aside class="side" id="gig-side" aria-label="Chosen gig">
-  <div id="gig-panel">
-    <p class="sr" id="gig-loading" role="status"></p>
-    <div id="gig-details" data-live data-focus-instead="gig-title">{% if chosen_gig %}{% include 'gigs/_gig_details.html' %}{% endif %}</div>
-  </div>
-</aside>
+{% include 'gigs/_details_panel.html' with kind='gig' details='gigs/_gig_details.html' chosen=chosen_gig %}
 </div>
 </div>
-<dialog class="sheet" id="gig-sheet" aria-label="Chosen gig">
-  <button type="button" class="close" data-close aria-label="Close">
-    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l14 14M18 4L4 18"/></svg>
-  </button>
-  <div class="messages" role="status"><div id="sheet-message"></div></div>
-</dialog>
 {% endblock %}
 
 {% block scripts_block %}
@@ -101,7 +90,8 @@
     <script src="{% static 'find_my_gig/js/glass.js' %}"></script>
     <script src="{% static 'find_my_gig/js/slide.js' %}"></script>
     <script src="{% static 'find_my_gig/js/live_parts.js' %}"></script>
-    <script src="{% static 'find_my_gig/js/gig_panel.js' %}"></script>
-    <script src="{% static 'find_my_gig/js/gig_list.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/details_panel.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/list_page.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/changes.js' %}"></script>
     <script src="{% static 'find_my_gig/js/gigs.js' %}"></script>
 {% endblock %}
