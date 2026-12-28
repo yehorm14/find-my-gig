@@ -19,6 +19,9 @@
 - Known flaws, small:
   - Go back after a review, or after signing in from a profile, first returns to the same profile.
   - At 320 px with 200% text the heading on the stage of the gigs page is cut off.
+  - A band with more than 20 gigs may find a new gig on page 2 of My gigs, and nothing says that it was posted.
+  - Without JavaScript, Apply and Save on a gig do nothing and say nothing. Other pages have a "Turn on JavaScript" note.
+  - The sheet's close button ignores a press in the first half second after the sheet opens (the guard against a double tap in `modal.js`).
 - Not tested anywhere: real phones, real Safari, screen readers, real email, and a real Google Maps key.
 - Checks: never run the app, the seed script or browser checks from a worktree inside the repo. `settings.py` calls `load_dotenv()` and may load a parent folder's environment file. Export the commit with `git archive` to a folder outside the repo, with the Google and email variables empty.
 - Continue the rules above: `devteam check` must pass before any merge.
@@ -36,7 +39,7 @@
 
 ### 2026-12-28
 
-- Done later that day, without the autopilot because the owner wanted it quicker: post a gig (#83), dashboards, inbox and profile (#84) and removing the old look (#86) joined on one branch and tested together. Every page was measured in Chromium, Firefox and WebKit at 320, 390, 768, 1024 and 1440 px.
+- Done later that day, without the autopilot because the owner wanted it quicker: post a gig (#83), dashboards, inbox and profile (#84) and removing the old look (#86) joined on one branch and merged as PR 96, after an independent agent had pressed every button in Chromium, Firefox and WebKit. Every page was measured in Chromium, Firefox and WebKit at 320, 390, 768, 1024 and 1440 px.
 - Done: the bands and musicians work (#82, PR 93) is in `dev` at `e6e8bf9`, after the base page and menu, gig filters, gigs page, sign-in pages and gig details. Each had an independent verdict in Chromium, Firefox and WebKit. The branches for post a gig (#83) and for dashboards and profile pages (#84) are built, pushed and pass `devteam check`.
 
 ### 2026-12-27
