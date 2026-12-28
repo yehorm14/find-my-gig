@@ -557,22 +557,18 @@ class InputValidationTests(ViewBaseTestCase):
     def test_band_signup_with_a_50_character_name_works(self):
         self.assertEqual(self.band_signup('x' * 50).status_code, 302)
         self.assertTrue(Band.objects.filter(user__username='new_band').exists())
-class SubresourceIntegrityTests(ViewBaseTestCase):
-    """Issue #43: every CDN asset carries integrity and crossorigin attributes."""
+class OwnAssetsTests(ViewBaseTestCase):
+    """Issue #43: styles and scripts come from our own files. Only Google's map script does not."""
 
-    def test_cdn_tags_have_integrity(self):
+    def test_no_template_loads_a_style_or_script_from_another_site(self):
         import re
         from pathlib import Path
 
         from django.conf import settings
-        tags = []
         for path in Path(settings.BASE_DIR, 'templates').rglob('*.html'):
-            tags += re.findall(r'<(?:link|script)[^>]*https://cdn\.[^>]*>', path.read_text())
-        self.assertTrue(tags)
-        for tag in tags:
-            with self.subTest(tag=tag[:80]):
-                self.assertRegex(tag, r'integrity="sha384-[A-Za-z0-9+/=]{64}"')
-                self.assertIn('crossorigin="anonymous"', tag)
+            tags = re.findall(r'<(?:link|script)[^>]*(?:https?:)?//[^>]*>', path.read_text())
+            with self.subTest(template=path.name):
+                self.assertEqual([tag for tag in tags if 'maps.googleapis.com' not in tag], [])
 
 
 class AnonymousJsonEndpointTests(ViewBaseTestCase):
