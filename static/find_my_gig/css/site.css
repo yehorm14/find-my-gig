@@ -245,7 +245,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .filters { width: 100%; gap: 8px; }
   .chip { padding: 0 16px; }
   .select { flex: 1; }
-  .filters .select { flex: 1 0 9.5rem; }
+  .filters .select { flex: 1 0 min(9.5rem, 100%); }
   .filters .select select { max-width: none; }
   .select select { width: 100%; padding-left: 16px; padding-right: 36px; }
   .select svg { right: 12px; }
