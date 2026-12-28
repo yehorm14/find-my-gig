@@ -5,8 +5,9 @@ const vm = require('vm');
 
 const jsDir = path.join(__dirname, '..', '..', '..', 'static', 'find_my_gig', 'js');
 
-function load(fields) {
+function load(fields, { musician = null } = {}) {
     const listeners = {};
+    const windowListeners = {};
     const byId = {};
     const document = { activeElement: null, getElementById: id => byId[id] || null };
     const element = more => ({
@@ -18,21 +19,25 @@ function load(fields) {
         focus() { document.activeElement = this; },
         ...more,
     });
-    const elements = fields.map(({ hint, ...field }) => {
-        const input = element({ id: 'id_' + field.name, ...field });
+    const elements = fields.map(({ hint, autocomplete, ...field }) => {
+        const input = element({ id: 'id_' + field.name, autocomplete: '', ...field });
+        if (autocomplete) input.attributes.autocomplete = autocomplete;
         if (hint) input.attributes['aria-describedby'] = input.id + '_helptext';
         byId[input.id + '_error'] = { id: input.id + '_error', textContent: '', hidden: true };
         return input;
     });
     elements.push(element({ id: 'radio-musician', name: 'user_type' }), element({ name: 'csrfmiddlewaretoken' }));
     fields.forEach((field, index) => { elements[field.name] = elements[index]; });
+    const bandName = { hidden: false };
+    if (musician) Object.assign(byId, { 'radio-musician': musician, 'band-name-field': bandName });
+    if (byId.id_band_name_error) elements.band_name.getClientRects = () => (elements.band_name.visible && !bandName.hidden ? [{}] : []);
     const label = { hidden: true };
     const box = { checked: false, closest: () => label, addEventListener(type, fn) { this.change = fn; } };
     const form = {
         elements,
-        addEventListener(type, fn) { this.onsubmit = fn; },
+        addEventListener(type, fn) { this['on' + type] = fn; },
         querySelectorAll: selector => elements.filter(input => (
-            selector === 'input[type=email]' ? input.type === 'email' : input.autocomplete === 'new-password')),
+            selector === 'input[type=email]' ? input.type === 'email' : input.attributes.autocomplete === 'new-password')),
         submit() {
             const event = { stopped: false, preventDefault() { this.stopped = true; } };
             this.onsubmit(event);
@@ -40,9 +45,12 @@ function load(fields) {
         },
     };
     box.form = form;
+    if (musician) musician.form = form;
     document.addEventListener = (type, fn) => { listeners[type] = fn; };
     document.querySelectorAll = selector => ({ 'form[data-check]': [form], '[data-show-password]': [box] })[selector];
-    const context = vm.createContext({ document });
+    const context = vm.createContext({
+        document, window: { addEventListener(type, fn) { windowListeners[type] = fn; } },
+    });
     for (const file of ['fields.js', 'auth.js']) {
         vm.runInContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), context);
     }
@@ -50,19 +58,19 @@ function load(fields) {
     const field = name => elements[name];
     const error = name => byId['id_' + name + '_error'];
     const type = (name, value) => { field(name).value = value; listeners.input({ target: field(name) }); };
-    return { context, document, form, field, error, type, box, label };
+    return { context, document, form, field, error, type, box, label, bandName, windowListeners };
 }
 
 const signIn = () => load([
     { name: 'username', dataset: { required: 'Enter your username.' } },
-    { name: 'password', type: 'password', dataset: { required: 'Enter your password.' } },
+    { name: 'password', type: 'password', autocomplete: 'current-password', dataset: { required: 'Enter your password.' } },
 ]);
-const signUp = (values = {}) => load([
+const signUp = (values = {}, options) => load([
     { name: 'band_name', dataset: { required: 'Name the band.' }, value: 'Rockers' },
     { name: 'email', type: 'email', dataset: { required: 'Enter your email address.' }, value: 'a@b.example' },
     { name: 'password1', hint: true, autocomplete: 'new-password', dataset: { required: 'Enter a password.' }, value: 'Long-enough-1' },
     { name: 'password2', autocomplete: 'new-password', dataset: { required: 'Enter it again.' }, value: 'Long-enough-1' },
-].map(field => ({ ...field, ...values[field.name] })));
+].map(field => ({ ...field, ...values[field.name] })), options);
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
@@ -98,6 +106,37 @@ test('typing takes the error away, and the hint stays connected', () => {
 test('a field that is not shown is not asked for', () => {
     assert.strictEqual(signUp({ band_name: { value: '', visible: false } }).form.submit(), false);
     assert.strictEqual(signUp({ band_name: { value: '  ' } }).form.submit(), true);
+});
+
+test('a musician is never asked for a band name, whatever the browser does with the stylesheet', () => {
+    const musician = { checked: true };
+    const page = signUp({ band_name: { value: '' } }, { musician });
+    assert.strictEqual(page.bandName.hidden, true);
+    assert.strictEqual(page.form.submit(), false);
+    musician.checked = false;
+    page.form.onchange();
+    assert.strictEqual(page.bandName.hidden, false);
+    assert.strictEqual(page.form.submit(), true);
+    assert.strictEqual(page.error('band_name').textContent, 'Name the band.');
+});
+
+test('a choice the browser restores after loading is followed', () => {
+    const musician = { checked: true };
+    const page = signUp({}, { musician });
+    musician.checked = false;
+    page.windowListeners.pageshow();
+    assert.strictEqual(page.bandName.hidden, false);
+});
+
+test('a password of spaces is a password, also while it is shown', () => {
+    const page = signIn();
+    page.type('username', 'me');
+    page.type('password', '        ');
+    assert.strictEqual(page.form.submit(), false);
+    page.field('password').type = 'text';
+    assert.strictEqual(page.form.submit(), false);
+    page.type('username', '   ');
+    assert.strictEqual(page.form.submit(), true);
 });
 
 test('wrong email addresses and passwords that differ are explained', () => {

@@ -50,7 +50,8 @@ With `DEBUG=true` Django shows its own error pages instead. Stop the server and 
 - Do: press See all gigs
 - Expect: "Page not found" with the menu, then the gig list
 - Also try: move `db.sqlite3` away and open http://127.0.0.1:8000/gigs/ . It says "Something went wrong" with status 500. Move the file back afterwards
-- Code: `templates/404.html`, `templates/500.html`
+- Also try: open the login page in two tabs, sign in in the first and then in the second. The second says "This page is out of date" with status 403, and saves nothing
+- Code: `templates/404.html`, `templates/500.html`, `templates/403_csrf.html`
 - Diagram: none, because each is one page
 
 ### Find a gig

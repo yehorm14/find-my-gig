@@ -33,12 +33,17 @@ function showFieldErrors(form, messages) {
     return Boolean(firstWrong);
 }
 
+function isEmpty(input) {
+    const isPassword = /password$/.test(input.getAttribute('autocomplete'));
+    return !(isPassword ? input.value : input.value.trim());
+}
+
 /**
  * Returns the message of every visible field that must be filled in and is not.
  */
 function emptyFieldMessages(form) {
     const empty = fieldsWithErrorText(form).filter(input =>
-        input.dataset.required && input.getClientRects().length && !input.value.trim());
+        input.dataset.required && input.getClientRects().length && isEmpty(input));
     return Object.fromEntries(empty.map(input => [input.name, input.dataset.required]));
 }
 

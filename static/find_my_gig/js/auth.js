@@ -16,7 +16,18 @@ function newPasswordMessages(form) {
     return messages;
 }
 
+function hideBandNameFromMusicians(form, musician) {
+    const bandName = document.getElementById('band-name-field');
+    const update = () => { bandName.hidden = musician.checked; };
+    form.addEventListener('change', update);
+    window.addEventListener('pageshow', update);
+    update();
+}
+
 document.addEventListener('DOMContentLoaded', function () {
+    const musician = document.getElementById('radio-musician');
+    if (musician) hideBandNameFromMusicians(musician.form, musician);
+
     document.querySelectorAll('form[data-check]').forEach(function (form) {
         form.addEventListener('submit', function (event) {
             const messages = { ...emailMessages(form), ...newPasswordMessages(form), ...emptyFieldMessages(form) };

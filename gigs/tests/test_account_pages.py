@@ -8,7 +8,9 @@ from unittest import mock
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
+from django.contrib.staticfiles import finders
 from django.core import mail
+from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -242,6 +244,19 @@ class SignUpErrorTests(AccountPageBase):
         self.assertNotIn('<script>x', self.answer(username='"><script>x', band_name='"><script>x'))
 
 
+class BandNameFieldTests(AccountPageBase):
+    def test_the_stylesheet_hides_the_band_name_while_musician_is_chosen(self):
+        css = Path(finders.find('find_my_gig/css/site.css')).read_text()
+        rule = r'(?:^|[,}])\s*\.form:has\(#radio-musician:checked\) #band-name-field\s*(?:,[^{}]*)?\{([^}]*)\}'
+        self.assertRegex(re.search(rule, css, re.MULTILINE).group(1), r'display:\s*none')
+
+    def test_the_page_has_what_that_rule_looks_for(self):
+        html = self.client.get(reverse('gigs:signup')).content.decode()
+        form = html[html.index('<form method="post" class="wrap form one"'):html.index('</form>', html.index('id="radio-musician"'))]
+        self.assertIn(' checked', opening_tag(form, 'radio-musician'))
+        self.assertRegex(form, r'<div id="band-name-field"><div class="field">\s*<label for="id_band_name">')
+
+
 class PasswordManagerTests(AccountPageBase):
     def assertAutocomplete(self, address, expected):
         html = self.client.get(address, follow=True).content.decode()
@@ -359,6 +374,45 @@ class MissingPageTests(AccountPageBase):
 
     def test_the_address_is_escaped(self):
         self.assertNotContains(self.client.get('/no/<script>x'), '<script>x', status_code=404)
+
+
+class RefusedFormTests(AccountPageBase):
+    def setUp(self):
+        self.browser = self.client_class(enforce_csrf_checks=True)
+        self.sign_in_form = {'username': 'flowuser', 'password': PASSWORD}
+
+    def token(self):
+        return self.browser.get(reverse('gigs:login')).cookies['csrftoken'].value
+
+    def assertRefused(self, response):
+        self.assertEqual(response.status_code, 403)
+        self.assertTemplateUsed(response, '403_csrf.html')
+        html = response.content.decode()
+        self.assertIn('Nothing was saved', html)
+        for name in ('home', 'login'):
+            self.assertIn(f'href="{reverse(f"gigs:{name}")}"', html)
+
+    def test_a_form_opened_before_signing_in_elsewhere(self):
+        data = {**self.sign_in_form, 'csrfmiddlewaretoken': self.token()}
+        self.assertEqual(self.browser.post(reverse('gigs:login'), data).status_code, 302)
+        self.assertRefused(self.browser.post(reverse('gigs:login'), data))
+
+    def test_a_form_without_a_valid_token_changes_nothing(self):
+        self.token()
+        for token in ({}, {'csrfmiddlewaretoken': 'x' * 64}):
+            with self.subTest(token=token):
+                self.assertRefused(self.browser.post(reverse('gigs:login'), {**self.sign_in_form, **token}))
+                self.assertNotIn('_auth_user_id', self.browser.session)
+                self.assertRefused(self.browser.post(reverse('gigs:signup'), {**SignUpErrorTests.typed, **token}))
+                self.assertEqual(User.objects.count(), 1)
+
+    def test_a_valid_token_is_still_accepted(self):
+        data = {**self.sign_in_form, 'csrfmiddlewaretoken': self.token()}
+        self.assertRedirects(self.browser.post(reverse('gigs:login'), data), reverse('gigs:dashboard'))
+
+    def test_the_page_is_the_same_without_any_context(self):
+        response = self.browser.post(reverse('gigs:login'), self.sign_in_form)
+        self.assertEqual(response.content.decode(), render_to_string('403_csrf.html'))
 
 
 class ServerErrorTests(TestCase):
