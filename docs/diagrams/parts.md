@@ -10,11 +10,13 @@ flowchart TD
   Routes --> Directory["Public directory"]
   Views --> Reviews["Review rules"]
   Views --> Forms["Input rules"]
+  Views --> Filters["Gig filters"]
   Views --> Models
   Directory --> Models
   Directory --> Reviews
   Reviews --> Models["Data model"]
   Forms --> Models
+  Filters --> Models
   Models --> Database[("SQLite")]
   %% Browser = static/find_my_gig/js
   %% Demo = gigs/demo.py#ReadOnlyDemoMiddleware
@@ -23,6 +25,7 @@ flowchart TD
   %% Directory = gigs/directory.py
   %% Reviews = gigs/reviews.py
   %% Forms = gigs/forms.py
+  %% Filters = gigs/gig_filters.py
   %% Models = gigs/models.py
   %% Database = outside
 ```

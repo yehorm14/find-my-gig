@@ -29,8 +29,8 @@ The sample gigs close 1 to 60 days after the data was made.
 - Open: http://127.0.0.1:8000/gigs/
 - Do: choose Bass in the instrument filter and press Filter
 - Expect: only gigs for bass, the soonest deadline first
-- Also try: `?date=nonsense` in the address, which is ignored, and `?show_past=1`, which adds closed gigs
-- Code: `gigs/views.py#gig_listings`, `static/find_my_gig/js/filter.js`
+- Also try: `?date=nonsense` in the address, which is ignored, and `?show_past=1`, which adds closed gigs. `?city=Glasgow`, `?urgent=1` and, for a musician, `?yours=1` (applied to or bookmarked) work in the address and combine
+- Code: `gigs/views.py#gig_listings`, `gigs/gig_filters.py`, `static/find_my_gig/js/filter.js`
 - Diagram: none, because it is one page read from one table
 
 ### Apply for a gig
