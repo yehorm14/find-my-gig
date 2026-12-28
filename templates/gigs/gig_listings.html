@@ -52,24 +52,20 @@
 {% endblock %}
 
 {% block body_block %}
-<div class="wrap results" id="gigs-list" data-live>
+<div class="wrap results">
+<div class="split" data-list-of="gig" data-address="{% url 'gigs:gig_listings' %}">
+<div id="gigs-list" data-live data-focus-instead="says">
   {% if rows %}
   <ul class="rows">
     {% for row in rows %}
     <li>
-      <a class="row" href="{% url 'gigs:gig_detail' row.gig.id %}">
-        <span class="row-main"><b id="gig-{{ row.gig.id }}">{{ row.gig.title }}</b><span>{{ row.gig.band.name }}{% if row.place %}, {{ row.place }}{% endif %}</span></span>
+      <a class="row" id="row-{{ row.gig.id }}" href="{% url 'gigs:gig_detail' row.gig.id %}" data-item-id="{{ row.gig.id }}"{% if row.gig == chosen_gig %} aria-current="true"{% endif %}>
+        <span class="row-main"><b>{{ row.gig.title }}</b><span>{{ row.gig.band.name }}{% if row.place %}, {{ row.place }}{% endif %}</span></span>
         <span class="row-side">
           <span>{% if row.is_applied %}<b>Applied</b>{% elif row.gig.is_urgent %}<b class="urgent">Urgent</b>{% elif row.is_saved %}<b>Saved</b>{% endif %}</span>
           <span>{{ row.closing }}</span>
         </span>
       </a>
-      {% if row.is_applied or row.can_apply or row.is_accepted %}
-      <div class="row-acts">
-        {% if row.is_accepted %}<a class="btn line small" href="{% url 'gigs:submit_review' row.gig.id %}" aria-describedby="gig-{{ row.gig.id }}">Leave a review</a>{% endif %}
-        {% if is_musician %}<button type="button" class="btn small {% if row.is_applied %}line withdraw-btn{% else %}apply-btn{% endif %}" id="action-{{ row.gig.id }}" data-gig-id="{{ row.gig.id }}" aria-describedby="gig-{{ row.gig.id }}">{% if row.is_applied %}Withdraw{% else %}Apply{% endif %}</button>{% endif %}
-      </div>
-      {% endif %}
     </li>
     {% endfor %}
   </ul>
@@ -83,6 +79,9 @@
   </div>
   {% endif %}
 </div>
+{% include 'gigs/_details_panel.html' with kind='gig' details='gigs/_gig_details.html' chosen=chosen_gig %}
+</div>
+</div>
 {% endblock %}
 
 {% block scripts_block %}
@@ -90,6 +89,9 @@
     <script src="{% static 'find_my_gig/js/stage.js' %}"></script>
     <script src="{% static 'find_my_gig/js/glass.js' %}"></script>
     <script src="{% static 'find_my_gig/js/slide.js' %}"></script>
-    <script src="{% static 'find_my_gig/js/gig_list.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/live_parts.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/details_panel.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/list_page.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/changes.js' %}"></script>
     <script src="{% static 'find_my_gig/js/gigs.js' %}"></script>
 {% endblock %}
