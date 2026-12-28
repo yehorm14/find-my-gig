@@ -11,14 +11,17 @@ What exists, and where. Look here before writing something new: if a part alread
 | Filtering without leaving the page | For the gigs, bands and musicians: loads the list for the chosen filters and the chosen item, and keeps the address in step. The newest choice wins. A script that changes something sends `details-changed` to load the page again | `static/find_my_gig/js/list_page.js` | `gigs/tests/js/gig_list.test.js`, `gigs/tests/js/gig_details.test.js`, `gigs/tests/js/directory.test.js` |
 | Instrument slide | Drag, tap and swipe on the radio buttons, the glass drawn over them, and the drawings. The flat pictures in `images/instruments` are made from `art.js` | `static/find_my_gig/js/slide.js`, `static/find_my_gig/js/glass.js#Glass`, `static/find_my_gig/js/stage.js#stagePictures`, `static/find_my_gig/js/art.js#instrumentArt` | `gigs/tests/js/slide.test.js`, `gigs/tests/js/drawings.test.js` |
 | Apply, withdraw, bookmark | JSON actions on one gig. New ones use the `listing_action` wrapper | `gigs/views.py#listing_action`, `gigs/views.py#apply_gig`, `gigs/views.py#withdraw_gig`, `gigs/views.py#save_gig` | `gigs/tests/test_views.py` |
-| Manage gigs | A band posts and deletes gigs, accepts and declines applicants | `gigs/views.py#create_gig_listing`, `gigs/views.py#delete_listing`, `gigs/views.py#_set_application_status` | `gigs/tests/test_views.py` |
-| Dashboards | The signed-in pages for musicians and bands | `gigs/views.py#dashboard` | `gigs/tests/test_views.py` |
+| Manage gigs | JSON actions with which a band posts and deletes gigs, accepts and declines applicants | `gigs/views.py#create_gig_listing`, `gigs/views.py#delete_listing`, `gigs/views.py#_set_application_status` | `gigs/tests/test_views.py` |
+| Dashboards | The start page of a musician or band, with what needs an answer or comes next on top. Says so when an account is neither | `gigs/views.py#dashboard`, `templates/gigs/_dashboard_section.html` | `gigs/tests/test_my_pages.py` |
+| Applications, bookmarks, My gigs | Lists of gigs with details, all from `_my_gig_list.html`. The order of each list is in `gig_filters.py`. My gigs shows the applicants in `_own_gig_details.html` | `gigs/views.py#my_applications`, `gigs/views.py#my_bookmarks`, `gigs/views.py#my_listings`, `gigs/gig_filters.py#applied_gigs`, `gigs/gig_filters.py#saved_gigs`, `gigs/gig_filters.py#gigs_of` | `gigs/tests/test_my_pages.py` |
+| Inbox, reach-outs and reviews | Whole messages and reviews in one list, 20 a page. `_message.html` is one message, `_review.html` one review, also on the profiles | `gigs/views.py#my_inbox`, `gigs/views.py#my_reach_outs`, `gigs/views.py#my_reviews` | `gigs/tests/test_my_pages.py` |
+| Rows and facts of a gig | Every list of gigs uses `_gig_rows.html`. Set `is_own` for the rows of a band's own gigs. `_gig_facts.html` is the block Plays, Where, Apply by, Applied | `templates/gigs/_gig_rows.html`, `templates/gigs/_gig_facts.html` | `gigs/tests/test_my_pages.py`, `gigs/tests/test_gig_details.py` |
 | Accounts | Sign-up, profile edit, account deletion. Login and password reset are Django's own views | `gigs/views.py#signup_choice`, `gigs/views.py#update_profile`, `gigs/views.py#delete_account` | `gigs/tests/test_auth_flows.py`, `gigs/tests/test_profile_update.py` |
 | Reach-outs | A band sends a musician one message, who sees it in an inbox | `gigs/views.py#send_interest`, `gigs/views.py#my_inbox`, `static/find_my_gig/js/reach_out.js` | `gigs/tests/test_views.py`, `gigs/tests/test_directory.py`, `gigs/tests/js/reach_out.test.js` |
 | JSON answers | One shape for every JSON success, failure and signed-out call | `gigs/views.py#json_success`, `gigs/views.py#json_error`, `gigs/views.py#json_login_required`, `gigs/views.py#parse_json_body` | `gigs/tests/test_views.py` |
 | Public directory | Bands and musicians: the lists with the chosen profile, and the page of one profile. `_band_details` and `_musician_details` decide what each person sees and may press | `gigs/directory.py`, `templates/gigs/_band_details.html`, `templates/gigs/_musician_details.html`, `templates/gigs/_reviews.html` | `gigs/tests/test_directory.py`, `gigs/tests/test_views.py` |
-| Panel and sheet | The place for the chosen gig or profile: beside the list or in a sheet. The full page of one is kept up to date by `details_page.js` | `templates/gigs/_details_panel.html`, `static/find_my_gig/js/details_panel.js#createDetailsPanel`, `static/find_my_gig/js/details_page.js` | `gigs/tests/js/gig_details.test.js`, `gigs/tests/js/directory.test.js`, `gigs/tests/js/gig_page.test.js` |
-| Sending a change | Posts from a button in the details, says what the server answered and has the page loaded again. Drops the second half of a double press | `static/find_my_gig/js/changes.js#sendChange` | `gigs/tests/js/honest_messages.test.js`, `gigs/tests/js/reach_out.test.js` |
+| Panel and sheet | The place for the chosen gig or profile: beside the list or in a sheet. The full page of one and the inbox are kept up to date by `details_page.js` | `templates/gigs/_details_panel.html`, `static/find_my_gig/js/details_panel.js#createDetailsPanel`, `static/find_my_gig/js/details_page.js` | `gigs/tests/js/gig_details.test.js`, `gigs/tests/js/directory.test.js`, `gigs/tests/js/gig_page.test.js` |
+| Sending a change | Posts from a button in the details, says what the server answered and has the page loaded again. Drops the second half of a double press. A button needs only attributes, see [Buttons that change something](#buttons-that-change-something) | `static/find_my_gig/js/changes.js#sendChange`, `static/find_my_gig/js/changes.js#askAndSend` | `gigs/tests/js/honest_messages.test.js`, `gigs/tests/js/reach_out.test.js` |
 | Review form | The fields and errors of both review pages | `templates/gigs/_review_form.html` | `gigs/tests/test_gig_details.py`, `gigs/tests/test_directory.py` |
 | Review rules | Who may review whom. Never decide that elsewhere | `gigs/reviews.py#gig_review_problem`, `gigs/reviews.py#musician_review_problem`, `gigs/reviews.py#ReviewForm` | `gigs/tests/test_reviews.py` |
 | Input rules | Lengths and formats of everything a user types | `gigs/forms.py` | `gigs/tests/test_profile_update.py`, `gigs/tests/test_views.py` |
@@ -33,7 +36,7 @@ What exists, and where. Look here before writing something new: if a part alread
 | Sample data | 10 bands, 30 musicians, 30 gigs. Runs on every Render start. `--reset` deletes all users who are not superusers | `population_script.py#populate` | `gigs/tests/test_hardening.py` |
 | Shared helpers | CSRF cookie, reading JSON answers, status messages, sending signed-out users to login. On every page | `static/find_my_gig/js/utils.js#readJson` | `gigs/tests/js/auth_redirect.test.js`, `gigs/tests/js/honest_messages.test.js` |
 | Gig pages | Apply, withdraw, bookmark, maps | `static/find_my_gig/js/gigs.js` | `gigs/tests/js/honest_messages.test.js`, `gigs/tests/js/gig_page.test.js` |
-| Dashboard pages | Profile, gigs, applicants, inbox | `static/find_my_gig/js/dashboard.js` | `gigs/tests/js/dashboard_profile.test.js` |
+| Profile and posting a gig | The scripts of the profile pages and of the form for a new gig | `static/find_my_gig/js/dashboard.js` | `gigs/tests/js/dashboard_profile.test.js` |
 | Unsaved media links | Links added or removed before the profile is saved | `static/find_my_gig/js/media_state.js#createMediaState` | `gigs/tests/js/dashboard_profile.test.js` |
 | Account forms | Checks on sign-up, login and reset forms before sending | `static/find_my_gig/js/auth.js` | |
 | New layout | Head band, side menu, demo banner, messages and footer of the redesign. See [The new layout](#the-new-layout) | `templates/gigs/layout.html`, `templates/gigs/_menu.html`, `static/find_my_gig/css/site.css`, `static/find_my_gig/js/menu.js` | `gigs/tests/test_layout.py`, `gigs/tests/js/menu.test.js` |
@@ -47,7 +50,7 @@ What exists, and where. Look here before writing something new: if a part alread
 
 ## The new layout
 
-The redesign (#78) moves the pages one at a time from `templates/gigs/base.html` with Bootstrap and `style.css` to `templates/gigs/layout.html` with `site.css`. A page uses one or the other, never both. The gigs page, the page of one gig, the bands and musicians with their profiles, both review forms and the read-only demo page have moved. The reasons are in [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md).
+The redesign (#78) moves the pages one at a time from `templates/gigs/base.html` with Bootstrap and `style.css` to `templates/gigs/layout.html` with `site.css`. A page uses one or the other, never both. Not moved yet: the profile pages, posting a gig, sign-up, sign-in and the password pages. The reasons are in [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md).
 
 To move a page, extend `gigs/layout.html` and fill these blocks:
 
@@ -74,6 +77,18 @@ Classes in `site.css`:
 To add a list with details like these, give its `.split` the attributes `data-list-of` and `data-address`, include `_details_panel.html`, and load `live_parts.js`, `details_panel.js`, `list_page.js` and `changes.js`. The kind in `data-list-of` starts the ids: `band-details`, `bands-list`. The article of the details and every row carry `data-item-id`, and `says` is the element that takes the focus when a row is gone.
 
 Classes for bands and musicians: `.people` around the list, `.face`, `.media`, `.none` for words in place of something missing, `.reach`, `.needs-script`.
+
+Classes for the signed-in pages: `.mine` on the `.wrap` of a page, `.sections` and `.pages` on a dashboard, `.applicants`, `.letters` for whole messages.
+
+## Buttons that change something
+
+Put the button inside a `.detail` that has `data-item-id` or is inside one, give it an id of its own, and load `changes.js` with `live_parts.js` and `list_page.js` or `details_page.js`:
+
+- `data-url`: where to post
+- `data-done`: what to say when the server confirmed it
+- `data-question`: asked first. Name what is deleted and what goes with it
+- `data-removes`: the button deletes the item that is open in the details
+- `data-one-change`: on an element around buttons that change the same thing, such as Accept and Decline
 
 ## Browser scripts
 

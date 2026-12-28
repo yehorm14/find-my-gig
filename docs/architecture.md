@@ -28,7 +28,7 @@ Exact versions are in `requirements.txt` and `requirements-dev.txt`.
 | Service | Used for | Configured by |
 |---|---|---|
 | Google Geocoding API | Map position of a gig, looked up when it is saved | `GOOGLE_MAPS_BACKEND_KEY` |
-| Google Maps JavaScript API | Maps on the gig page and My Applications, and on request in the gig details of the gigs page | `GOOGLE_MAPS_FRONTEND_KEY` |
+| Google Maps JavaScript API | Maps on the gig page, and on request in the gig details beside the lists of gigs | `GOOGLE_MAPS_FRONTEND_KEY` |
 | Gmail SMTP | Password reset emails | `EMAIL_USER`, `EMAIL_PASS` |
 | picsum.photos | Pictures for the sample data | `SEED_SKIP_IMAGES` to skip |
 | Render | Hosting | `render.yaml` |
@@ -46,4 +46,4 @@ All variables are explained in [DEPLOY.md](DEPLOY.md).
 - Sample gigs close 1 to 60 days after the data was made, and closed gigs are hidden. A site that runs for 60 days without a restart shows none.
 - `DEMO_MODE` is off unless it is set. `render.yaml` sets it, so removing that line makes the public site writable.
 - Saving a gig waits for Google for up to 5 seconds when a backend key is set.
-- `gigs/views.py` mixes pages and JSON actions in about 800 lines.
+- `gigs/views.py` mixes pages and JSON actions in about 850 lines.
