@@ -1,101 +1,95 @@
-{% extends 'gigs/base.html' %}
+{% extends 'gigs/layout.html' %}
 {% load static %}
 
-{% block title_block %}Discover Gigs{% endblock %}
+{% block title_block %}Gigs{% endblock %}
+
+{% block head %}
+<form id="gig-filters" action="{% url 'gigs:gig_listings' %}" autocomplete="off">
+  <div class="stage no-gl" id="stage"{% if selected_instrument %} data-picked{% endif %}>
+    <canvas aria-hidden="true"></canvas>
+    <div class="wall">
+      <a class="brand-top" href="{% url 'gigs:gig_listings' %}">Find My Gig</a>
+      <h1>What do you play?</h1>
+    </div>
+    <div class="slide" role="radiogroup" aria-label="Your instrument">
+      {% for choice in instrument_choices %}
+      <label data-row>
+        <input type="radio" name="instrument" value="{{ choice.value }}"{% if choice.value == selected_instrument %} checked{% endif %}>
+        {% if choice.value and choice.value != 'Other' %}{% with drawing=choice.label|lower %}<img src="{% static 'find_my_gig/images/instruments/'|add:drawing|add:'.svg' %}" alt="">{% endwith %}{% endif %}
+        <span class="tag">
+          <span data-word>{{ choice.label }}</span>
+          <span class="num" id="count-{{ forloop.counter }}" data-word data-alpha=".7" data-live>{{ choice.count }}</span>
+          <span class="sr" id="unit-{{ forloop.counter }}" data-live>gig{{ choice.count|pluralize }}</span>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+    <div class="lens" hidden></div>
+  </div>
+
+  <div class="floor"><div class="wrap">
+    <div role="status"><h2 class="says" id="says" tabindex="-1" data-live>{{ heading }}</h2></div>
+    <div class="filters">
+      <label class="select">
+        <span class="sr">City</span>
+        <select name="city">
+          <option value="">All cities</option>
+          {% if selected_city and selected_city not in cities %}<option selected>{{ selected_city }}</option>{% endif %}
+          {% for city in cities %}<option{% if city == selected_city %} selected{% endif %}>{{ city }}</option>{% endfor %}
+        </select>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>
+      </label>
+      <label class="chip"><input type="checkbox" name="urgent" value="1"{% if urgent %} checked{% endif %}>Urgent</label>
+      {% if is_musician %}<label class="chip"><input type="checkbox" name="yours" value="1"{% if yours %} checked{% endif %}>Yours</label>{% endif %}
+      <label class="chip"><input type="checkbox" name="show_past" value="1"{% if show_past %} checked{% endif %}>Show past gigs</label>
+      <span class="clear" id="clear-filters" data-live>{% if is_filtered %}<a class="link" href="{% url 'gigs:gig_listings' %}">Clear filters</a>{% endif %}</span>
+      <button class="chip" id="send-filters">Show gigs</button>
+    </div>
+    {% if selected_date %}<input type="hidden" name="date" value="{{ selected_date }}">{% endif %}
+    {% if current_sort %}<input type="hidden" name="sort" value="{{ current_sort }}">{% endif %}
+  </div></div>
+</form>
+{% endblock %}
 
 {% block body_block %}
-<div id="status-message"></div>
-
-<div class="container mt-5 px-4 px-md-5 mb-5">
-    
-    <div class="row align-items-center mb-4">
-        <div class="col-md-6">
-            <h2 class="mb-0" style="font-weight: 800; font-size: 2.2rem;">Discover <span class="gig-accent-text">Gigs</span></h2>
-        </div>
-        <div class="col-md-6 d-flex flex-wrap gap-2 justify-content-md-end mt-3 mt-md-0">
-            <label for="filter-instrument" class="visually-hidden">Filter by instrument</label>
-            <select class="form-select w-auto me-2" id="filter-instrument" name="filter" style="color: #fff !important;">
-                <option value="">Filter by Instrument...</option>
-                <option value="Guitar" {% if selected_instrument == 'Guitar' %}selected{% endif %}>Guitar</option>
-                <option value="Drums"  {% if selected_instrument == 'Drums' %}selected{% endif %}>Drums</option>
-                <option value="Vocals" {% if selected_instrument == 'Vocals' %}selected{% endif %}>Vocals</option>
-                <option value="Bass"   {% if selected_instrument == 'Bass' %}selected{% endif %}>Bass</option>
-                <option value="Keys/Synth" {% if selected_instrument == 'Keys/Synth' %}selected{% endif %}>Keys/Synth</option>
-                <option value="Other"  {% if selected_instrument == 'Other' %}selected{% endif %}>Other</option>
-            </select>
-            <button type="button" id="filter-btn" class="btn apply-btn rounded-pill px-4">Filter</button>
-            <div class="form-check form-switch d-flex align-items-center me-3 mb-0">
-                <input class="form-check-input me-2" type="checkbox" id="show-past-toggle" {% if show_past %}checked{% endif %}>
-                <label class="form-check-label text-muted-custom text-nowrap" for="show-past-toggle">Show past gigs</label>
-            </div>
-            <a href="{% url 'gigs:gig_listings' %}" class="btn btn-outline-light rounded-pill px-4">Clear</a>
-        </div>
-    </div>
-
-    <hr class="mb-4" style="border-color: var(--border-dim);">
-
-    <div id="gigs-list" class="row">
-        {% for gig in gigs %}
-        <div class="col-md-6 col-lg-4 d-flex align-items-stretch mb-4">
-            <div class="listing-card w-100 d-flex flex-column p-3">
-                
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="badge badge-instrument rounded-pill px-3 py-2">
-                        🎸 {{ gig.req_instruments }}
-                    </span>
-                    {% if gig.is_urgent %}
-                        <span class="badge badge-urgent rounded-pill px-3 py-2">🔥 URGENT</span>
-                    {% endif %}
-                </div>
-
-                <h3 class="gig-title mb-1">{{ gig.title }}</h3>
-                <p class="text-muted-custom mb-2"><strong>Band:</strong> {{ gig.band.name }}</p>
-                <p class="mb-2">📍 <span class="gig-accent-text">{{ gig.location }}</span></p>
-
-                <div class="mt-auto pt-2 border-top-accent">
-                    
-                    <a href="{% url 'gigs:gig_detail' gig.id %}" class="btn btn-outline-light w-100 rounded-pill mb-2">
-                        View Details
-                    </a>
-                    
-                    {% if user.is_authenticated and profile_type == 'musician' %}
-                    <div class="mb-2">
-                        <button type="button" 
-                                class="btn {% if gig.id in applied_gig_ids %}withdraw-btn btn-danger{% else %}apply-btn btn-primary{% endif %} rounded-pill w-100"
-                                data-gig-id="{{ gig.id }}">
-                          {% if gig.id in applied_gig_ids %}Withdraw{% else %}Apply{% endif %}
-                        </button>
-                    </div>
-                    {% endif %}
-
-                    {% if user.is_authenticated %}
-                    <div class="mb-3">
-                        <a href="{% url 'gigs:submit_review' gig.id %}" 
-                            class="btn btn-outline-light w-100 rounded-pill mt-2 review-btn {% if gig.id not in accepted_gig_ids %}d-none{% endif %}">
-                            Leave a Review
-                        </a>
-                    </div>
-                    {% endif %}
-
-                    <div class="text-center">
-                        <small class="text-muted-custom">⏳ Apply by {{ gig.deadline|date:"M d, Y" }}</small>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-        
-        {% empty %}
-        <div class="col-12 text-center py-5">
-            <h1 class="display-1 text-muted mb-3">📋</h1>
-            <h4 class="text-muted-custom">No gigs found right now. Check back later!</h4>
-        </div>
-        {% endfor %}
-    </div>
-    {% include 'gigs/_pagination.html' %}
+<div class="wrap results" id="gigs-list" data-live>
+  {% if rows %}
+  <ul class="rows">
+    {% for row in rows %}
+    <li>
+      <a class="row" href="{% url 'gigs:gig_detail' row.gig.id %}">
+        <span class="row-main"><b id="gig-{{ row.gig.id }}">{{ row.gig.title }}</b><span>{{ row.gig.band.name }}{% if row.place %}, {{ row.place }}{% endif %}</span></span>
+        <span class="row-side">
+          <span>{% if row.is_applied %}<b>Applied</b>{% elif row.gig.is_urgent %}<b class="urgent">Urgent</b>{% elif row.is_saved %}<b>Saved</b>{% endif %}</span>
+          <span>{{ row.closing }}</span>
+        </span>
+      </a>
+      {% if row.is_applied or row.can_apply or row.is_accepted %}
+      <div class="row-acts">
+        {% if row.is_accepted %}<a class="btn line small" href="{% url 'gigs:submit_review' row.gig.id %}" aria-describedby="gig-{{ row.gig.id }}">Leave a review</a>{% endif %}
+        {% if is_musician %}<button type="button" class="btn small {% if row.is_applied %}line withdraw-btn{% else %}apply-btn{% endif %}" id="action-{{ row.gig.id }}" data-gig-id="{{ row.gig.id }}" aria-describedby="gig-{{ row.gig.id }}">{% if row.is_applied %}Withdraw{% else %}Apply{% endif %}</button>{% endif %}
+      </div>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% include 'gigs/_pagination.html' with page_anchor='#gigs-list' %}
+  {% else %}
+  <div class="empty">
+    {% if yours %}<p>Gigs you save or apply for show up here.</p>
+    {% elif is_filtered %}<p>Try another city or instrument.</p>
+    {% else %}<p>There are no open gigs right now. Check back later.</p>{% endif %}
+    {% if is_filtered %}<a class="btn" href="{% url 'gigs:gig_listings' %}">Show all gigs</a>{% endif %}
+  </div>
+  {% endif %}
 </div>
 {% endblock %}
 
 {% block scripts_block %}
+    <script src="{% static 'find_my_gig/js/art.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/stage.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/glass.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/slide.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/gig_list.js' %}"></script>
     <script src="{% static 'find_my_gig/js/gigs.js' %}"></script>
 {% endblock %}

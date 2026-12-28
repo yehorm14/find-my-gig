@@ -33,11 +33,6 @@ class DeadlineLabelTests(TestCase):
             band=band, title='Guitarist', deadline=date.today() + timedelta(days=10),
             is_urgent=False, description='d', location='Glasgow', req_instruments='Guitar')
 
-    def test_listing_card_labels_deadline_as_apply_by(self):
-        response = self.client.get(reverse('gigs:gig_listings'))
-        self.assertContains(response, 'Apply by')
-        self.assertNotContains(response, 'Deadline:')
-
     def test_detail_labels_deadline_as_apply_by(self):
         response = self.client.get(reverse('gigs:gig_detail', args=[self.listing.id]))
         self.assertContains(response, 'Apply By')

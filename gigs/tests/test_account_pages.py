@@ -420,7 +420,7 @@ class ServerErrorTests(TestCase):
 
     def test_a_crash_shows_the_page_without_asking_the_database(self):
         self.client.raise_request_exception = False
-        with mock.patch('gigs.views.open_gigs', side_effect=RuntimeError('secret detail')), \
+        with mock.patch('gigs.views.read_gig_filters', side_effect=RuntimeError('secret detail')), \
                 self.assertLogs('django.request', 'ERROR'), self.assertNumQueries(0):
             response = self.client.get('/')
         self.assertEqual(response.status_code, 500)

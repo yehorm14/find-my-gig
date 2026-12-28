@@ -2,13 +2,19 @@ document.addEventListener('DOMContentLoaded', function () {
     const button = document.getElementById('menu-button');
     const menu = document.getElementById('menu');
 
+    const wasOpen = isOpenPopover(menu);
     takeOverFromPopover(button, menu);
     const modal = createModal(menu);
+    if (wasOpen) modal.open(button);
     button.addEventListener('click', function (event) {
         if (!isRepeatedClick(event)) modal.open(button);
     });
     tuckAwayWhileReadingDown(button);
 });
+
+function isOpenPopover(menu) {
+    return 'popover' in menu && menu.matches(':popover-open');
+}
 
 function takeOverFromPopover(button, menu) {
     menu.removeAttribute('popover');
