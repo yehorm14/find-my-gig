@@ -29,6 +29,7 @@ class Task:
     status: str = "building"
     rounds: int = 0
     note: str = ""
+    held_at: str = ""
     merged_as: str = ""
     models: List[str] = field(default_factory=list)
 
@@ -77,11 +78,27 @@ def everything(store: Store) -> List[Task]:
     return [Task(**raw) for raw in store.all("tasks")]
 
 
+def head_or_none(git: Git, task: Task) -> Optional[str]:
+    return git.commit(f"refs/heads/{task.branch}") or git.commit(f"refs/remotes/origin/{task.branch}")
+
+
 def head(git: Git, task: Task) -> str:
-    commit = git.commit(f"refs/heads/{task.branch}") or git.commit(f"refs/remotes/origin/{task.branch}")
+    commit = head_or_none(git, task)
     if commit is None:
         raise Refused(f"{task.branch} does not exist any more.")
     return commit
+
+
+def why_not_approvable(git: Git, task: Task) -> str:
+    """A person's yes is only taken for the exact commit that was held. Empty when it can be taken."""
+    now = head(git, task)
+    again = f"It can't be approved until the integrator has merged it again: devteam merge {task.id}"
+    if not task.held_at:
+        return f"{task.id} was held by an older dev-team, which did not write down which version it held. {again}"
+    if now != task.held_at:
+        return (f"{task.id} was held at {task.held_at[:10]}, but its branch is now at {now[:10]}, "
+                f"which nobody has checked or shown you. {again}")
+    return ""
 
 
 def reasons_for_high_risk(task: Task, changed: List[str], config: Config) -> List[str]:

@@ -8,7 +8,10 @@ import time
 from pathlib import Path
 from typing import List, Optional
 
-from devteam import autopilot, checks, ci, config, docs, doctor, hooks, merge, models, release, reports, rules, tasks, verdicts
+from devteam import (
+    autopilot, checks, ci, config, credit, docs, doctor, findings, hooks, merge, models, release, reports, rules, tasks,
+    verdicts,
+)
 from devteam.errors import Refused
 from devteam.git import Git, find_root
 from devteam.integration import base_tip
@@ -50,7 +53,9 @@ def _doctor(options) -> int:
 
 def _task_new(options) -> None:
     repo = Repo()
-    task = tasks.create(
+    task = findings.follow_up(
+        repo.git, repo.store, repo.config, options.title, options.criterion, options.issue, options.risk, options.why,
+    ) if options.findings else tasks.create(
         repo.git, repo.store, repo.config, options.title, options.risk, options.criterion, options.kind, options.why,
         options.issue,
     )
@@ -65,10 +70,12 @@ def _task_list(options) -> None:
 def _task_show(options) -> None:
     repo = Repo()
     task = tasks.load(repo.store, options.id)
-    commit = tasks.head(repo.git, task)
+    commit, base = tasks.head(repo.git, task), base_tip(repo.git, repo.config)
+    verdict = verdicts.verdict_of(repo.git, repo.store, base, commit)
+    review = verdicts.review_of(repo.git, repo.store, base, commit)
     print(json.dumps({
-        "task": vars(task), "commit": commit, "verdict": repo.store.load("verdicts", commit),
-        "review": repo.store.load("reviews", commit),
+        "task": vars(task), "commit": commit, "verdict": verdict.record or None, "verdict_given_for": verdict.commit if verdict.record else None,
+        "review": review.record or None, "review_given_for": review.commit if review.record else None,
     }, indent=2))
 
 
@@ -85,7 +92,10 @@ def _check(options) -> int:
     if not repo.git.is_clean():
         raise Refused("Commit first. The checks look at what is committed, because that is what gets merged.")
     base = _base(repo, options.against)
-    results = checks.run_all(repo.root, config.load(repo.root), base)
+    settings = config.load(repo.root)
+    results = checks.run_all(repo.root, settings, base)
+    if not options.against:
+        results.insert(0, checks.Result("credit", credit.problems(repo.git, settings, base, "HEAD")))
     print(checks.report(results))
     for line in docs.to_reread(repo.root, repo.git.changed_files(base, "HEAD")):
         print(f"read again: {line}")
@@ -132,6 +142,11 @@ def _merge(options) -> int:
         return HELD
     print(f"merged as {outcome.commit[:10]}")
     return 0
+
+
+def _findings(options) -> None:
+    repo = Repo()
+    print(findings.listed(findings.waiting(repo.git, repo.store, base_tip(repo.git, repo.config))))
 
 
 def _held(options) -> None:
@@ -247,6 +262,7 @@ def _parser() -> argparse.ArgumentParser:
     new.add_argument("--why", default="", help="why it is high risk")
     new.add_argument("--kind", choices=tasks.KINDS, default="code")
     new.add_argument("--issue", type=int)
+    new.add_argument("--findings", action="store_true", help="a follow-up for every finding that passed and waits")
     command(task, "list", _task_list, "every task and where it stands")
     command(task, "show", _task_show, "one task with its verdict and review").add_argument("id")
     park = command(task, "park", _task_park, "set a task aside")
@@ -266,6 +282,7 @@ def _parser() -> argparse.ArgumentParser:
 
     command(commands, "merge", _merge, "integrator: test with the newest base branch, then land").add_argument("id")
     command(commands, "held", _held, "what waits for the person")
+    command(commands, "findings", _findings, "what verifiers found and let pass, and nobody was asked to fix yet")
     command(commands, "release", _release, "integrator: decide whether the base branch may be released")
 
     rule = group("rule", "rules that came from past mistakes")

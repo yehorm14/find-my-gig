@@ -31,7 +31,8 @@ def install(root: Path, config: Config) -> str:
     shutil.rmtree(target, ignore_errors=True)
     shutil.copytree(source, target / "devteam", ignore=shutil.ignore_patterns("__pycache__"))
     (target / "bin").mkdir()
-    shutil.copy2(source.parent / "bin" / "devteam", target / "bin" / "devteam")
+    for name in ("bin/devteam", "LICENSE"):
+        shutil.copy2(source.parent / name, target / name)
     workflow = root / WORKFLOW
     workflow.parent.mkdir(parents=True, exist_ok=True)
     workflow.write_text(TEXT.format(base=config.base_branch, release=config.release_branch, copy=COPY))

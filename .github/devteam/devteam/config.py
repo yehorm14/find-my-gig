@@ -49,6 +49,7 @@ class Config:
     high_risk_paths: List[str] = field(default_factory=list)
     comments: str = "few"
     land: str = "push"
+    credit_claude: bool = False
 
     @property
     def risky_patterns(self) -> List[str]:
