@@ -220,6 +220,7 @@ class MyGigsTests(MyPagesTestCase):
         self.add_gig('Past', days=-1)
         html = self.html('my_listings', self.band_user)
         self.assertEqual(self.titles(html), ['Waiting', 'Guitarist needed', 'Past'])
+        self.assertIn(f'href="{reverse("gigs:my_listings")}?gig={waiting.id}#gig-details"', html)
         self.assertEqual(self.labels(html), ['1 waiting', '', ''])
 
     def test_applicants_stay_in_the_order_in_which_they_applied(self):
