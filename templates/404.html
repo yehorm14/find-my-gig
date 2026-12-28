@@ -1,0 +1,12 @@
+{% extends 'gigs/layout.html' %}
+
+{% block title_block %}Page not found{% endblock %}
+
+{% block heading %}Page not found{% endblock %}
+
+{% block body_block %}
+<div class="wrap empty">
+  <p>The address may be wrong, or the page was removed.</p>
+  <a href="{% url 'gigs:gig_listings' %}" class="btn">See all gigs</a>
+</div>
+{% endblock %}
