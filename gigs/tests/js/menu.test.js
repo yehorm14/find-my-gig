@@ -1,5 +1,3 @@
-// The side menu, the modal behind it, and the history helpers of the new layout.
-// Run with: node gigs/tests/js/menu.test.js
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -19,10 +17,10 @@ function target() {
     };
 }
 
-function load({ navigation = 'navigate', historyLength = 2 } = {}) {
+function load({ navigation = 'navigate', historyLength = 2, radios = [] } = {}) {
     const document = Object.assign(target(), { activeElement: null });
     const element = (attributes = {}) => Object.assign(target(), {
-        attributes, visible: true,
+        attributes, visible: true, tabIndex: 0,
         removeAttribute(name) { delete this.attributes[name]; },
         toggleAttribute(name, on) { if (on) this.attributes[name] = ''; else delete this.attributes[name]; },
         focus() { document.activeElement = this; },
@@ -32,12 +30,13 @@ function load({ navigation = 'navigate', historyLength = 2 } = {}) {
     const close = element();
     const links = [element(), element()];
     const signOut = element();
+    const choices = radios.map(radio => Object.assign(element(), { type: 'radio', form: null, checked: false }, radio));
     const back = element();
     const menu = Object.assign(element({ popover: '' }), {
         open: false,
         showModal() { this.open = true; close.focus(); },
         close() { this.open = false; this.fire('close'); },
-        querySelectorAll: selector => (selector === '[data-close]' ? [close] : [close, ...links, signOut]),
+        querySelectorAll: selector => (selector === '[data-close]' ? [close] : [close, ...choices, ...links, signOut]),
         getBoundingClientRect: () => ({ left: 1000, right: 1400, top: 0, bottom: 800 }),
     });
     const window = Object.assign(target(), {
@@ -57,9 +56,9 @@ function load({ navigation = 'navigate', historyLength = 2 } = {}) {
         vm.runInContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), ctx);
     }
     document.fire('DOMContentLoaded');
-    const press = (key, shiftKey = false) => document.fire('keydown', { key, shiftKey });
+    const press = (key, shiftKey = false, more = {}) => document.fire('keydown', { key, shiftKey, ...more });
     const scrollTo = y => { window.scrollY = y; window.fire('scroll'); };
-    return { document, window, button, menu, close, links, signOut, back, press, scrollTo };
+    return { document, window, button, menu, close, links, choices, signOut, back, press, scrollTo };
 }
 
 const inside = { clientX: 1200, clientY: 300 };
@@ -101,13 +100,65 @@ test('Tab goes round inside the open menu', () => {
     assert.strictEqual(page.document.activeElement, page.signOut);
 });
 
-test('Tab between two entries is left to the browser', () => {
+function tabOrder(page, presses, shiftKey = false) {
+    const order = [];
+    for (let i = 0; i < presses; i++) {
+        assert.ok(page.press('Tab', shiftKey).prevented);
+        order.push(page.document.activeElement);
+    }
+    return order;
+}
+
+test('every Tab moves the focus itself, because Safari skips links', () => {
     const page = load();
     page.button.fire('click');
-    page.links[0].focus();
-    assert.ok(!page.press('Tab').prevented);
-    assert.ok(!page.press('Tab', true).prevented);
+    assert.deepStrictEqual(tabOrder(page, 4), [...page.links, page.signOut, page.close]);
+    assert.deepStrictEqual(tabOrder(page, 4, true), [page.signOut, page.links[1], page.links[0], page.close]);
+});
+
+test('other keys, and Tab with Control or Command, are left to the browser', () => {
+    const page = load();
+    page.button.fire('click');
     assert.ok(!page.press('ArrowDown').prevented);
+    assert.ok(!page.press('Tab', false, { ctrlKey: true }).prevented);
+    assert.ok(!page.press('Tab', false, { metaKey: true }).prevented);
+});
+
+test('a radio group is one stop, the checked one', () => {
+    const page = load({ radios: [{ name: 'stars' }, { name: 'stars', checked: true }, { name: 'stars' }] });
+    page.button.fire('click');
+    assert.deepStrictEqual(tabOrder(page, 2), [page.choices[1], page.links[0]]);
+    assert.deepStrictEqual(tabOrder(page, 2, true), [page.choices[1], page.close]);
+});
+
+test('a radio group without a choice is one stop, the first one', () => {
+    const page = load({ radios: [{ name: 'stars' }, { name: 'stars' }] });
+    page.button.fire('click');
+    assert.deepStrictEqual(tabOrder(page, 2), [page.choices[0], page.links[0]]);
+});
+
+test('Tab leaves a radio group from whichever radio has the focus', () => {
+    const page = load({ radios: [{ name: 'stars' }, { name: 'stars' }, { name: 'stars', checked: true }] });
+    page.button.fire('click');
+    page.choices[1].focus();
+    assert.deepStrictEqual(tabOrder(page, 1), [page.links[0]]);
+    page.choices[1].focus();
+    assert.deepStrictEqual(tabOrder(page, 1, true), [page.close]);
+});
+
+test('radio groups with other names or forms are separate stops', () => {
+    const form = {};
+    const page = load({ radios: [
+        { name: 'stars', checked: true }, { name: 'size', checked: true }, { name: 'size', form, checked: true }] });
+    page.button.fire('click');
+    assert.deepStrictEqual(tabOrder(page, 4), [...page.choices, page.links[0]]);
+});
+
+test('controls taken out of the Tab order are skipped', () => {
+    const page = load();
+    page.links[0].tabIndex = -1;
+    page.button.fire('click');
+    assert.deepStrictEqual(tabOrder(page, 1), [page.links[1]]);
 });
 
 test('Tab comes back into the menu when focus was lost', () => {

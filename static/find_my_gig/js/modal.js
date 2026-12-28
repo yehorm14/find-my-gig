@@ -44,14 +44,35 @@ function createModal(dialog) {
 }
 
 function keepTabInside(dialog, event) {
-    const controls = Array.from(dialog.querySelectorAll(
-        'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]'
-    )).filter(function (control) { return control.getClientRects().length > 0; });
-    const position = controls.indexOf(document.activeElement);
-    const edge = event.shiftKey ? 0 : controls.length - 1;
-
-    if (position !== -1 && position !== edge) return;
+    if (event.ctrlKey || event.metaKey) return;
     event.preventDefault();
-    const next = event.shiftKey ? controls[controls.length - 1] : controls[0];
-    if (next) next.focus();
+    const stops = tabStops(dialog);
+    if (!stops.length) return;
+
+    const position = stops.indexOf(document.activeElement);
+    const last = stops.length - 1;
+    const previous = position > 0 ? position - 1 : last;
+    const next = position < last ? position + 1 : 0;
+    stops[event.shiftKey ? previous : next].focus();
+}
+
+function tabStops(dialog) {
+    const controls = Array.from(dialog.querySelectorAll(
+        'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]'
+    )).filter(function (control) {
+        return control.tabIndex >= 0 && control.getClientRects().length > 0;
+    });
+    return controls.filter(function (control) {
+        return control.type !== 'radio' || control === radioTabStop(control, controls);
+    });
+}
+
+function radioTabStop(radio, controls) {
+    const group = controls.filter(function (other) {
+        return other === radio
+            || (other.type === 'radio' && radio.name && other.name === radio.name && other.form === radio.form);
+    });
+    return group.find(function (other) { return other === document.activeElement; })
+        || group.find(function (other) { return other.checked; })
+        || group[0];
 }

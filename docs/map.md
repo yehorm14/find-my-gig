@@ -41,28 +41,24 @@ The redesign (#78) moves the pages one at a time from `templates/gigs/base.html`
 
 To move a page, extend `gigs/layout.html` and fill these blocks:
 
-| Block | Holds |
-|---|---|
-| `title_block` | Page title, without the site name |
-| `heading` | The words in the green head band |
-| `head_extra` | Something beside the heading, such as a `.seg` switch |
-| `head` | Replaces the whole band. Bring your own `.brand-top` link and `h1` |
-| `body_block` | The page. Start with a `.wrap` |
-| `scripts_block` | Page scripts. `utils.js`, `modal.js`, `menu.js` and `history.js` are already loaded |
+- `title_block`: Page title, without the site name
+- `heading`: The words in the green head band
+- `head_extra`: Something beside the heading, such as a `.seg` switch
+- `head`: Replaces the whole band. Bring your own `.brand-top` link and `h1`
+- `body_block`: The page. Start with a `.wrap`
+- `scripts_block`: Page scripts. `utils.js`, `modal.js`, `menu.js` and `history.js` are already loaded
 
 The layout already shows Django's `messages` and has the `#status-message` element for `showStatusMessage`, so a page must not add its own.
 
 Classes in `site.css`:
 
-| For | Classes |
-|---|---|
-| Page | `.wrap`, `.pad`, `.results`, `.h2`, `.link`, `.sr` (read aloud, not shown) |
-| Buttons and filters | `.btn` with `.line` or `.small`, `.chip` with `aria-pressed`, `.select` around a `select` and its arrow, `.filters` |
-| Top of a page | `.head`, `.brand-top`, `.seg` with `aria-pressed` or `aria-current`, `.floor`, `.says` |
-| Lists | `.rows` (also `.small`), `.row` with `.row-main` and `.row-side`, `.urgent`, `aria-current` for the chosen row, `.empty` |
-| List and details | `.split`, `.side`, `.detail`, `.by`, `.desc`, `.acts`, `.note`, `.revs`, `.stars` |
-| Dialogs | `dialog.sheet` with a `.close[data-close]` button, opened with `createModal(dialog).open(button)` |
-| Forms | `.form`, `.full`, `.field`, `.select.box`, `.check`, `.hint`, `.err` with `aria-invalid` on the field |
+- Page: `.wrap`, `.pad`, `.results`, `.h2`, `.link`, `.sr` (read aloud, not shown)
+- Buttons and filters: `.btn` with `.line` or `.small`, `.chip` with `aria-pressed`, `.select` around a `select` and its arrow, `.filters`
+- Top of a page: `.head`, `.brand-top`, `.seg` with `aria-pressed` or `aria-current`, `.floor`, `.says`
+- Lists: `.rows` (also `.small`), `.row` with `.row-main` and `.row-side`, `.urgent`, `aria-current` for the chosen row, `.empty`
+- List and details: `.split`, `.side`, `.detail`, `.by`, `.desc`, `.acts`, `.note`, `.revs`, `.stars`
+- Dialogs: `dialog.sheet` with a `.close[data-close]` button, opened with `createModal(dialog).open(button)`
+- Forms: `.form`, `.full`, `.field`, `.select.box`, `.check`, `.hint`, `.err` with `aria-invalid` on the field
 
 ## Browser scripts
 
