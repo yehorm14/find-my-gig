@@ -5,11 +5,11 @@ A Sign in link carries the address of the page it is on, except on the account p
 ```mermaid
 sequenceDiagram
   participant Visitor
-  participant Link
+  participant SignInLink
   participant Login
   participant Form
-  Visitor->>Link: press Sign in on a page
-  Link->>Login: login page, with the address of that page
+  Visitor->>SignInLink: press Sign in on a page
+  SignInLink->>Login: login page, with the address of that page
   Login-->>Visitor: the form
   Visitor->>Login: username and password
   Login->>Form: check them
@@ -21,7 +21,7 @@ sequenceDiagram
     Login-->>Visitor: signed in, dashboard
   end
   %% Visitor = outside
-  %% Link = gigs/context_processors.py#sign_in
+  %% SignInLink = gigs/context_processors.py#sign_in
   %% Login = gigs/views.py#SignInView
   %% Form = gigs/forms.py#SignInForm
 ```
