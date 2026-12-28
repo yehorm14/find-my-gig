@@ -104,6 +104,8 @@ function load({ kind = 'gig', first = {}, controls = [], address = `/${kind}s/`,
     page.panel = make(kind + '-panel');
     page.loading = make(kind + '-loading');
     page.close = target({ page });
+    page.signIn = signedIn ? null : { search: '' };
+    page.wayBack = () => new URLSearchParams(page.signIn.search).get('next');
     page.sheet = make(kind + '-sheet', {
         open: false, append(child) { child.where = 'sheet'; },
         showModal() { this.open = true; },
@@ -120,6 +122,7 @@ function load({ kind = 'gig', first = {}, controls = [], address = `/${kind}s/`,
         querySelector: selector => ({
             '[data-list-of]': { dataset: { listOf: kind, address: `/${kind}s/` } },
             [`#${kind}-details [data-item-id]`]: article(parts, kind),
+            '#sign-in-entry a': page.signIn,
         })[selector] || null,
         querySelectorAll: selector => (selector === '[data-live]' ? [parts.says, parts[kind + 's-list'], parts[kind + '-details']] : []),
     });

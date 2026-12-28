@@ -1,6 +1,7 @@
 import datetime
 import re
 from unittest import mock
+from urllib.parse import urlencode
 
 from django.contrib.auth.models import User
 from django.db import connection
@@ -65,6 +66,23 @@ class WhoSeesWhatTests(MyPagesTestCase):
         for name in ('dashboard', *MUSICIAN_PAGES, *BAND_PAGES, 'my_reviews'):
             address = reverse(f'gigs:{name}')
             self.assertRedirects(self.client.get(address), f'{reverse("gigs:login")}?next={address}')
+
+    def test_signing_in_again_leads_back_to_the_open_gig(self):
+        gig = self.add_gig()
+        self.apply(gig)
+        gig.bookmarks.add(self.musician_user)
+        for user, name in ((self.musician_user, 'my_applications'), (self.musician_user, 'my_bookmarks'), (self.band_user, 'my_listings')):
+            with self.subTest(name=name):
+                user.set_password('Password123!')
+                user.save()
+                self.client.logout()
+                page = f'{reverse(f"gigs:{name}")}?gig={gig.id}'
+                sign_in = self.client.get(page).url
+                self.assertEqual(sign_in, f'{reverse("gigs:login")}?{urlencode({"next": page}, safe="/")}')
+                back = self.client.post(sign_in, {'username': user.username, 'password': 'Password123!', 'next': page}, follow=True)
+                self.assertEqual(back.redirect_chain, [(page, 302)])
+                self.assertIn(f'data-item-id="{gig.id}"', self.details(back.content.decode()))
+                self.assertNotContains(back, 'sign-in-entry')
 
     def test_the_pages_of_the_other_kind_of_account_lead_to_the_dashboard(self):
         for user, names in ((self.musician_user, BAND_PAGES), (self.band_user, MUSICIAN_PAGES)):

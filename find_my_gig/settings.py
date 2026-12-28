@@ -147,6 +147,7 @@ TEMPLATES = [
                 'gigs.context_processors.profile_type',
                 'gigs.context_processors.user_profile',
                 'gigs.context_processors.menu',
+                'gigs.context_processors.sign_in',
                 'gigs.demo.demo_context',
             ],
         },

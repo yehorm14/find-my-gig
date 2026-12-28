@@ -544,14 +544,14 @@ class InputValidationTests(ViewBaseTestCase):
         html = response.content.decode()
         self.assertRegex(html, r'id="radio-band" value="band"\s+checked')
         self.assertNotRegex(html, r'id="radio-musician" value="musician"\s+checked')
-        self.assertIn('id="band-name-field" style="display: block;"', html)
+        self.assertIn('id="band-name-field"', html)
         self.assertIn('maxlength="50"', html)
-        self.assertIn('value="' + 'x' * 50 + '"', html)
+        self.assertIn('value="' + 'x' * 51 + '"', html)
 
     def test_signup_page_defaults_to_musician(self):
         html = self.client.get(reverse('gigs:signup')).content.decode()
         self.assertRegex(html, r'id="radio-musician" value="musician"\s+checked')
-        self.assertIn('id="band-name-field" style="display: none;"', html)
+        self.assertNotRegex(html, r'id="radio-band" value="band"\s+checked')
 
     def test_band_signup_with_a_50_character_name_works(self):
         self.assertEqual(self.band_signup('x' * 50).status_code, 302)

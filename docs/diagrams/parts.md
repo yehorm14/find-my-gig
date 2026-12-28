@@ -8,6 +8,7 @@ flowchart TD
   Demo --> Routes
   Routes --> Views["Pages and JSON actions"]
   Routes --> Directory["Public directory"]
+  Routes --> Forms
   Views --> Reviews["Review rules"]
   Views --> Forms["Input rules"]
   Views --> Filters["Gig filters"]

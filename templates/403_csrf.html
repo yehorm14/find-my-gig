@@ -1,0 +1,26 @@
+{% load static %}<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>This page is out of date | Find My Gig</title>
+    <link href="{% static 'find_my_gig/css/site.css' %}" rel="stylesheet">
+  </head>
+  <body>
+    <main>
+      <header class="head">
+        <a class="brand-top" href="{% url 'gigs:home' %}">Find My Gig</a>
+        <div class="wrap">
+          <h1>This page is out of date</h1>
+        </div>
+      </header>
+      <div class="wrap empty">
+        <p>It was open for too long, or you signed in or out somewhere else. Nothing was saved. If you see this again, allow cookies for this site.</p>
+        <div class="acts">
+          <a href="{% url 'gigs:home' %}" class="btn">Go to the start page</a>
+          <a href="{% url 'gigs:login' %}" class="btn line">Sign in</a>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
