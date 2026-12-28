@@ -27,6 +27,7 @@ Beside the list the address is replaced. For the sheet an entry is added, so the
 - When the window becomes narrower than 960 px, a gig that was chosen moves to the sheet. A gig that is shown only because it is the first one does not.
 - Google counts every map that is drawn, and here a gig is opened with one press. So the panel and the sheet load Google's script and draw a map only when a person presses Show map. A map that is shown stays through a change to the gig and is not drawn again. Another gig has its own button. The full page draws its map by itself, as before.
 - A visitor who presses Apply is sent to sign in and then to `/gigs/<id>/`, a plain link that works without JavaScript. The filters are not kept on that way.
+- The bands and musicians (#82) work the same way with `band=<id>` and `musician=<id>`, from the same scripts.
 
 ## Advisor notes
 None yet.

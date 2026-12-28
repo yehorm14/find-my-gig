@@ -1,6 +1,6 @@
 # Open a gig from the list
 
-What happens between pressing a row and seeing the gig. The page asks for the list address with the gig added and takes the list and the details from one answer. The reasons are in [ADR-009](../decisions/ADR-009-the-address-names-the-open-gig.md). Without JavaScript, and in a new tab, the row opens the full page of the gig.
+What happens between pressing a row and seeing the gig. The page asks for the list address with the gig added and takes the list and the details from one answer. The reasons are in [ADR-009](../decisions/ADR-009-the-address-names-the-open-gig.md). Without JavaScript, and in a new tab, the row opens the full page of the gig. A band and a musician open the same way, with `band=` or `musician=` in the address, `gigs/directory.py` as the list and no map.
 
 ```mermaid
 sequenceDiagram
@@ -42,8 +42,8 @@ sequenceDiagram
     Page-->>Person: same filters, same place, focus on the row
   end
   %% Person = outside
-  %% Page = static/find_my_gig/js/gig_list.js
-  %% Panel = static/find_my_gig/js/gig_panel.js#createGigPanel
+  %% Page = static/find_my_gig/js/list_page.js
+  %% Panel = static/find_my_gig/js/details_panel.js#createDetailsPanel
   %% List = gigs/views.py#gig_listings
   %% Map = static/find_my_gig/js/gigs.js#showMap
   %% Google = outside
