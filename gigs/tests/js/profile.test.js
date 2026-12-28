@@ -308,6 +308,17 @@ test('a file that is too large or no picture is explained and taken out, and the
     }
 });
 
+test('a save after a refused file says that the picture is not saved, once', async () => {
+    const page = open(saved());
+    page.choose({ name: 'big.png', size: 1001 });
+    page.save();
+    await tick();
+    assert.strictEqual(page.message(), 'Profile saved, but not the picture. Too large.');
+    page.save();
+    await tick();
+    assert.strictEqual(page.message(), 'Profile saved.');
+});
+
 test('taking back the choice shows the saved picture', () => {
     const page = open(saved(), { savedPicture: '/media/saved.png' });
     page.choose({ name: 'me.png', size: 10 });
