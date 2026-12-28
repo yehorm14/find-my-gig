@@ -99,13 +99,6 @@ function failureMessage(answer) {
 }
 
 /**
- * Checks if the body tag indicates an authenticated session.
- */
-function isLoggedIn() {
-    return document.body.classList.contains('user-logged-in');
-}
-
-/**
  * Redirects unauthenticated users to the login page, retaining their current destination.
  */
 function redirectToLogin() {
