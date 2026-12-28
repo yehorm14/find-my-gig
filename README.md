@@ -14,9 +14,9 @@ A Django web app where bands post gigs and musicians find, apply for and review 
 
 ## Screenshots
 
-| Home | Band dashboard |
+| A gig on a phone | A band answers applicants |
 | --- | --- |
-| ![Home page](docs/images/home.png) | ![Band dashboard](docs/images/dashboard.png) |
+| ![A gig on a phone](docs/images/gig-phone.png) | ![My gigs with applicants](docs/images/my-gigs.png) |
 
 ## Why it is useful
 
@@ -43,7 +43,7 @@ A Django web app where bands post gigs and musicians find, apply for and review 
 ## Tech stack
 
 - Backend: Python, Django 5.2 LTS, SQLite, gunicorn, WhiteNoise
-- Frontend: Django templates, Bootstrap 5, vanilla JavaScript
+- Frontend: Django templates, one hand-written stylesheet, vanilla JavaScript, no build step
 - APIs: Google Maps JavaScript and Geocoding (optional)
 - Tooling: GitHub Actions (Python 3.12), Render
 
@@ -88,4 +88,4 @@ Teammates:
 
 ## Credits
 
-Google Maps APIs, Bootstrap 5 and Bootstrap Icons, demo pictures from picsum.photos.
+Google Maps APIs, the fonts Anybody and Figtree (SIL Open Font License), demo pictures from picsum.photos.

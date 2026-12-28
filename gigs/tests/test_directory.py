@@ -228,6 +228,7 @@ class ReachOutTests(DirectoryTestCase):
                 (self.on_page(self.musician, self.musician_user), False, False),
                 (self.on_page(self.musician, self.band_user), True, False)):
             self.assertEqual((form in details, only_bands in details), (has_form, is_told))
+            self.assertEqual('Turn on JavaScript to reach out.' in details, has_form)
 
     def test_one_message_is_sent_and_a_second_is_refused_in_words(self):
         self.client.force_login(self.band_user)

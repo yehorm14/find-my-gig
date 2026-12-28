@@ -260,6 +260,28 @@ test('a double click on the close button does not open the menu again', () => {
     assert.ok(!page.menu.open);
 });
 
+test('the second half of a double press that closes the menu does not press what was behind', () => {
+    const spot = { clientX: 1360, clientY: 40 };
+    const closed = () => {
+        const page = load();
+        page.button.fire('click', { detail: 1, timeStamp: page.clock.now });
+        page.close.fire('click', { ...spot, detail: 1, timeStamp: page.clock.now + 600 });
+        return { page, at: page.clock.now + 600 };
+    };
+    for (const [second, dropped, why] of [
+        [{ ...spot, detail: 2 }, true, 'a double click'],
+        [{ ...spot, clientY: 46, detail: 1 }, true, 'a double tap'],
+        [{ clientX: 300, clientY: 400, detail: 1 }, false, 'a press somewhere else'],
+        [{ clientX: 0, clientY: 0, detail: 0 }, false, 'the keyboard'],
+    ]) {
+        const { page, at } = closed();
+        const sent = page.document.fire('click', { stopPropagation() {}, ...second, timeStamp: at + 200 });
+        assert.strictEqual(sent.prevented, dropped, why);
+    }
+    const { page, at } = closed();
+    assert.ok(!page.document.fire('click', { ...spot, detail: 1, timeStamp: at + 900 }).prevented, 'a later press');
+});
+
 test('the button leaves while reading down and returns on the way up', () => {
     const page = load();
     const tucked = () => 'data-tucked' in page.button.attributes;
