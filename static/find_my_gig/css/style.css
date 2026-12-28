@@ -277,7 +277,6 @@ body {
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3); /* Adds a very soft drop shadow */
     margin-top: 0; /* Ensures it sits exactly at the top edge */
 }
-/* Visible keyboard focus (issue #23) */
 .listing-card .btn:focus-visible,
 .form-select:focus-visible,
 .subtle-link:focus-visible {

@@ -207,7 +207,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // ==========================================================================
-    // --- 4. POSTING A GIG ---
+    // --- 4. GIG & APPLICATION MANAGEMENT ---
     // ==========================================================================
 
     // Create Gig Listing
@@ -261,7 +261,7 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 // ==========================================================================
-// --- 5. HELPER FUNCTIONS ---
+// --- 6. HELPER FUNCTIONS ---
 // ==========================================================================
 
 /**
