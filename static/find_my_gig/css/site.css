@@ -284,6 +284,8 @@ html:has(dialog[open]) { overflow: hidden; }
   .slide img { max-height: 200px; }
 }
 
+.seg { flex-wrap: wrap; }
+.people .select { max-width: 100%; }
 .people .split { row-gap: 0; }
 .people .filters { justify-content: flex-start; max-width: none; margin: 0 0 20px; }
 .people .filters p { color: var(--soft); }
