@@ -2,6 +2,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
 from gigs import demo, directory, views
+from gigs.forms import ForgottenPasswordForm, NewPasswordForm, SignInForm
 
 # Application namespace to prevent URL naming conflicts
 app_name = 'gigs'
@@ -48,7 +49,7 @@ urlpatterns = [
     path('dashboard/my-applications/', views.my_applications, name='my_applications'),
     path('dashboard/my-bookmarks/', views.my_bookmarks, name='my_bookmarks'),
     path('dashboard/my-listings/', views.my_listings, name='my_listings'),
-    path('dashboard/my-profile/', views.my_profile, name='my_profile'),
+    path('dashboard/my-profile/', directory.my_profile, name='my_profile'),
     path('dashboard/my-reach-outs/', views.my_reach_outs, name='my_reach_outs'),
     path('dashboard/my-reviews/', views.my_reviews, name='my_reviews'),
     # --- Dashboard Settings & Management Actions ---
@@ -70,8 +71,9 @@ urlpatterns = [
     
     path(
         'login/', 
-        auth_views.LoginView.as_view(
+        views.SignInView.as_view(
             template_name='gigs/login.html',
+            authentication_form=SignInForm,
             redirect_authenticated_user=True,
         ), 
         name='login'
@@ -91,6 +93,7 @@ urlpatterns = [
         'password-reset/',
         auth_views.PasswordResetView.as_view(
             template_name='gigs/password_reset_form.html',
+            form_class=ForgottenPasswordForm,
             email_template_name='gigs/password_reset_email.html',
             subject_template_name='gigs/password_reset_subject.txt',
             success_url=reverse_lazy('gigs:password_reset_done'),
@@ -110,6 +113,7 @@ urlpatterns = [
         'reset/<uidb64>/<token>/',
         auth_views.PasswordResetConfirmView.as_view(
             template_name='gigs/password_reset_confirm.html',
+            form_class=NewPasswordForm,
             success_url=reverse_lazy('gigs:password_reset_complete'),
         ),
         name='password_reset_confirm',

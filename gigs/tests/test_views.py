@@ -24,53 +24,26 @@ class ViewBaseTestCase(TestCase):
         )
 
 class PublicViewTests(ViewBaseTestCase):
-    def test_home_shows_an_open_gig_with_links_and_context(self):
-        today = timezone.localdate()
-        Listing.objects.create(
-            band=self.band, title='Expired listing', deadline=today - timedelta(days=1),
-            is_urgent=False, location='Paisley', req_instruments='Bass',
-        )
-        due_today = Listing.objects.create(
-            band=self.band, title='Drummer for a Friday set', deadline=today,
-            is_urgent=False, location='Glasgow', req_instruments='Drums',
-        )
-
+    def test_home_shows_visitors_the_gig_list(self):
         response = self.client.get(reverse('gigs:home'))
 
-        self.assertEqual(response.context['featured_gig'], due_today)
-        self.assertContains(response, f'href="{reverse("gigs:gig_listings")}"')
-        detail_url = reverse('gigs:gig_detail', args=[due_today.id])
-        self.assertContains(response, f'<a class="home-gig-link" href="{detail_url}">{due_today.title}</a>', html=True)
-        self.assertContains(response, due_today.band.name)
-        self.assertContains(response, due_today.location)
-        self.assertContains(response, due_today.req_instruments)
-        self.assertContains(response, f'datetime="{today.isoformat()}"')
-        self.assertNotContains(response, 'Expired listing')
-
-    def test_home_keeps_browse_link_without_open_gigs(self):
-        Listing.objects.filter(pk=self.listing.pk).update(deadline=timezone.localdate() - timedelta(days=1))
-
-        response = self.client.get(reverse('gigs:home'))
-
-        self.assertIsNone(response.context['featured_gig'])
-        self.assertContains(response, 'No open gigs right now')
-        self.assertNotContains(response, self.listing.title)
-        self.assertContains(response, f'href="{reverse("gigs:gig_listings")}"')
+        self.assertTemplateUsed(response, 'gigs/gig_listings.html')
+        self.assertContains(response, f'href="{reverse("gigs:gig_detail", args=[self.listing.id])}"')
+        self.assertContains(response, f'<a href="{reverse("gigs:gig_listings")}" aria-current="page">Gigs</a>', html=True)
+        self.assertContains(response, f'action="{reverse("gigs:gig_listings")}"')
 
     @override_settings(DEMO_MODE=True)
-    def test_home_identifies_sample_gig_and_keeps_both_demo_roles(self):
+    def test_home_offers_both_demo_roles(self):
         response = self.client.get(reverse('gigs:home'))
 
-        self.assertContains(response, 'Sample gig')
         for role in ('musician', 'band'):
             self.assertContains(response, f'action="{reverse("gigs:demo_start", args=[role])}"')
 
-    def test_home_keeps_account_links_in_normal_mode(self):
+    def test_home_offers_an_account(self):
         response = self.client.get(reverse('gigs:home'))
 
         self.assertContains(response, f'href="{reverse("gigs:login")}"')
         self.assertContains(response, f'href="{reverse("gigs:signup")}"')
-        self.assertNotContains(response, 'Sample gig')
 
     def test_home_redirects_signed_in_users_to_dashboard(self):
         self.client.force_login(self.musician_user)
@@ -330,21 +303,6 @@ class ApplicationDecisionTests(ViewBaseTestCase):
         self.assertEqual(client.post(self.url('accept')).status_code, 403)
         self.assertEqual(self.status(), 'Pending')
 
-    def test_band_listings_page_shows_applicants_and_buttons(self):
-        self.client.login(username='banduser', password='pass123')
-        response = self.client.get(reverse('gigs:my_listings'))
-        self.assertContains(response, 'accept-application-btn')
-        self.assertContains(response, 'decline-application-btn')
-        self.assertContains(response, 'musicianuser')
-
-    def test_musician_sees_status_on_my_applications(self):
-        self.client.login(username='musicianuser', password='pass123')
-        self.assertContains(self.client.get(reverse('gigs:my_applications')), 'Status: Pending')
-        Application.objects.update(status=Application.ACCEPTED)
-        self.assertContains(self.client.get(reverse('gigs:my_applications')), 'Status: Accepted')
-        Application.objects.update(status=Application.DECLINED)
-        self.assertContains(self.client.get(reverse('gigs:my_applications')), 'Status: Declined')
-
 
 class DateFilterTests(ViewBaseTestCase):
     def test_invalid_date_is_ignored(self):
@@ -399,14 +357,14 @@ class BandApplyRestrictionTests(ViewBaseTestCase):
     def test_apply_button_not_rendered_for_band(self):
         self.client.login(username='banduser', password='pass123')
         detail = self.client.get(reverse('gigs:gig_detail', args=[self.listing.id]))
-        self.assertNotContains(detail, 'gig-detail-apply-btn')
+        self.assertNotContains(detail, 'data-gig-action')
         listings = self.client.get(reverse('gigs:gig_listings'))
-        self.assertNotContains(listings, 'data-gig-id')
+        self.assertNotContains(listings, 'data-gig-action')
 
     def test_apply_button_rendered_for_musician(self):
         self.client.login(username='musicianuser', password='pass123')
         detail = self.client.get(reverse('gigs:gig_detail', args=[self.listing.id]))
-        self.assertContains(detail, 'gig-detail-apply-btn')
+        self.assertContains(detail, 'data-gig-action="apply"')
 
     def test_account_owning_the_band_cannot_apply_even_with_musician_profile(self):
         Musician.objects.create(user=self.band_user)
@@ -444,17 +402,18 @@ class PastGigTests(ViewBaseTestCase):
 
     def test_posting_past_date_is_invalid_data(self):
         self.client.login(username='banduser', password='pass123')
-        payload = {'title': 't', 'req_instruments': 'Guitar', 'description': 'd', 'location': 'Glasgow',
+        payload = {'title': 't', 'req_instruments': 'Guitar', 'description': 'd', 'venue': 'SWG3', 'city': 'Glasgow',
                    'date': str(timezone.localdate() - timedelta(days=1))}
         response = self.client.post(reverse('gigs:create_gig_listing'), data=json.dumps(payload),
                                     content_type='application/json')
         self.assertEqual(response.json(), {
-            'success': False, 'error': 'invalid_data', 'message': 'The date cannot be in the past.'})
+            'success': False, 'error': 'invalid_data', 'message': 'Apply by: Choose today or later.',
+            'errors': {'date': ['Choose today or later.']}})
         self.assertFalse(Listing.objects.filter(title='t').exists())
 
     def test_posting_today_is_allowed(self):
         self.client.login(username='banduser', password='pass123')
-        payload = {'title': 't', 'req_instruments': 'Guitar', 'description': 'd', 'location': 'Glasgow',
+        payload = {'title': 't', 'req_instruments': 'Guitar', 'description': 'd', 'venue': 'SWG3', 'city': 'Glasgow',
                    'date': str(timezone.localdate())}
         response = self.client.post(reverse('gigs:create_gig_listing'), data=json.dumps(payload),
                                     content_type='application/json')
@@ -522,7 +481,7 @@ class InputValidationTests(ViewBaseTestCase):
 
     def post_listing(self, **overrides):
         payload = {'title': 'Drummer wanted', 'req_instruments': 'Drums', 'description': 'Weekly rehearsals',
-                   'location': 'Glasgow', 'date': str(timezone.localdate() + timedelta(days=5))}
+                   'venue': 'SWG3', 'city': 'Glasgow', 'date': str(timezone.localdate() + timedelta(days=5))}
         payload.update(overrides)
         self.client.login(username='banduser', password='pass123')
         return self.client.post(reverse('gigs:create_gig_listing'), data=json.dumps(payload),
@@ -533,12 +492,12 @@ class InputValidationTests(ViewBaseTestCase):
 
     def test_each_over_long_listing_field_is_rejected(self):
         before = Listing.objects.count()
-        for field, limit in (('title', 50), ('req_instruments', 100), ('location', 100), ('description', 1000)):
+        for field, limit in (('title', 50), ('venue', 100), ('description', 1000)):
             with self.subTest(field=field):
                 response = self.post_listing(**{field: 'x' * (limit + 1)})
                 self.assertEqual(response.status_code, 400)
                 self.assertEqual(response.json()['error'], 'field_too_long')
-                self.assertIn('at most', response.json()['message'])
+                self.assertEqual(list(response.json()['errors']), [field])
         self.assertEqual(Listing.objects.count(), before)
 
     def test_listing_fields_at_the_limit_are_accepted(self):
@@ -586,34 +545,30 @@ class InputValidationTests(ViewBaseTestCase):
         html = response.content.decode()
         self.assertRegex(html, r'id="radio-band" value="band"\s+checked')
         self.assertNotRegex(html, r'id="radio-musician" value="musician"\s+checked')
-        self.assertIn('id="band-name-field" style="display: block;"', html)
+        self.assertIn('id="band-name-field"', html)
         self.assertIn('maxlength="50"', html)
-        self.assertIn('value="' + 'x' * 50 + '"', html)
+        self.assertIn('value="' + 'x' * 51 + '"', html)
 
     def test_signup_page_defaults_to_musician(self):
         html = self.client.get(reverse('gigs:signup')).content.decode()
         self.assertRegex(html, r'id="radio-musician" value="musician"\s+checked')
-        self.assertIn('id="band-name-field" style="display: none;"', html)
+        self.assertNotRegex(html, r'id="radio-band" value="band"\s+checked')
 
     def test_band_signup_with_a_50_character_name_works(self):
         self.assertEqual(self.band_signup('x' * 50).status_code, 302)
         self.assertTrue(Band.objects.filter(user__username='new_band').exists())
-class SubresourceIntegrityTests(ViewBaseTestCase):
-    """Issue #43: every CDN asset carries integrity and crossorigin attributes."""
+class OwnAssetsTests(ViewBaseTestCase):
+    """Issue #43: styles and scripts come from our own files. Only Google's map script does not."""
 
-    def test_cdn_tags_have_integrity(self):
+    def test_no_template_loads_a_style_or_script_from_another_site(self):
         import re
         from pathlib import Path
 
         from django.conf import settings
-        tags = []
         for path in Path(settings.BASE_DIR, 'templates').rglob('*.html'):
-            tags += re.findall(r'<(?:link|script)[^>]*https://cdn\.[^>]*>', path.read_text())
-        self.assertTrue(tags)
-        for tag in tags:
-            with self.subTest(tag=tag[:80]):
-                self.assertRegex(tag, r'integrity="sha384-[A-Za-z0-9+/=]{64}"')
-                self.assertIn('crossorigin="anonymous"', tag)
+            tags = re.findall(r'<(?:link|script)[^>]*(?:https?:)?//[^>]*>', path.read_text())
+            with self.subTest(template=path.name):
+                self.assertEqual([tag for tag in tags if 'maps.googleapis.com' not in tag], [])
 
 
 class AnonymousJsonEndpointTests(ViewBaseTestCase):

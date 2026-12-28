@@ -1,0 +1,6 @@
+<dl>
+  <div><dt>Plays</dt><dd>{{ gig.req_instruments }}</dd></div>
+  <div><dt>Where</dt><dd>{{ gig.location }}</dd></div>
+  <div><dt>{% if is_open %}Apply by{% else %}Closed{% endif %}</dt><dd>{{ closing_day }}{% if gig.is_urgent %} <b class="urgent">Urgent</b>{% endif %}</dd></div>
+  <div><dt>Applied</dt><dd>{{ applicants }}</dd></div>
+</dl>

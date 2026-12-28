@@ -1,0 +1,48 @@
+<article class="detail" data-item-id="{{ musician.id }}">
+  {% if musician.profile_picture %}<img class="face" src="{{ musician.profile_picture.url }}" width="112" height="112" alt="Picture of {{ musician.user.username }}">{% endif %}
+  {% if not is_full_page %}<h2 class="h2" id="musician-title" tabindex="-1">{{ musician.user.username }}</h2>{% endif %}
+  {% if musician.instruments or musician.location %}<p class="by">{{ musician.instruments }}{% if musician.instruments and musician.location %}, {% endif %}{{ musician.location }}</p>{% endif %}
+  {% if full_name or musician.age %}
+  <dl>
+    {% if full_name %}<div><dt>Name</dt><dd>{{ full_name }}</dd></div>{% endif %}
+    {% if musician.age %}<div><dt>Age</dt><dd>{{ musician.age }}</dd></div>{% endif %}
+  </dl>
+  {% endif %}
+  {% if musician.bio %}<p class="desc">{{ musician.bio }}</p>{% elif is_own_profile %}<p class="desc none">Bands see your text here. <a class="link" href="{% url 'gigs:my_profile' %}#id_about">Write about yourself</a></p>{% else %}<p class="desc none">This musician has not written about themselves yet.</p>{% endif %}
+  {% if is_own_profile %}{% if not is_own_page %}<p class="note">This is your profile.</p>{% endif %}
+  {% elif has_reached_out %}<p class="note">You have reached out to this musician.</p>
+  {% elif can_reach_out %}<p class="note needs-script">Turn on JavaScript to reach out.</p>
+  {% elif user.is_authenticated %}<p class="note">Only bands can reach out to musicians.</p>
+  {% else %}<p class="note">Only bands can reach out to musicians. <a class="link" href="{% url 'gigs:login' %}?next={% url 'gigs:musician_detail' musician.id %}">Sign in</a></p>{% endif %}
+  {% if has_reviewed %}<p class="note">You reviewed this musician.</p>{% endif %}
+  {% if can_reach_out or can_review %}
+  <div class="acts">
+    {% if can_reach_out %}
+    <div class="reach" data-keep="{{ musician.id }}">
+      <button type="button" class="btn" id="reach-out">Reach out</button>
+      <form id="reach-out-form" data-name="{{ musician.user.username }}" data-max-length="{{ message_max_length }}" autocomplete="off" hidden>
+        <div class="field">
+          <label for="reach-out-message">Your message</label>
+          <textarea id="reach-out-message" rows="4" aria-describedby="reach-out-error reach-out-hint"></textarea>
+          <p class="err" id="reach-out-error" hidden></p>
+          <p class="hint" id="reach-out-hint">Up to {{ message_max_length }} characters. You can send one message to each musician</p>
+        </div>
+        <button class="btn" id="reach-out-send" data-url="{% url 'gigs:send_interest' musician.id %}">Send message</button>
+        <button type="button" class="btn line" id="reach-out-cancel">Cancel</button>
+      </form>
+    </div>
+    {% endif %}
+    {% if can_review %}<a class="btn line" href="{% url 'gigs:submit_musician_review' musician.id %}">Leave a review</a>{% endif %}
+  </div>
+  {% endif %}
+  {% if media_links %}
+  <h3>Listen and watch</h3>
+  <ul class="media">
+    {% for link in media_links %}<li><a class="link" href="{{ link }}" target="_blank" rel="noopener noreferrer nofollow">{{ link }}<span class="sr"> (opens in a new tab)</span></a></li>{% endfor %}
+  </ul>
+  {% elif is_own_profile %}
+  <h3>Listen and watch</h3>
+  <p class="none">Your links show here. <a class="link" href="{% url 'gigs:my_profile' %}#id_media_links">Add a link</a></p>
+  {% endif %}
+  {% include 'gigs/_reviews.html' %}
+</article>

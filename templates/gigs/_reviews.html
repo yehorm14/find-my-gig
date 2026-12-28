@@ -1,0 +1,10 @@
+<h3>Reviews</h3>
+{% if reviews %}
+<ul class="revs">
+  {% for review in reviews %}
+  {% include 'gigs/_review.html' with person=review.reviewer %}
+  {% endfor %}
+</ul>
+{% else %}
+<p class="none">No reviews yet.{% if is_own_profile %} {% if user.band %}A musician you accept for a gig can write one. <a class="link" href="{% url 'gigs:create_gig' %}">Post a gig</a>{% else %}A band that accepts you for a gig can write one. <a class="link" href="{% url 'gigs:gig_listings' %}">See all gigs</a>{% endif %}{% endif %}</p>
+{% endif %}
