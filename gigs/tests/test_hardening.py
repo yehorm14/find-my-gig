@@ -29,7 +29,7 @@ class MalformedAndWrongRoleRequests(ViewBaseTestCase):
     def test_create_gig_listing_bad_date(self):
         self.client.login(username="banduser", password="pass123")
         payload = {'title': 't', 'req_instruments': 'Guitar', 'date': 'not-a-date',
-                   'description': 'd', 'location': 'Glasgow'}
+                   'description': 'd', 'venue': 'SWG3', 'city': 'Glasgow'}
         response = self.client.post(reverse('gigs:create_gig_listing'), data=json.dumps(payload),
                                     content_type="application/json")
         self.assertEqual(response.status_code, 400)

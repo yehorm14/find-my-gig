@@ -118,7 +118,9 @@ def _sign_in_url(request):
 
 
 def _page_to_return_to(request):
-    route = request.resolver_match and request.resolver_match.view_name
+    if not request.resolver_match:
+        return None
+    route = request.resolver_match.view_name
     if route in NO_RETURN_ROUTES:
         return request.POST.get('next') or request.GET.get('next')
     if route == 'gigs:home':

@@ -27,7 +27,7 @@ sequenceDiagram
   end
   %% Person = outside
   %% Slide = static/find_my_gig/js/slide.js
-  %% Page = static/find_my_gig/js/gig_list.js
+  %% Page = static/find_my_gig/js/list_page.js
   %% List = gigs/views.py#gig_listings
   %% Filters = gigs/gig_filters.py
 ```

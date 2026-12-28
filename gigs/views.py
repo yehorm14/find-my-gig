@@ -1,17 +1,21 @@
 import functools
 import json
 import logging
+from urllib.parse import unquote, urljoin, urlsplit
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import LoginView
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Prefetch
+from django.db.models import F, Prefetch
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.views import defaults
 
 from gigs.forms import (
     AccountEditForm,
@@ -24,6 +28,7 @@ from gigs.forms import (
 
 # Local App Imports
 from gigs.gig_filters import (
+    INSTRUMENTS_TO_PLAY,
     NO_FILTERS,
     cities_with_open_gigs,
     count_by_instrument,
@@ -36,7 +41,7 @@ from gigs.gig_filters import (
     spelled_like_choice,
 )
 from gigs.models import Application, Band, BandInterest, Listing, MediaLink, Musician, Review
-from gigs.pagination import paginate_list
+from gigs.pagination import chosen_item, paginate_list
 from gigs.reviews import RATINGS, ReviewForm, gig_review_problem, musician_review_problem
 
 # Set up a logger for tracking issues in production
@@ -47,10 +52,10 @@ logger = logging.getLogger(__name__)
 # --- 1. CORE PAGES (Browsing & Viewing) ---
 # ==============================================================================
 
-LISTING_FIELD_LABELS = {
-    'title': 'Title', 'req_instruments': 'Position', 'date': 'Date',
-    'description': 'Description', 'location': 'Location',
-}
+def page_not_found(request, exception):
+    """The 404 page. A page that is missing has no route, also when its address looks like a real one."""
+    request.resolver_match = None
+    return defaults.page_not_found(request, exception)
 
 
 def home(request):
@@ -80,7 +85,7 @@ def gig_listings(request):
         gigs_queryset = gigs_queryset.order_by('deadline', 'id')
     
     gigs_page, page_query = paginate_list(request, gigs_queryset, leave_out=['gig'])
-    chosen_gig = _chosen_gig(request) or next(iter(gigs_page), None)
+    chosen_gig = chosen_item(request, 'gig', Listing.objects.select_related('band')) or next(iter(gigs_page), None)
 
     context = {
         'gigs': gigs_page,
@@ -111,18 +116,6 @@ def gig_detail(request, gig_id):
     """The page of one gig. The gig list shows the same details beside the list."""
     listing = get_object_or_404(Listing.objects.select_related('band'), id=gig_id)
     return render(request, 'gigs/gig_detail.html', {'listing': listing, **_details_of(listing, request.user)})
-
-
-def _chosen_gig(request):
-    """The gig named by ?gig=, also when the filters leave it out. A gig that is gone is reported."""
-    try:
-        gig_id = int(request.GET.get('gig', ''))
-    except ValueError:
-        return None
-    gig = Listing.objects.select_related('band').filter(pk=gig_id).first()
-    if gig is None:
-        messages.error(request, 'This gig is no longer there.')
-    return gig
 
 
 def _details_of(gig, user):
@@ -282,12 +275,20 @@ def my_reach_outs(request):
 @login_required
 def create_gig(request):
     """
-    Renders the gig creation form for Bands.
+    The page Post a gig. post_gig.js sends the form to create_gig_listing. Without that script the
+    form comes here: nothing is posted, and it is shown again with what was typed.
     """
     if not hasattr(request.user, 'band'):
-        return redirect('gigs:dashboard')
+        return render(request, 'gigs/create_gig.html', status=403)
 
-    return render(request, 'gigs/create_gig.html')
+    if request.method != 'POST':
+        return render(request, 'gigs/create_gig.html', {'form': _listing_form()})
+    messages.error(request, 'Your gig was not posted, because JavaScript had not loaded. Press Post gig again.')
+    return render(request, 'gigs/create_gig.html', {'form': _listing_form(request.POST)}, status=400)
+
+
+def _listing_form(data=None):
+    return ListingCreateForm(data, instruments=[(choice.value, choice.label) for choice in INSTRUMENTS_TO_PLAY])
 
 
 def login_required_error():
@@ -312,6 +313,16 @@ def json_login_required(view_func):
 # ==============================================================================
 # --- 3. AUTHENTICATION & SETTINGS ---
 # ==============================================================================
+
+class SignInView(LoginView):
+    """Signs in and leads back to the page the person came from, but never to signing in or out."""
+
+    def get_redirect_url(self, *args, **kwargs):
+        address = super().get_redirect_url(*args, **kwargs)
+        path = urlsplit(urljoin(self.request.path, address)).path
+        is_dead_end = f'{unquote(path).rstrip("/")}/' in (reverse('gigs:login'), reverse('gigs:logout'))
+        return '' if is_dead_end else address
+
 
 def signup_choice(request):
     """
@@ -464,21 +475,10 @@ def create_gig_listing(request):
         data = parse_json_body(request)
         if data is None:
             return json_error('invalid_json', 400)
-        if not isinstance(data, dict):
-            return json_error('invalid_json', 400)
-        fields = ('title', 'req_instruments', 'date', 'description', 'location')
-        raw = {name: str(data.get(name) or '').strip() for name in fields}
-        if not all(raw.values()):
-            return json_error('missing_fields', 400, message='Please fill out all fields.')
-
-        form = ListingCreateForm(raw)
+        form = _listing_form({name: str(data.get(name) or '').strip() for name in ListingCreateForm.base_fields})
         if not form.is_valid():
-            too_long = any(e.code == 'max_length' for errs in form.errors.as_data().values() for e in errs)
-            details = ' '.join(f"{LISTING_FIELD_LABELS[name]}: {' '.join(errs)}" for name, errs in form.errors.items())
-            return json_error('field_too_long' if too_long else 'invalid_data', 400, message=details)
+            return _listing_refused(form)
         cleaned = form.cleaned_data
-        if cleaned['date'] < timezone.localdate():
-            return json_error('invalid_data', message='The date cannot be in the past.')
 
         try:
             listing = Listing.objects.create(
@@ -488,7 +488,7 @@ def create_gig_listing(request):
                 deadline=cleaned['date'],
                 description=cleaned['description'],
                 location=cleaned['location'],
-                is_urgent=False
+                is_urgent=cleaned['is_urgent'],
             )
         except (ValidationError, ValueError):
             return json_error('invalid_data', 400)
@@ -523,15 +523,27 @@ def delete_listing(request, listing_id):
     return json_error('invalid_request', 405)
 
 
-def json_error(error, status=400, message=None):
+def _listing_refused(form):
+    """The answer to a gig with something wrong: one code, and the messages of each field."""
+    codes = {error.code for errors in form.errors.as_data().values() for error in errors}
+    code = 'missing_fields' if 'required' in codes else 'field_too_long' if 'max_length' in codes else 'invalid_data'
+    errors = {name: [str(error) for error in found] for name, found in form.errors.items()}
+    message = ' '.join(f'{form.fields[name].label}: {" ".join(found)}' for name, found in errors.items())
+    return json_error(code, 400, message=message, errors=errors)
+
+
+def json_error(error, status=400, message=None, errors=None):
     """
     Standard failure payload for the AJAX endpoints. The HTTP status says what
     kind of failure it was: 400 bad input, 401 not logged in, 403 not allowed
-    (wrong role), 404 not found, 405 wrong method. `message` is text for the user.
+    (wrong role), 404 not found, 405 wrong method. `message` is text for the user,
+    `errors` holds the messages of each field that was wrong.
     """
     payload = {'success': False, 'error': error}
     if message:
         payload['message'] = message
+    if errors:
+        payload['errors'] = errors
     return JsonResponse(payload, status=status)
 
 
@@ -716,7 +728,7 @@ def submit_musician_review(request, musician_id):
             return redirect('gigs:musician_detail', id=musician_id)
         status = 400
 
-    return render(request, 'gigs/musician_review.html', {'musician': musician, 'form': form}, status=status)
+    return render(request, 'gigs/musician_review.html', {'musician': musician, 'form': form, 'ratings': RATINGS}, status=status)
 
 
 @json_login_required
@@ -734,23 +746,32 @@ def send_interest(request, musician_id):
         data = parse_json_body(request)
         if data is None:
             return json_error('invalid_json', 400)
-        message = str(data.get('message', '') if isinstance(data, dict) else '').strip()
+        message = data.get('message') if isinstance(data, dict) else None
 
-        if not message:
+        if not isinstance(message, str) or not message.strip():
             return json_error('Message cannot be empty.', 400)
-        form = InterestMessageForm({'message': message})
+        form = InterestMessageForm({'message': message.strip()})
         if not form.is_valid():
             return json_error('message_too_long', 400)
         message = form.cleaned_data['message']
 
-        if BandInterest.objects.filter(band=band, musician=musician).exists():
-            return json_error('You have already reached out to this musician.', 400)
-
-        BandInterest.objects.create(band=band, musician=musician, message=message)
+        with transaction.atomic():
+            _let_other_requests_wait(band)
+            if BandInterest.objects.filter(band=band, musician=musician).exists():
+                return json_error('You have already reached out to this musician.', 400)
+            BandInterest.objects.create(band=band, musician=musician, message=message)
         return json_success()
         
     return json_error('Invalid request method', 405)
     
+
+def _let_other_requests_wait(band):
+    """
+    Locks the row of a band until the transaction ends, with a write that changes nothing,
+    because SQLite has no SELECT FOR UPDATE. See docs/decisions/ADR-010.
+    """
+    Band.objects.filter(pk=band.pk).update(name=F('name'))
+
 
 @login_required
 def my_inbox(request):

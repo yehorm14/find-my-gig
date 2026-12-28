@@ -31,7 +31,7 @@ sequenceDiagram
     Page-->>Musician: Withdraw application
   end
   %% Musician = outside
-  %% Button = static/find_my_gig/js/gigs.js#changeGig
+  %% Button = static/find_my_gig/js/changes.js#sendChange
   %% Page = static/find_my_gig/js/live_parts.js#takeLiveParts
   %% Guard = gigs/views.py#listing_action
   %% Apply = gigs/views.py#apply_gig

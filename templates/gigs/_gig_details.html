@@ -1,4 +1,4 @@
-{% load l10n %}<article class="detail" data-gig-id="{{ gig.id }}">
+{% load l10n %}<article class="detail" data-item-id="{{ gig.id }}">
   {% if not is_full_page %}<h2 class="h2" id="gig-title" tabindex="-1">{{ gig.title }}</h2>{% endif %}
   <p class="by"><a href="{% url 'gigs:band_detail' gig.band.id %}">{{ gig.band.name }}</a></p>
   <dl>
