@@ -1,4 +1,3 @@
-// NODE_PATH must reach playwright. Run: node test.cjs  (after npx vite build)
 const { chromium } = require('playwright'), assert = require('assert'), path = require('path'), fs = require('fs')
 const url = 'file://' + path.join(__dirname, 'dist/index.html'), out = process.argv[2] || '/tmp/mix'
 fs.mkdirSync(out, { recursive: true })

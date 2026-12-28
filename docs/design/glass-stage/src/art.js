@@ -1,4 +1,3 @@
-// Instruments share one scale (about 3 px per cm) and stand on y=0. Colours come from CSS variables.
 const strings=(xs,y1,y2)=>`<path d="${xs.map(x=>`M${x} ${y1}V${y2}`).join('')}" fill="none" stroke="var(--c-line)" stroke-width=".9"/>`;
 const frets=(w,y1,y2,n)=>{let d='';const L=y1-y2;for(let i=1;i<=n;i++){const y=y2+L*1.36*(1-Math.pow(2,-i/12));if(y>y1-4)break;d+=`M${-w} ${y.toFixed(1)}H${w}`}return `<path d="${d}" stroke="var(--c-line)" stroke-width="1" fill="none"/>`};
 const stand=(y)=>`<path d="M0 ${y}V-34M0 -40L-46 -3M0 -40L46 -3M-20 -30H20" fill="none" stroke="var(--c-ink)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -39,5 +38,5 @@ const keys=`<g fill="none" stroke="var(--c-ink)" stroke-width="9" stroke-linecap
 <path fill="var(--c-a)" d="M-200-200V-292C-200-302-194-306-186-306V-200ZM200-200V-292C200-302 194-306 186-306V-200Z"/>
 <rect x="-176" y="-252" width="352" height="40" fill="var(--c-w)"/><path d="${keysLines}" stroke="var(--c-line)" stroke-width="1.2"/>${keysBlack}
 <rect x="-40" y="-292" width="80" height="26" rx="2" fill="var(--c-c)"/><g fill="var(--c-w)">${[-164,-142,-120,-98,-76,62,84,106,128,150].map(x=>`<circle cx="${x+4}" cy="-279" r="6"/>`).join('')}</g>`;
-export const art={ // viewBox: x, y, w, h
+export const art={
  'Keys/Synth':{vb:[-202,-310,404,312],svg:keys},Bass:{vb:[-64,-434,128,436],svg:bass},Vocals:{vb:[-46,-500,166,502],svg:mic},Drums:{vb:[-252,-352,508,354],svg:drums},Guitar:{vb:[-62,-372,124,374],svg:guitar}};

@@ -20,7 +20,6 @@ button, select, summary { cursor: pointer }
 .btn:hover { background: #0a5637 } .btn:active { transform: scale(.97) }
 .btn.line { background: transparent; color: var(--ink); border-color: #a9b6af } .btn.line:hover { background: #eaf1ed }
 
-/* stage: the only place colour and glass live */
 .stage { user-select: none; -webkit-user-select: none; position: relative; background: linear-gradient(var(--wall) calc(100% - var(--band)), var(--floor) 0); overflow: clip; isolation: isolate; color: #fff; --band: 66px; --pane: 164px; height: clamp(460px, 61svh, 640px) }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1 }
 .stage.no-gl canvas { display: none }
@@ -51,7 +50,6 @@ button, select, summary { cursor: pointer }
 .head h1 { font-size: clamp(3rem, 6.4vw, 6rem); line-height: .94 }
 .seg { display: flex; gap: 4px; background: rgb(20 32 26 / .16); border-radius: 99px; padding: 4px } .seg button { height: 44px; padding: 0 20px; border-radius: 99px; font-weight: 600 } .seg button[aria-pressed=true] { background: var(--floor); color: #fff }
 
-/* nav */
 .dots { position: fixed; z-index: 30; top: 16px; right: var(--edge); width: 52px; height: 52px; display: grid; place-items: center; border-radius: 99px; transition: transform .25s ease-out }
 .dots[data-tucked]:not(:focus-visible) { transform: translateY(-90px) }
 .dots > svg { position: relative } .dots > svg:first-child:not(:last-child) { position: absolute }
@@ -63,7 +61,6 @@ button, select, summary { cursor: pointer }
 .menu a:hover, .menu a[aria-current] { color: var(--go) }
 .menu a[aria-current] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 8px }
 
-/* solid ground */
 .rows { border-top: 1px solid var(--line) } .rows li { border-bottom: 1px solid var(--line) }
 .row { position: relative; width: 100%; display: flex; justify-content: space-between; gap: 20px; padding: 17px 0; text-align: left; min-height: 76px; align-items: center }
 .row b { font-weight: 600 } .row span { display: block }

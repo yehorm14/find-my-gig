@@ -18,7 +18,6 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
 const App_ = createContext()
 const useApp = () => useContext(App_)
 
-/* ---------- the stage, and the glass that picks an instrument ---------- */
 const OPTIONS = ['All', ...INST]
 function Stage({ value, onChange, counts, children }) {
   const root = useRef(), canvas = useRef(), track = useRef(), node = useRef(), down = useRef(null), glass = useRef(null)
@@ -39,7 +38,7 @@ function Stage({ value, onChange, counts, children }) {
       onPointerDown={e => { down.current = [e.clientX, e.clientY] }}
       onPointerMove={e => { if (e.pointerType === 'mouse') e.currentTarget.style.cursor = spot(e) >= 0 ? 'pointer' : '' }}
       onPointerCancel={() => { down.current = null }}
-      onPointerUp={e => { // tap an instrument, or swipe the stage to the next one
+      onPointerUp={e => {
         if (!down.current) return
         const dx = e.clientX - down.current[0]; down.current = null
         if (Math.abs(dx) > 36) pick(index + (dx < 0 ? 1 : -1)); else if (Math.abs(dx) < 10) pick(spot(e) + 1 || null)
@@ -59,7 +58,6 @@ function Stage({ value, onChange, counts, children }) {
   </div>
 }
 
-/* ---------- navigation ---------- */
 function Nav({ view }) {
   const ref = useRef(), [map, setMap] = useState(null), [open, setOpen] = useState(false)
   useEffect(() => {
@@ -89,7 +87,6 @@ function Nav({ view }) {
   </Dialog.Root>
 }
 
-/* ---------- gig pieces ---------- */
 function GigRow({ g, active, onOpen }) {
   const { applied, saved } = useApp()
   return <li><button className="row" aria-current={active || undefined} onClick={onOpen}>
@@ -120,7 +117,6 @@ function GigDetail({ g, Title = 'h2', onBand }) {
 const wideQ = '(min-width: 960px)'
 function useWide() { const [w, s] = useState(() => matchMedia(wideQ).matches); useEffect(() => { const m = matchMedia(wideQ), f = () => s(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, []); return w }
 
-// Detail sits beside the list when there is room, and in a sheet when there is not.
 function Split({ list, open, onClose, detail }) {
   const wide = useWide()
   return <div className="split"><div>{list}</div>
@@ -129,7 +125,6 @@ function Split({ list, open, onClose, detail }) {
   </div>
 }
 
-/* ---------- views ---------- */
 function Head({ title, children }) {
   return <header className="head"><a href="#home" className="brand-top">Find My Gig</a><div className="wrap"><h1>{title}</h1>{children}</div></header>
 }
@@ -219,7 +214,6 @@ function Post() {
   </>
 }
 
-/* ---------- app ---------- */
 const VIEWS = { home: Finder, bands: Bands, post: Post }
 const readHash = () => { const h = location.hash.slice(1); return VIEWS[h] ? h : 'home' }
 function App() {
