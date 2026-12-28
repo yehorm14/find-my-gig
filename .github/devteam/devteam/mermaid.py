@@ -7,6 +7,11 @@ from typing import Dict, List, Set
 ARROW = re.compile(r"\s*(?:<?(?:--+|==+|-\.+-?)[>ox]?|~~~)\s*")
 SEQUENCE_ARROW = r"(?:<<)?-{1,2}(?:>>|>|x|\))"
 RESERVED = {"end", "subgraph", "direction", "style", "classDef", "class", "click", "linkStyle"}
+KEPT_IN_SEQUENCES = {
+    "accdescr", "acctitle", "activate", "actor", "alt", "and", "autonumber", "box", "break", "create", "critical",
+    "deactivate", "destroy", "details", "else", "end", "link", "links", "loop", "note", "opt", "option", "over", "par",
+    "par_over", "participant", "properties", "rect", "title",
+}
 
 
 @dataclass
@@ -19,6 +24,19 @@ class Diagram:
 def diagrams_in(markdown: str) -> List[Diagram]:
     blocks = re.findall(r"^```mermaid\s*\n(.*?)^```", markdown, re.MULTILINE | re.DOTALL)
     return [_read(block) for block in blocks]
+
+
+def unusable_names(diagram: Diagram) -> List[str]:
+    """Names that Mermaid 10.9 or 13 could not parse when we tried them, so that nothing is drawn."""
+    return sorted(name for name in diagram.names if _is_kept_by_mermaid(diagram.kind, name))
+
+
+def _is_kept_by_mermaid(kind: str, name: str) -> bool:
+    if kind == "sequenceDiagram":
+        return name.split("-")[0].lower() in KEPT_IN_SEQUENCES
+    if kind.startswith("stateDiagram"):
+        return name.lower() == "note"
+    return kind in ("flowchart", "graph") and name == "end"
 
 
 def _read(block: str) -> Diagram:

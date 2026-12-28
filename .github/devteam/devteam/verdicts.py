@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
-from typing import List
+from typing import List, NamedTuple, Optional
 
 from devteam import tasks
 from devteam.config import Config
@@ -13,6 +13,12 @@ from devteam.store import Store
 from devteam.tasks import MAX_ROUNDS, Task
 
 FIELDS = {"commit", "result", "ran", "criteria", "findings"}
+MOST_MERGES_OF_THE_BASE = 50
+
+
+class Found(NamedTuple):
+    record: dict
+    commit: str
 
 
 def record(git: Git, store: Store, task: Task, verdict: dict, folder: Path) -> str:
@@ -57,7 +63,11 @@ def _record_pass(store: Store, task: Task, verdict: dict, commit: str, folder: P
     for number, path in enumerate(proof, start=1):
         shutil.copy2(path, keep / f"{number}-{path.name}")
     task.status = "verified"
-    return f"{task.id} passed at {commit[:10]}. Proof kept in {keep}"
+    small = len(verdict.get("findings", []))
+    kept = (f"\n{small} {'finding doesn' if small == 1 else 'findings don'}'t block. The program keeps them for one "
+            "follow-up task (devteam findings). Merge it now, and don't send it back to its builder for them."
+            if small else "")
+    return f"{task.id} passed at {commit[:10]}. Proof kept in {keep}{kept}"
 
 
 def _proof_for_each_criterion(task: Task, verdict: dict, folder: Path) -> List[Path]:
@@ -102,9 +112,41 @@ def _record_fail(task: Task, verdict: dict) -> str:
     return f"{task.id} failed round {task.rounds} of {MAX_ROUNDS}. {advice}"
 
 
-def is_verified(store: Store, commit: str) -> bool:
-    verdict = store.load("verdicts", commit)
-    return verdict is not None and verdict["result"] == "pass"
+def verdict_of(git: Git, store: Store, base: str, commit: str) -> Found:
+    return _newest(git, store, "verdicts", base, commit)
+
+
+def review_of(git: Git, store: Store, base: str, commit: str) -> Found:
+    return _newest(git, store, "reviews", base, commit)
+
+
+def verdict_of_task(git: Git, store: Store, base: str, task: Task) -> Found:
+    """The verdict that counts for a task: for what was merged once it is merged, for its branch before."""
+    if task.merged_as:
+        return verdict_of(git, store, task.merged_as, git.commit(f"{task.merged_as}^2") or task.merged_as)
+    return verdict_of(git, store, base, tasks.head(git, task))
+
+
+def _newest(git: Git, store: Store, kind: str, base: str, commit: str) -> Found:
+    """What was recorded for this commit, or for the commit it was before it only took in the base branch."""
+    for _ in range(MOST_MERGES_OF_THE_BASE):
+        record = store.load(kind, commit)
+        if record is not None:
+            return Found(record, commit)
+        earlier = before_taking_in_the_base(git, base, commit)
+        if earlier is None:
+            break
+        commit = earlier
+    return Found({}, commit)
+
+
+def before_taking_in_the_base(git: Git, base: str, commit: str) -> Optional[str]:
+    """The commit this one was before git merged the base branch into it, if nothing else changed in that merge."""
+    parents = git.parents(commit)
+    if len(parents) != 2 or not git.is_ancestor(parents[1], base):
+        return None
+    by_git_alone = git.answer("merge-tree", "--write-tree", parents[0], parents[1])
+    return parents[0] if by_git_alone == git.tree(commit) else None
 
 
 def record_review(git: Git, store: Store, task: Task, decision: str, notes: str) -> str:
