@@ -48,7 +48,7 @@ function setup(fetchImpl) {
         cookie: ''
     };
     const ctx = vm.createContext({
-        document, fetch: fetchImpl, console, setTimeout: () => 0, URL, JSON, Promise,
+        document, fetch: fetchImpl, console, setTimeout: () => 0, clearTimeout: () => {}, URL, JSON, Promise,
         confirm: () => true, window: { location: {} }, FormData: class {}
     });
     ctx.createMediaState = createMediaState;

@@ -14,10 +14,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 const isApplying = applyBtn.classList.contains('apply-btn');
                 const gigId = applyBtn.dataset.gigId;
 
+                if (applyBtn.dataset.sending) return;
                 if (!isLoggedIn()) { redirectToLogin(); return; }
                 if (!isApplying && !confirm('Are you sure you want to withdraw your application?')) return;
 
                 const url = isApplying ? `/gigs/${gigId}/apply/` : `/gigs/${gigId}/withdraw/`;
+                applyBtn.dataset.sending = 'true';
 
                 fetch(url, {
                     method: 'POST',
@@ -29,26 +31,15 @@ document.addEventListener('DOMContentLoaded', function () {
                         applyBtn.textContent = isApplying ? 'Withdraw' : 'Apply';
                         applyBtn.classList.toggle('apply-btn');
                         applyBtn.classList.toggle('withdraw-btn');
-                        applyBtn.classList.toggle('btn-primary');
-                        applyBtn.classList.toggle('btn-danger');
-                        
-                        // Find the review button inside this specific gig's card
-                        const listingCard = applyBtn.closest('.listing-card') || applyBtn.closest('.card');
-                        if (listingCard) {
-                            const reviewBtn = listingCard.querySelector('.review-btn');
-                            // Only an accepted application can be reviewed, so applying never shows it.
-                            if (reviewBtn && !isApplying) {
-                                reviewBtn.classList.add('d-none');
-                            }
-                        }
-                        // --------------------------------------------
-
+                        applyBtn.classList.toggle('line');
                         showStatusMessage('status-message', isApplying ? 'Application submitted!' : 'Application withdrawn.', 'success');
+                        document.dispatchEvent(new Event('gig-changed'));
                     } else {
                         showStatusMessage('status-message', data.message || data.error || 'Something went wrong', 'error');
                     }
                 })
-                .catch(() => showStatusMessage('status-message', 'Network error.', 'error'));
+                .catch(() => showStatusMessage('status-message', 'Network error.', 'error'))
+                .finally(() => { delete applyBtn.dataset.sending; });
             }
 
             // --- Bookmark / Unbookmark Actions ---

@@ -26,12 +26,12 @@ The sample gigs close 1 to 60 days after the data was made.
 
 ### Find a gig
 
-- Open: http://127.0.0.1:8000/gigs/
-- Do: choose Bass in the instrument filter and press Filter
-- Expect: only gigs for bass, the soonest deadline first
-- Also try: `?date=nonsense` in the address, which is ignored, and `?show_past=1`, which adds closed gigs. `?city=Glasgow`, `?urgent=1` and, for a musician, `?yours=1` (applied to or bookmarked) work in the address and combine
-- Code: `gigs/views.py#gig_listings`, `gigs/gig_filters.py`, `static/find_my_gig/js/filter.js`
-- Diagram: none, because it is one page read from one table
+- Open: http://127.0.0.1:8000/ signed out. Signed in, open http://127.0.0.1:8000/gigs/
+- Do: drag the glass to Drums, or tap the drum kit, swipe the stage, or press Tab until the glass has a ring and then the right arrow key
+- Expect: the list, the heading ("6 gigs need a drummer") and the address change without a new page. The soonest deadline comes first
+- Also try: a city, Urgent and Show past gigs, which combine and change the numbers on the slide. With Show past gigs the heading reads "gigs for a drummer, past ones included". Reload, open the address in another browser, or open a gig and go back: the filters are kept. Other with Urgent shows an empty list with Show all gigs. Signed in as `musician_1`, Yours shows gigs applied to or bookmarked, and each row has Apply or Withdraw. On a phone, a thumb that starts on the glass and moves up scrolls the page. With more contrast or less transparency switched on in the device settings, the glass is solid white with dark words. With JavaScript switched off, choose and press Show gigs. `?date=nonsense` in the address is ignored
+- Code: `gigs/views.py#gig_listings`, `gigs/gig_filters.py`, `static/find_my_gig/js/gig_list.js`, `static/find_my_gig/js/slide.js`
+- Diagram: [Filter the gig list](diagrams/filter-gigs.md)
 
 ### Apply for a gig
 
@@ -80,12 +80,12 @@ The sample gigs close 1 to 60 days after the data was made.
 
 ### Use the side menu
 
-Only the read-only demo page has the new layout so far. Start the app with `DEMO_MODE=true` exported as well.
+The gigs page and the read-only demo page have the new layout so far.
 
-- Open: http://127.0.0.1:8000/password-reset/ , type any email address and send it
+- Open: http://127.0.0.1:8000/
 - Do: press the round button with three dots at the top right
-- Expect: a panel from the right with Gigs, Bands, Musicians, Sign in and Sign up
-- Also try: Tab, which stays in the panel, and Escape, which closes it and returns to the button. With JavaScript switched off the button still opens the panel. Signed in through Try as musician or Try as band, open the same address and send the form again: the panel has that role's pages and Sign out
+- Expect: a panel from the right with Gigs, Bands, Musicians, Sign in and Sign up. Gigs is marked as the current page
+- Also try: Tab, which stays in the panel, and Escape, which closes it and returns to the button. With JavaScript switched off the button still opens the panel. Signed in as `musician_1` or `band_user_1`, open http://127.0.0.1:8000/gigs/ : the panel has that role's pages and Sign out
 - Code: `templates/gigs/_menu.html`, `static/find_my_gig/js/menu.js`, `gigs/context_processors.py#menu`
 - Diagram: none, because it is a list of links that opens in the browser
 

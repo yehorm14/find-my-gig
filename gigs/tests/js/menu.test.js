@@ -17,7 +17,7 @@ function target() {
     };
 }
 
-function load({ navigation = 'navigate', historyLength = 2, radios = [], reloadOnReturn = true } = {}) {
+function load({ navigation = 'navigate', historyLength = 2, radios = [], reloadOnReturn = true, openPopover = false } = {}) {
     const document = Object.assign(target(), {
         activeElement: null,
         body: { hasAttribute: name => name === 'data-reload-on-return' && reloadOnReturn },
@@ -37,7 +37,8 @@ function load({ navigation = 'navigate', historyLength = 2, radios = [], reloadO
     const choices = radios.map(radio => Object.assign(element(), { type: 'radio', form: null, checked: false }, radio));
     const back = element();
     const menu = Object.assign(element({ popover: '' }), {
-        open: false,
+        open: false, popover: 'auto',
+        matches(selector) { return selector === ':popover-open' && openPopover && 'popover' in this.attributes; },
         showModal() { this.open = true; close.focus(); },
         close() { this.open = false; this.fire('close'); },
         querySelectorAll: selector => (selector === '[data-close]' ? [close] : [close, ...choices, ...links, signOut]),
@@ -75,6 +76,13 @@ test('the script takes over from the browser fallback', () => {
     const page = load();
     assert.ok(!('popovertarget' in page.button.attributes));
     assert.ok(!('popover' in page.menu.attributes));
+});
+
+test('a menu opened before the script arrived stays open, and is a dialog from then on', () => {
+    const page = load({ openPopover: true });
+    assert.ok(page.menu.open);
+    page.menu.close();
+    assert.strictEqual(page.document.activeElement, page.button);
 });
 
 test('the button opens the menu, the close button closes it, and focus returns', () => {
