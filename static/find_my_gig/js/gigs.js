@@ -1,6 +1,3 @@
-// ==========================================================================
-// 1. APPLY, WITHDRAW AND BOOKMARK
-// ==========================================================================
 const GIG_ACTION_DONE = {
     apply: 'Application submitted!',
     withdraw: 'Application withdrawn.',
@@ -50,9 +47,6 @@ function tellGigChanged(failure) {
 
 document.addEventListener('DOMContentLoaded', function () {
 
-    // ==========================================================================
-    // 2. BAND/VENUE INTERACTION LOGIC (SEND INTEREST)
-    // ==========================================================================
     const sendInterestBtn = document.getElementById('send-interest-btn');
     if (sendInterestBtn) {
         sendInterestBtn.addEventListener('click', function () {
@@ -88,9 +82,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 
-// ==========================================================================
-// 3. GOOGLE MAPS INITIALIZATION (Must be globally accessible)
-// ==========================================================================
 function initMap() {
     const mapElements = document.querySelectorAll('.gig-mini-map, .gig-map-large');
 

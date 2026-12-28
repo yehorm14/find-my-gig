@@ -1,6 +1,6 @@
 # Filter the gig list
 
-What happens between a choice on the slide or in the filters and the new list. The server decides which gigs are shown and counts them, so the page never counts. Without JavaScript the same form is sent with the Show gigs button and the browser loads the whole page.
+What happens between a choice on the slide or in the filters and the new list. The server decides which gigs are shown and counts them, so the page never counts. An open gig stays open if the new list still has it. Otherwise the page asks once more without it, and the first gig is shown. Without JavaScript the same form is sent with the Show gigs button and the browser loads the whole page.
 
 ```mermaid
 sequenceDiagram
@@ -12,14 +12,14 @@ sequenceDiagram
   Person->>Slide: drag, tap, swipe or arrow key
   Slide->>Page: the radio button changed
   Page->>Page: drop the request that is still on its way
-  Page->>List: GET the address with all filters
+  Page->>List: GET the address with all filters and the open gig
   List->>Filters: gigs, heading and the count for each instrument
   Filters-->>List: rows and numbers
   alt a newer choice was made
     Page->>Page: ignore this answer
   else answered
     List-->>Page: the whole page
-    Page->>Page: take over list, heading, counts and address
+    Page->>Page: take over list, heading, counts, gig and address
     Page-->>Person: "6 gigs need a drummer"
   else failed
     Page->>Slide: back to the filters of the list that is shown

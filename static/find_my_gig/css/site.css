@@ -259,7 +259,6 @@ html:has(dialog[open]) { overflow: hidden; }
   .filters .select svg { right: 9px; }
 }
 
-/* gig details: panel, sheet and page */
 #gigs-list, #gig-details { transition: opacity .2s; }
 #gigs-list[aria-busy=true], #gig-details[aria-busy=true] { opacity: .6; transition-delay: .3s; }
 #gig-panel { position: relative; }

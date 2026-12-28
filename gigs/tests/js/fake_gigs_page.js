@@ -1,4 +1,3 @@
-// A gigs page small enough to read: the filters, rows, details, sheet and history that the scripts touch.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
