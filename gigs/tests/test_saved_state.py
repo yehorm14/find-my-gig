@@ -41,13 +41,11 @@ class SavedStateTests(ViewBaseTestCase):
         self.assertContains(response, 'Old piano gig')
         self.assertNotContains(response, 'Drum gig')
 
-    def test_forms_offer_the_same_keys_choice_as_the_filter(self):
+    def test_the_profile_offers_the_same_keys_choice_as_the_filter(self):
         self.musician.instruments = 'Keys/Synth'
         self.musician.save()
         self.client.login(username='musicianuser', password='pass123')
         self.assertContains(self.client.get(reverse('gigs:my_profile')), 'value="Keys/Synth" selected')
-        self.client.login(username='banduser', password='pass123')
-        self.assertContains(self.client.get(reverse('gigs:create_gig')), 'value="keys/synth"')
 
     def test_accepting_while_the_musician_withdraws_is_not_found(self):
         application = Application.objects.create(applicant=self.musician.user, listing=self.listing)

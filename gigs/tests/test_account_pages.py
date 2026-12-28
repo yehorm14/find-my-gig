@@ -118,6 +118,21 @@ class ReturnAfterSignInTests(AccountPageBase):
         address = reverse('gigs:password_reset_confirm', args=['MQ', 'secret-token'])
         self.assertNotContains(self.client.get(address), 'secret-token')
 
+    def test_a_page_that_does_not_exist_is_not_a_place_to_return_to(self):
+        for address in ('/no-such-page/', '/gigs/999999/', '/bands/999999/?page=2'):
+            with self.subTest(address=address):
+                html = self.client.get(address).content.decode()
+                self.assertEqual(re.search(r'href="(/login/[^"]*)"', html).group(1), reverse('gigs:login'))
+
+    def test_signing_in_or_out_is_not_a_place_to_return_to(self):
+        for address in ('/login/', '/logout/', '/logout', '/login/?next=/login/', '/%6cogout/', 'http://testserver/logout/',
+                        '/gigs/../logout/', '.', '?next=/login/'):
+            with self.subTest(address=address):
+                self.client.logout()
+                signed_in = self.client.post('/login/', {'username': 'flowuser', 'password': PASSWORD, 'next': address})
+                self.assertRedirects(signed_in, reverse('gigs:dashboard'))
+                self.assertRedirects(self.client.get('/login/', {'next': address}), reverse('gigs:dashboard'))
+
     def test_another_site_is_never_opened(self):
         for target in OTHER_SITES:
             for in_form in (False, True):

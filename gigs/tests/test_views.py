@@ -402,17 +402,18 @@ class PastGigTests(ViewBaseTestCase):
 
     def test_posting_past_date_is_invalid_data(self):
         self.client.login(username='banduser', password='pass123')
-        payload = {'title': 't', 'req_instruments': 'Guitar', 'description': 'd', 'location': 'Glasgow',
+        payload = {'title': 't', 'req_instruments': 'Guitar', 'description': 'd', 'venue': 'SWG3', 'city': 'Glasgow',
                    'date': str(timezone.localdate() - timedelta(days=1))}
         response = self.client.post(reverse('gigs:create_gig_listing'), data=json.dumps(payload),
                                     content_type='application/json')
         self.assertEqual(response.json(), {
-            'success': False, 'error': 'invalid_data', 'message': 'The date cannot be in the past.'})
+            'success': False, 'error': 'invalid_data', 'message': 'Apply by: Choose today or later.',
+            'errors': {'date': ['Choose today or later.']}})
         self.assertFalse(Listing.objects.filter(title='t').exists())
 
     def test_posting_today_is_allowed(self):
         self.client.login(username='banduser', password='pass123')
-        payload = {'title': 't', 'req_instruments': 'Guitar', 'description': 'd', 'location': 'Glasgow',
+        payload = {'title': 't', 'req_instruments': 'Guitar', 'description': 'd', 'venue': 'SWG3', 'city': 'Glasgow',
                    'date': str(timezone.localdate())}
         response = self.client.post(reverse('gigs:create_gig_listing'), data=json.dumps(payload),
                                     content_type='application/json')
@@ -480,7 +481,7 @@ class InputValidationTests(ViewBaseTestCase):
 
     def post_listing(self, **overrides):
         payload = {'title': 'Drummer wanted', 'req_instruments': 'Drums', 'description': 'Weekly rehearsals',
-                   'location': 'Glasgow', 'date': str(timezone.localdate() + timedelta(days=5))}
+                   'venue': 'SWG3', 'city': 'Glasgow', 'date': str(timezone.localdate() + timedelta(days=5))}
         payload.update(overrides)
         self.client.login(username='banduser', password='pass123')
         return self.client.post(reverse('gigs:create_gig_listing'), data=json.dumps(payload),
@@ -491,12 +492,12 @@ class InputValidationTests(ViewBaseTestCase):
 
     def test_each_over_long_listing_field_is_rejected(self):
         before = Listing.objects.count()
-        for field, limit in (('title', 50), ('req_instruments', 100), ('location', 100), ('description', 1000)):
+        for field, limit in (('title', 50), ('venue', 100), ('description', 1000)):
             with self.subTest(field=field):
                 response = self.post_listing(**{field: 'x' * (limit + 1)})
                 self.assertEqual(response.status_code, 400)
                 self.assertEqual(response.json()['error'], 'field_too_long')
-                self.assertIn('at most', response.json()['message'])
+                self.assertEqual(list(response.json()['errors']), [field])
         self.assertEqual(Listing.objects.count(), before)
 
     def test_listing_fields_at_the_limit_are_accepted(self):

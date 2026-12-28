@@ -6,14 +6,14 @@ const { run, tick, target } = require('./fake_list_page.js');
 
 const jsDir = path.join(__dirname, '..', '..', '..', 'static', 'find_my_gig', 'js');
 
-function load(files, page) {
+function load(files, page, more = {}) {
     const ctx = vm.createContext({
         AbortController, Error, Promise, performance,
         DOMParser: class { parseFromString(answer) { return answer; } },
         showMessage: (...message) => page.messages.push(message),
         endChanges: () => { page.ended++; },
         fetch: async to => { page.requests.push(to); return page.reply(); },
-        window: page.window, document: page.document,
+        window: page.window, document: page.document, ...more,
     });
     for (const file of files) vm.runInContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), ctx);
     page.document.fire('DOMContentLoaded');
@@ -184,13 +184,49 @@ test('on the other pages the script draws each map with coordinates once and rem
     assert.deepStrictEqual([first.hidden, broken.hidden], [false, true]);
 });
 
+function formPage() {
+    const timers = [];
+    const button = target();
+    const form = target({ dataset: { sendOnce: '' }, querySelector: () => button });
+    const page = { messages: [], requests: [], now: 0, window: target(), document: target() };
+    load(['send_once.js'], page, {
+        performance: { now: () => page.now }, clearTimeout: id => { timers[id - 1] = null; },
+        setTimeout: (fn, time, ...more) => timers.push({ due: page.now + time, act: () => fn(...more) }),
+    });
+    const isSent = (more = {}) => !page.document.fire('submit', { target: form, defaultPrevented: false, ...more }).prevented;
+    const wait = time => { page.now += time; timers.forEach(timer => { if (timer && timer.due <= page.now) timer.act(); }); };
+    return { page, button, isSent, wait };
+}
+
 test('a form is sent once, and again after coming back to it', () => {
-    const form = target();
-    const page = { messages: [], requests: [], window: target(), document: target({ querySelectorAll: () => [form] }) };
-    load(['send_once.js'], page);
-    assert.deepStrictEqual([form.fire('submit').prevented, form.fire('submit').prevented], [false, true]);
-    page.window.fire('pageshow');
-    assert.ok(!form.fire('submit').prevented);
+    const { page, button, isSent } = formPage();
+    assert.deepStrictEqual([isSent(), isSent(), button.dataset.sending], [true, false, 'true']);
+    page.window.fire('pageshow', { persisted: false });
+    assert.ok(!isSent());
+    page.window.fire('pageshow', { persisted: true });
+    assert.ok(!('sending' in button.dataset));
+    assert.ok(isSent());
+});
+
+test('a form can be sent again a while after the next page was stopped, and a press before that is explained', () => {
+    const { page, isSent, wait } = formPage();
+    isSent();
+    wait(300);
+    assert.deepStrictEqual([isSent(), page.messages.length], [false, 0]);
+    wait(3000);
+    assert.deepStrictEqual([isSent(), page.messages.length], [false, 1]);
+    wait(5000);
+    assert.deepStrictEqual([isSent(), isSent()], [true, false]);
+    wait(4000);
+    assert.ok(!isSent(), 'the second time counts from its own press');
+});
+
+test('a form that was refused in the page, or is not marked, is not held back', () => {
+    const { isSent } = formPage();
+    isSent({ defaultPrevented: true });
+    assert.ok(isSent());
+    const other = target();
+    assert.ok(isSent({ target: other }) && isSent({ target: other }));
 });
 
 run(tests);

@@ -1,4 +1,5 @@
 import datetime
+import json
 import re
 from unittest import mock
 from urllib.parse import urlencode
@@ -83,6 +84,16 @@ class WhoSeesWhatTests(MyPagesTestCase):
                 self.assertEqual(back.redirect_chain, [(page, 302)])
                 self.assertIn(f'data-item-id="{gig.id}"', self.details(back.content.decode()))
                 self.assertNotContains(back, 'sign-in-entry')
+
+    def test_an_account_without_a_profile_is_not_sent_round_by_signing_in(self):
+        User.objects.create_user('nobody', password='Password123!')
+        login = reverse('gigs:login')
+        for page in (login, reverse('gigs:logout')):
+            with self.subTest(page=page):
+                self.client.logout()
+                account = {'username': 'nobody', 'password': 'Password123!', 'next': page}
+                self.assertContains(self.client.post(login, account, follow=True), 'neither a musician nor a band')
+                self.assertContains(self.client.get(login, {'next': page}, follow=True), 'neither a musician nor a band')
 
     def test_the_pages_of_the_other_kind_of_account_lead_to_the_dashboard(self):
         for user, names in ((self.musician_user, BAND_PAGES), (self.band_user, MUSICIAN_PAGES)):
@@ -381,3 +392,23 @@ class ManyRowsTests(MyPagesTestCase):
                     self.assertIn('Page 1 of 2', self.html(name, user, **query))
                     self.assertIn('Page 2 of 2', self.html(name, user, page=2, **query))
             self.assertIn('href="?show=written&amp;page=2"', self.html('my_reviews', show='written'))
+
+
+class PostedGigTests(MyPagesTestCase):
+    def test_a_posted_gig_can_be_opened_and_deleted_on_my_gigs(self):
+        self.client.force_login(self.band_user)
+        day = timezone.localdate() + datetime.timedelta(days=40)
+        gig = {'title': 'Posted gig', 'req_instruments': 'Bass', 'date': str(day), 'venue': 'Brudenell', 'city': 'Leeds',
+               'description': 'Two sets', 'is_urgent': 'on'}
+        posted = self.client.post(reverse('gigs:create_gig_listing'), json.dumps(gig), content_type='application/json')
+        self.assertTrue(posted.json()['success'])
+        listing = Listing.objects.get(title='Posted gig')
+
+        html = self.html('my_listings', self.band_user, gig=listing.id)
+        self.assertIn('Posted gig', self.titles(html))
+        details = self.details(html)
+        for words in ('Posted gig', 'Brudenell, Leeds', f'{day.day} {day:%B}', 'Urgent', 'Bass', 'Two sets'):
+            self.assertIn(words, details)
+
+        self.assertTrue(self.client.post(reverse('gigs:delete_listing', args=[listing.id])).json()['success'])
+        self.assertNotIn('Posted gig', self.titles(self.html('my_listings', self.band_user)))
