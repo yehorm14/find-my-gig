@@ -33,6 +33,12 @@ function showFieldErrors(form, messages) {
     return Boolean(firstWrong);
 }
 
+/** Shows a failure answer {errors: {name: [messages]}}: next to the fields, or as a sentence if it names none. */
+function showRefusal(form, answer) {
+    const messages = Object.entries(answer.errors || {}).map(([name, reasons]) => [name, reasons.join(' ')]);
+    if (!showFieldErrors(form, Object.fromEntries(messages))) showMessage(failureMessage(answer), 'error');
+}
+
 function isEmpty(input) {
     const isPassword = /password$/.test(input.getAttribute('autocomplete'));
     return !(isPassword ? input.value : input.value.trim());

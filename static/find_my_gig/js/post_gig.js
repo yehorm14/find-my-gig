@@ -30,7 +30,7 @@ function postGig(form) {
         signal: AbortSignal.timeout(postingTimeLimit)
     })
     .then(response => response.status < 500 ? readJson(response) : Promise.reject(new Error('No clear answer')))
-    .then(answer => answer.success ? leaveForMyGigs(form) : showRefusal(form, answer))
+    .then(answer => answer.success ? leaveForMyGigs(form) : showPostingRefused(form, answer))
     .catch(function () {
         stopPosting(form);
         showMessage('We could not confirm that your gig was posted. Look in My gigs before you try again.', 'error');
@@ -52,10 +52,9 @@ function leaveForMyGigs(form) {
     window.location.href = form.dataset.done;
 }
 
-function showRefusal(form, answer) {
+function showPostingRefused(form, answer) {
     stopPosting(form);
-    const messages = Object.entries(answer.errors || {}).map(([name, reasons]) => [name, reasons.join(' ')]);
-    if (!showFieldErrors(form, Object.fromEntries(messages))) showMessage(failureMessage(answer), 'error');
+    showRefusal(form, answer);
 }
 
 function stopPosting(form) {

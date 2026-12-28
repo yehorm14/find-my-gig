@@ -2,8 +2,8 @@
   {% if band.profile_picture %}<img class="face" src="{{ band.profile_picture.url }}" width="112" height="112" alt="Picture of {{ band.name }}">{% endif %}
   {% if not is_full_page %}<h2 class="h2" id="band-title" tabindex="-1">{{ band.name }}</h2>{% endif %}
   {% if band.location %}<p class="by">{{ band.location }}</p>{% endif %}
-  {% if band.bio %}<p class="desc">{{ band.bio }}</p>{% else %}<p class="desc none">This band has not written about itself yet.</p>{% endif %}
-  {% if is_own_profile %}<p class="note">This is your profile.</p>{% endif %}
+  {% if band.bio %}<p class="desc">{{ band.bio }}</p>{% elif is_own_profile %}<p class="desc none">Musicians see your text here. <a class="link" href="{% url 'gigs:my_profile' %}#id_about">Write about the band</a></p>{% else %}<p class="desc none">This band has not written about itself yet.</p>{% endif %}
+  {% if is_own_profile and not is_own_page %}<p class="note">This is your profile.</p>{% endif %}
   <h3>Open gigs</h3>
   {% if gig_rows %}
   <ul class="rows small">
@@ -17,7 +17,7 @@
     {% endfor %}
   </ul>
   {% else %}
-  <p class="none">No open gigs right now.</p>
+  <p class="none">No open gigs right now.{% if is_own_profile %} The ones you post show here. <a class="link" href="{% url 'gigs:create_gig' %}">Post a gig</a>{% endif %}</p>
   {% endif %}
   {% include 'gigs/_reviews.html' %}
 </article>

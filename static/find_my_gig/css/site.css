@@ -324,6 +324,29 @@ html:has(dialog[open]) { overflow: hidden; }
   .detail .needs-script + .note { margin-top: 8px; }
 }
 
+.own { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 72px 80px; align-items: start; }
+.own > #profile-details { grid-area: 1 / 2 / span 2; }
+.own .form { max-width: none; padding: 0; }
+.own .start { margin-bottom: 28px; font-size: 1.125rem; }
+.own .seen { margin-bottom: 16px; color: var(--soft); }
+.own section > .h2 + .none { margin: 12px 0 20px; }
+.picture { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.picture .face { margin: 0; background: var(--mist); }
+.picture .field { flex: 1 1 15rem; min-width: 0; }
+.field input[type=file] { padding: 6px; }
+.field input[type=file]::file-selector-button { min-height: 44px; margin-right: 12px; padding: 0 18px; border: 1.5px solid var(--control); border-radius: 99px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.own-links { margin: 4px 0 24px; }
+.own-links li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.own-links li > span { min-width: 0; overflow-wrap: anywhere; }
+.own-links .link { margin: 0; }
+.own-links .hint { display: block; margin: 0; }
+#no-links { margin: 4px 0 20px; }
+#add-link { margin-top: 12px; }
+@media (max-width: 959px) {
+  .own { display: block; }
+  .own > * + * { margin-top: 72px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition-duration: .01ms !important; }
   .btn:active, .dots:active { transform: none; }
