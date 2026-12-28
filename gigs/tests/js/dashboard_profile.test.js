@@ -138,18 +138,6 @@ test('ui: deleting a submitted link during a save queues deletion of its persist
     assert.deepStrictEqual(bodies[1].delete_media, ['42']);
 });
 
-test('ui: pages without the profile script still wire dashboard handlers', () => {
-    let initialize;
-    const createGig = new El('button');
-    const document = {
-        addEventListener: (type, callback) => { initialize = callback; },
-        getElementById: id => (id === 'create-gig-btn' ? createGig : null),
-    };
-    vm.runInNewContext(fs.readFileSync(path.join(jsDir, 'dashboard.js'), 'utf8'), { document });
-    initialize();
-    assert.strictEqual(createGig.listeners.click?.length, 1);
-});
-
 test('ui: saved link can then be deleted by its persisted id', async () => {
     const bodies = [];
     const ui = setup((url, cfg) => { bodies.push(JSON.parse(cfg.body)); return res({ success: true, media_links: [{ id: 42, url: 'https://a.com' }] }); });

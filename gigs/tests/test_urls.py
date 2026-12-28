@@ -77,7 +77,7 @@ class TestUrls(SimpleTestCase):
 
     def test_login_url_resolves(self):
         url = reverse('gigs:login')
-        self.assertEqual(resolve(url).func.view_class.__name__, 'LoginView')
+        self.assertEqual(resolve(url).func.view_class, views.SignInView)
 
     def test_password_reset_url_resolves(self):
         url = reverse('gigs:password_reset')

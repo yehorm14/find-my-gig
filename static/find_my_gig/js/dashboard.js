@@ -205,59 +205,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
-
-    // ==========================================================================
-    // --- 4. GIG & APPLICATION MANAGEMENT ---
-    // ==========================================================================
-
-    // Create Gig Listing
-    const createGigBtn = document.getElementById('create-gig-btn');
-    if (createGigBtn) {
-        createGigBtn.addEventListener('click', function () {
-            const gigTitle = document.getElementById('listing-title')?.value?.trim();
-            const gigPosition = document.getElementById('gig-position')?.value;
-            const gigDate = document.getElementById('gig-date')?.value;
-            const gigDescription = document.getElementById('gig-description')?.value?.trim();
-            const gigLocation = document.getElementById('gig-location')?.value?.trim();
-
-            if (!gigTitle || !gigPosition || !gigDate || !gigDescription || !gigLocation) {
-                showStatusMessage('status-message', 'Please fill out all fields', 'error');
-                return;
-            }
-
-            const gigData = {
-                title: gigTitle,
-                req_instruments: gigPosition,
-                date: gigDate,
-                description: gigDescription,
-                location: gigLocation
-            };
-
-            createGigBtn.disabled = true;
-            fetch('/dashboard/my-listings/create/', {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': getCookie('csrftoken'),
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(gigData)
-            })
-            .then(response => readJson(response))
-            .then(data => {
-                if (data.success) {
-                    showStatusMessage('status-message', 'Gig listing created successfully', 'success');
-                    window.location.href = '/dashboard/my-listings/';
-                } else {
-                    createGigBtn.disabled = false;
-                    showStatusMessage('status-message', data.message || 'Something went wrong, try again', 'error');
-                }
-            })
-            .catch(() => {
-                createGigBtn.disabled = false;
-                showStatusMessage('status-message', 'Could not reach the site. Check My gigs before trying again, because the gig may have been posted.', 'error');
-            });
-        });
-    }
 });
 
 // ==========================================================================

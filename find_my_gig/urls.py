@@ -8,6 +8,8 @@ from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.static import serve
 
+handler404 = 'gigs.views.page_not_found'
+
 urlpatterns = [
     # Admin Panel
     path('admin/', admin.site.urls),

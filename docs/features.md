@@ -29,7 +29,7 @@ The sample gigs close 1 to 60 days after the data was made.
 - Open: http://127.0.0.1:8000/musicians/ , press the round button with three dots and then Sign in
 - Do: sign in as `musician_1`
 - Expect: the musicians page again, now signed in
-- Also try: the gigs page with a few filters, which is the same after signing in from its menu. A band or musician that is open beside the list or in the sheet, which is open again after signing in. A profile page such as http://127.0.0.1:8000/musicians/2/ as `band_user_1`, which then has the Reach out button. A wrong password, which shows a message under the password and keeps the username. `/login/?next=https://example.com/`, which leads to the dashboard and never to the other site. Show password, which needs JavaScript
+- Also try: the gigs page with a few filters, which is the same after signing in from its menu. A band or musician that is open beside the list or in the sheet, which is open again after signing in. A profile page such as http://127.0.0.1:8000/musicians/2/ as `band_user_1`, which then has the Reach out button. A wrong password, which shows a message under the password and keeps the username. `/login/?next=https://example.com/`, which leads to the dashboard and never to the other site. Show password, which needs JavaScript. Press Sign in and stop the page before the next one opens: after 8 seconds the button works again, and a press before that says that the form is still being sent. The same goes for sign-up and both password forms
 - Code: `gigs/forms.py#SignInForm`, `gigs/context_processors.py#sign_in`
 - Diagram: [Sign in](diagrams/sign-in.md)
 
@@ -48,7 +48,7 @@ With `DEBUG=true` Django shows its own error pages instead. Stop the server and 
 
 - Open: http://127.0.0.1:8000/no-such-page/
 - Do: press See all gigs
-- Expect: "Page not found" with the menu, then the gig list
+- Expect: "Page not found" with the menu, then the gig list. Sign in in that menu leads to the dashboard, not back to the missing page
 - Also try: move `db.sqlite3` away and open http://127.0.0.1:8000/gigs/ . It says "Something went wrong" with status 500. Move the file back afterwards
 - Also try: open the login page in two tabs, sign in in the first and then in the second. The second says "This page is out of date" with status 403, and saves nothing
 - Code: `templates/404.html`, `templates/500.html`, `templates/403_csrf.html`
@@ -139,10 +139,10 @@ With `DEBUG=true` Django shows its own error pages instead. Stop the server and 
 ### Post a gig
 
 - Open: http://127.0.0.1:8000/create-gig/ signed in as `band_user_1`
-- Do: fill in every field with a future date and press Post Gig
-- Expect: My gigs opens and shows the new gig
-- Also try: a date in the past, and a title over 50 characters sent to the server. Both are refused with a message
-- Code: `gigs/views.py#create_gig_listing`, `gigs/models.py#Listing`
+- Do: fill in every field, with today or a later date, and press Post gig
+- Expect: "Posting your gig. This can take a few seconds.", then My gigs opens and shows the new one. It is also at http://127.0.0.1:8000/gigs/ under its city and instrument, and says Venue, City
+- Also try: a field left empty, a date in the past, a description over 1000 characters, a venue and city that are over 98 characters together, and `Leeds, UK` or `Leeds LS1` as the city. The message is next to the field, the first wrong field has the focus and everything typed stays. Press Post gig twice in quick succession: one gig is posted. Stop the app and press Post gig: "We could not confirm that your gig was posted. Look in My gigs before you try again.", the form stays and can be sent again. Signed out, the address leads to the login page and back. As `musician_1` it says "Only bands can post gigs.". With JavaScript switched off it says "Turn on JavaScript to post a gig.". With `DEMO_MODE=true` a message says that changes are not saved
+- Code: `gigs/views.py#create_gig`, `gigs/views.py#create_gig_listing`, `gigs/forms.py#ListingCreateForm`, `static/find_my_gig/js/post_gig.js`
 - Diagram: [Post a gig](diagrams/post-gig.md)
 
 ### Review a gig
@@ -183,7 +183,7 @@ With `DEBUG=true` Django shows its own error pages instead. Stop the server and 
 
 ### Use the side menu
 
-The profile pages and posting a gig do not have the new layout yet. They still show the old navigation.
+The profile pages do not have the new layout yet. They still show the old navigation.
 
 - Open: http://127.0.0.1:8000/
 - Do: press the round button with three dots at the top right

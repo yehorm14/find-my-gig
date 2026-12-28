@@ -2,12 +2,11 @@ from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, render
 
 from gigs.forms import INTEREST_MESSAGE_MAX_LENGTH
-from gigs.gig_filters import NAMED_INSTRUMENTS, OTHER_INSTRUMENT, open_gigs, rows_for, spelled_like_choice
+from gigs.gig_filters import INSTRUMENTS_TO_PLAY, open_gigs, rows_for, spelled_like_choice
 from gigs.models import Band, BandInterest, Musician, Review
 from gigs.pagination import chosen_item, paginate_list
 from gigs.reviews import musician_review_problem
 
-INSTRUMENTS_TO_PLAY = (*NAMED_INSTRUMENTS, OTHER_INSTRUMENT)
 WEB_LINK_STARTS = ('http://', 'https://')
 
 
