@@ -12,16 +12,16 @@
     <div class="with-script" id="profile-start" data-live data-focus-instead="main">
       {% if not profile.bio %}<p class="start">{% if form.instruments %}Start with your instrument and a few words about you, because bands read them before they write to you.{% else %}Start with a few words about the band, because musicians read them before they apply.{% endif %}</p>{% endif %}
     </div>
-    <form method="post" class="form with-script" id="profile-form" data-url="{% url 'gigs:update_profile' %}" novalidate>
+    <form method="post" class="form with-script" id="profile-form" data-url="{% url 'gigs:update_profile' %}" autocomplete="off" novalidate>
       {% csrf_token %}
-      {% include 'gigs/_field.html' with field=account_form.username %}
+      <div class="full">{% include 'gigs/_field.html' with field=account_form.username %}</div>
       {% if form.instruments %}
-      {% include 'gigs/_field.html' with field=form.age %}
       {% include 'gigs/_field.html' with field=account_form.firstname %}
       {% include 'gigs/_field.html' with field=account_form.surname %}
-      <div class="full">{% include 'gigs/_field.html' with field=form.instruments %}</div>
+      {% include 'gigs/_field.html' with field=form.instruments %}
+      {% include 'gigs/_field.html' with field=form.age %}
       {% else %}
-      {% include 'gigs/_field.html' with field=form.band_name %}
+      <div class="full">{% include 'gigs/_field.html' with field=form.band_name %}</div>
       {% endif %}
       <div class="full">{% include 'gigs/_field.html' with field=form.about %}</div>
       <div class="full picture">

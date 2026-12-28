@@ -23,6 +23,8 @@ function saveProfile(form, links) {
     const edits = links.snapshot();
     const picture = form.elements.profile_picture.files[0];
     const sent = valuesIn(form);
+    const refusedPicture = form.elements.profile_picture.dataset.refused;
+    delete form.elements.profile_picture.dataset.refused;
     startSending(form, profileTimeLimit);
     clearStatusMessages();
     showSaving('Saving your profile.');
@@ -33,13 +35,18 @@ function saveProfile(form, links) {
             showSavedLinks(links.commit(edits, answer.media_links));
             const isAllSaved = valuesIn(form) === sent && !links.hasChanges();
             if (picture && form.elements.profile_picture.files[0] === picture) form.elements.profile_picture.value = '';
-            showMessage(isAllSaved ? 'Profile saved.' : 'Saved without your latest changes. Press Save profile again to save them too.', 'success');
+            showMessage(savedWords(isAllSaved, refusedPicture), 'success');
             return updateDetails();
         })
         .catch(function () {
             stopSaving(form);
             showMessage('We could not confirm that your profile was saved. Everything you typed is still here. Press Save profile again.', 'error');
         });
+}
+
+function savedWords(isAllSaved, refusedPicture) {
+    if (!isAllSaved) return 'Saved without your latest changes. Press Save profile again to save them too.';
+    return refusedPicture ? `Profile saved, but not the picture. ${refusedPicture}` : 'Profile saved.';
 }
 
 /** Resolves to the JSON answer. Rejects when there is none, so that nobody is told that it worked or failed. */
@@ -83,6 +90,7 @@ function showChosenPicture(input) {
     const preview = document.getElementById('picture-preview');
     const file = input.files[0];
     setFieldError(input, '');
+    delete input.dataset.refused;
     if (!file) return showSavedPicture(preview);
     if (file.size > Number(input.dataset.maxSize)) return refusePicture(input, preview, input.dataset.tooLarge);
 
@@ -98,6 +106,7 @@ function showChosenPicture(input) {
 
 function refusePicture(input, preview, message) {
     input.value = '';
+    input.dataset.refused = message;
     showSavedPicture(preview);
     setFieldError(input, message);
 }

@@ -74,7 +74,7 @@ class PageTests(MyProfileTestCase):
         def labels(user):
             return re.findall(r'<label for="id_\w+">([^<]+)</label>', self.page(user))
         self.assertEqual(labels(self.musician_user), [
-            'Username', 'Age', 'First name', 'Surname', 'Instrument', 'About you', 'Picture', 'Add a link'])
+            'Username', 'First name', 'Surname', 'Instrument', 'Age', 'About you', 'Picture', 'Add a link'])
         self.assertEqual(labels(self.band_user), ['Username', 'Band or venue name', 'About the band', 'Picture'])
 
     def test_an_instrument_outside_the_choices_is_kept(self):

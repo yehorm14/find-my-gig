@@ -325,7 +325,7 @@ html:has(dialog[open]) { overflow: hidden; }
 }
 
 .own { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 72px 80px; align-items: start; }
-.own > #profile-details { grid-area: 1 / 2 / span 2; }
+.own > #profile-details { grid-area: 1 / 2 / span 2; max-width: none; margin-top: 0; }
 .own .form { max-width: none; padding: 0; }
 .own .start { margin-bottom: 28px; font-size: 1.125rem; }
 .own .seen { margin-bottom: 16px; color: var(--soft); }
@@ -344,7 +344,7 @@ html:has(dialog[open]) { overflow: hidden; }
 #add-link { margin-top: 12px; }
 @media (max-width: 959px) {
   .own { display: block; }
-  .own > * + * { margin-top: 72px; }
+  .own > section, .own > #profile-details { margin-top: 72px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
