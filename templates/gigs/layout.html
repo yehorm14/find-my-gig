@@ -1,0 +1,59 @@
+{% load static %}<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title_block %}{% endblock %} | Find My Gig</title>
+    <link href="{% static 'find_my_gig/css/site.css' %}" rel="stylesheet">
+  </head>
+  <body class="{% if user.is_authenticated %}user-logged-in{% endif %}">
+    <a class="skip" href="#main">Skip to content</a>
+    {% include 'gigs/_menu.html' %}
+
+    <main id="main" tabindex="-1">
+      {% block head %}
+      <header class="head">
+        <a class="brand-top" href="{% url 'gigs:gig_listings' %}">Find My Gig</a>
+        <div class="wrap">
+          <h1>{% block heading %}{% endblock %}</h1>
+          {% block head_extra %}{% endblock %}
+        </div>
+      </header>
+      {% endblock %}
+
+      {% if demo_mode %}
+      <aside class="demo" id="demo-banner" aria-label="About this demo">
+        <div class="wrap">
+          <p><strong>Portfolio demo.</strong> Everything here is generated sample data. Nothing you do is saved.</p>
+          {% if not user.is_authenticated %}
+          <div class="demo-start">
+            <form method="post" action="{% url 'gigs:demo_start' 'musician' %}">{% csrf_token %}<button class="btn line small">Try as musician</button></form>
+            <form method="post" action="{% url 'gigs:demo_start' 'band' %}">{% csrf_token %}<button class="btn line small">Try as band</button></form>
+          </div>
+          {% endif %}
+        </div>
+      </aside>
+      {% endif %}
+
+      <div class="messages" role="status">
+        {% for message in messages %}
+        <p class="{% if message.level_tag == 'error' %}status-error{% else %}status-success{% endif %}">{{ message }}</p>
+        {% endfor %}
+        <div id="status-message"></div>
+      </div>
+
+      {% block body_block %}{% endblock %}
+    </main>
+
+    <footer class="wrap foot">
+      <span>Find My Gig</span>
+      {% if user.is_authenticated %}<span>Signed in as {{ user.username }}</span>{% endif %}
+    </footer>
+
+    <script src="{% static 'find_my_gig/js/utils.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/modal.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/menu.js' %}"></script>
+    <script src="{% static 'find_my_gig/js/history.js' %}"></script>
+    {% block scripts_block %}{% endblock %}
+  </body>
+</html>

@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated: 2026-12-27_
+_Last updated: 2026-12-28_
 
 Find My Gig is a two-sided marketplace: bands post gigs, musicians browse, apply, bookmark and review them, and bands browse musicians and send them messages. It is one Django project (`find_my_gig`) with one app (`gigs`) that renders templates on the server. Vanilla JavaScript calls a few JSON endpoints.
 
@@ -21,7 +21,7 @@ Exact versions are in `requirements.txt` and `requirements-dev.txt`.
 | Server | gunicorn, WhiteNoise | Hashed static files outside debug mode and tests |
 | Images, HTTP, config | Pillow, requests, python-dotenv | requests is used for geocoding and sample pictures |
 | Database | SQLite | No `DATABASE_URL` support |
-| Frontend | Bootstrap 5.3 from a CDN, vanilla JavaScript | No build step |
+| Frontend | Own stylesheet and fonts for pages in the new layout, Bootstrap 5.3 from a CDN for the others, vanilla JavaScript | No build step. [ADR-007](decisions/ADR-007-own-layout-next-to-bootstrap.md) |
 
 ## Outside services
 
