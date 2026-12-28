@@ -201,6 +201,9 @@ html:has(dialog[open]) { overflow: hidden; }
 @media (scripting: none) {
   .with-script { display: none; }
 }
+@media (max-width: 479px) {
+  .form { grid-template-columns: minmax(0, 1fr); }
+}
 
 .foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 96px; padding-bottom: 40px; color: var(--soft); font-size: .9375rem; }
 

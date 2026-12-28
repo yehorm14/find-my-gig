@@ -199,20 +199,25 @@ class BandEditForm(forms.Form):
 # --- JSON ENDPOINT FORMS ---
 # ==========================================
 
+TOO_LONG_MESSAGE = 'This has %(show_value)d characters. Up to %(limit_value)d fit.'
+
+
 class ListingCreateForm(FormFieldMixin, forms.Form):
     """
     The form of the page Post a gig, and the check of the JSON it sends to create_gig_listing.
     A gig is stored with one location, "Venue, City", because the gig list reads the city from its end.
     """
     title = forms.CharField(
-        max_length=_model_max_length(Listing, 'title'), widget=forms.TextInput(attrs={'autocomplete': 'off'}))
+        max_length=_model_max_length(Listing, 'title'), error_messages={'max_length': TOO_LONG_MESSAGE},
+        widget=forms.TextInput(attrs={'autocomplete': 'off'}))
     req_instruments = forms.ChoiceField()
     date = forms.DateField(
         input_formats=['%Y-%m-%d'], widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}))
     venue = forms.CharField(widget=forms.TextInput(attrs={'autocomplete': 'off'}))
     city = forms.CharField(widget=forms.TextInput(attrs={'autocomplete': 'off'}))
     description = forms.CharField(
-        max_length=_model_max_length(Listing, 'description'), widget=forms.Textarea(attrs={'rows': 5}))
+        max_length=_model_max_length(Listing, 'description'), error_messages={'max_length': TOO_LONG_MESSAGE},
+        widget=forms.Textarea(attrs={'rows': 5}))
     is_urgent = forms.BooleanField(required=False)
 
     labels = {'req_instruments': 'Instrument', 'date': 'Apply by', 'is_urgent': 'Mark as urgent'}

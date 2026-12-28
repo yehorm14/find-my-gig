@@ -126,8 +126,8 @@ class RuleTests(PostGigTestCase):
     def test_every_other_rule(self):
         yesterday = str(timezone.localdate() - timedelta(days=1))
         for field, value, message, code in (
-            ('title', 'x' * 51, 'at most 50 characters', 'field_too_long'),
-            ('description', 'x' * 1001, 'at most 1000 characters', 'field_too_long'),
+            ('title', 'x' * 51, 'This has 51 characters. Up to 50 fit.', 'field_too_long'),
+            ('description', 'x' * 1001, 'This has 1001 characters. Up to 1000 fit.', 'field_too_long'),
             ('venue', 'x' * 92, 'Take out at least 1 character.', 'field_too_long'),
             ('req_instruments', 'Kazoo', 'Choose an instrument.', 'invalid_data'),
             ('date', yesterday, 'Choose today or later.', 'invalid_data'),
