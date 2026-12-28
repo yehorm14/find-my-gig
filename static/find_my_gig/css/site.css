@@ -201,7 +201,8 @@ html:has(dialog[open]) { overflow: hidden; }
 @media (scripting: none) {
   .with-script { display: none; }
 }
-@media (max-width: 479px) {
+.field input[type=date]:is(:focus, :focus-within) { outline: 3px solid var(--ink); outline-offset: 1px; }
+@media (max-width: 374px) {
   .form { grid-template-columns: minmax(0, 1fr); }
 }
 
