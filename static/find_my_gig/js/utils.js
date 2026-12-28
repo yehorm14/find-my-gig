@@ -50,7 +50,7 @@ function showStatusMessage(elementId, message, type) {
         clearTimeout(statusTimers[elementId]);
         statusTimers[elementId] = type === 'error' ? null : setTimeout(function () {
             hideStatusMessage(elementId);
-        }, 3000);
+        }, 6000);
     }
 }
 
@@ -104,13 +104,4 @@ function failureMessage(answer) {
 function redirectToLogin() {
     const currentPage = window.location.pathname + window.location.search;
     window.location.href = '/login/?next=' + encodeURIComponent(currentPage);
-}
-
-/**
- * Formats a date string into a standard GB format (e.g., 25 December 2024).
- */
-function formatDate(dateString) {
-    const date = new Date(dateString);
-    const options = { day: 'numeric', month: 'long', year: 'numeric' };
-    return date.toLocaleDateString('en-GB', options);
 }

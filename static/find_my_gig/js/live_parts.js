@@ -53,7 +53,7 @@ function takeLiveParts(page) {
         keepMarkedElements(pair.part, pair.fresh);
         pair.part.replaceChildren(...pair.fresh.childNodes);
     });
-    if (focusedPart && !focused.isConnected) focusById(focused.id, focusedPart.dataset.focusInstead);
+    if (focusedPart && document.activeElement !== focused) focusById(focused.id, focusedPart.dataset.focusInstead);
 }
 
 function keepMarkedElements(part, fresh) {

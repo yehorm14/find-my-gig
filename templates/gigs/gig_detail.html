@@ -8,7 +8,7 @@
 {% block body_block %}
 <div class="wrap pad">
   <a class="link" href="{% url 'gigs:gig_listings' %}" data-go-back>Go back</a>
-  <div id="gig-details" data-live data-focus-instead="main">{% include 'gigs/_gig_details.html' with has_own_heading=True %}</div>
+  <div id="gig-details" data-live data-focus-instead="main">{% include 'gigs/_gig_details.html' with is_full_page=True %}</div>
 </div>
 {% endblock %}
 

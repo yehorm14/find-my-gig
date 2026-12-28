@@ -39,7 +39,7 @@ The sample gigs close 1 to 60 days after the data was made.
 - Do: press a row
 - Expect: in the wide window the row is marked and the gig is shown on the right, where the first gig was before. In the narrow one the gig comes up from the bottom as a sheet. The address gets `gig=` and the number of the gig
 - Also try: reload, which shows the same gig. In the narrow window close the sheet with Escape, the round button, a press beside it and the back button: the list keeps its filters and its place, and the focus is on the row again. Open a row in a new tab, or with JavaScript switched off: it is a full page with everything on it. Change a filter while a gig is open: the gig stays if the list still has it, otherwise the first gig is shown. Make the window narrower than 960 px while a gig is chosen: it moves to the sheet. Stop the app and press a row: "Could not load this gig. Please try again.", and the gig from before stays. With the keyboard, Enter on a row in the wide window moves to the details, and Escape returns to the row
-- Map: it is shown only when `GOOGLE_MAPS_FRONTEND_KEY` is set and the gig has coordinates. Otherwise there is no box for it
+- Map: when `GOOGLE_MAPS_FRONTEND_KEY` is set and the gig has coordinates, the panel and the sheet have a Show map button. Nothing is loaded from Google before it is pressed. The map stays after Apply or Save, and another gig has the button again. The full page shows the map by itself. Without a key or coordinates there is no button and no box
 - Code: `gigs/views.py#gig_listings`, `gigs/views.py#gig_detail`, `static/find_my_gig/js/gig_list.js`, `static/find_my_gig/js/gig_panel.js`
 - Diagram: [Open a gig from the list](diagrams/gig-details.md)
 

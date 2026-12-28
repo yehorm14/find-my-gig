@@ -25,7 +25,7 @@ Beside the list the address is replaced. For the sheet an entry is added, so the
 - A gig named in the address is shown even when the filters leave it out or it has closed. When a person changes a filter and the list loses the open gig, the first gig takes its place. When the list loses it because of a change to the gig, such as withdrawing under Yours, the details stay.
 - After a change the page is loaded again instead of being patched in the browser. If that fails, the message says that the change was saved but the page is old.
 - When the window becomes narrower than 960 px, a gig that was chosen moves to the sheet. A gig that is shown only because it is the first one does not.
-- With a Google key the gigs page draws a map for each gig that is opened, and one for the first gig at 960 px and wider. Google counts each as a map load. Hidden details draw none.
+- Google counts every map that is drawn, and here a gig is opened with one press. So the panel and the sheet load Google's script and draw a map only when a person presses Show map. A map that is shown stays through a change to the gig and is not drawn again. Another gig has its own button. The full page draws its map by itself, as before.
 - A visitor who presses Apply is sent to sign in and then to `/gigs/<id>/`, a plain link that works without JavaScript. The filters are not kept on that way.
 
 ## Advisor notes
