@@ -52,6 +52,21 @@ class GeocodingTest(TestCase):
         self.assertIsNotNone(listing.pk)
         self.assertIsNone(listing.latitude)
 
+    @override_settings(GOOGLE_MAPS_BACKEND_KEY="secret-test-key")
+    def test_connection_failure_is_logged_without_the_key(self):
+        import requests
+
+        def refuse(url, params, timeout):
+            full_url = requests.Request("GET", url, params=params).prepare().url
+            raise requests.exceptions.ConnectionError(f"Max retries exceeded with url: {full_url}")
+
+        with mock.patch("gigs.models.requests.get", side_effect=refuse):
+            with self.assertLogs("gigs.models", level="ERROR") as logs:
+                make_listing().save()
+        self.assertNotIn("secret-test-key", "\n".join(logs.output))
+        self.assertIn("Glasgow & Co", logs.output[0])
+        self.assertIn("ConnectionError", logs.output[0])
+
     @override_settings(GOOGLE_MAPS_BACKEND_KEY="test-key")
     def test_provider_error_status_does_not_block_save(self):
         listing = make_listing()
