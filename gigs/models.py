@@ -146,7 +146,8 @@ class Listing(models.Model):
                 timeout=GEOCODE_TIMEOUT_SECONDS,
             ).json()
         except (requests.exceptions.RequestException, ValueError) as e:
-            logger.error("Geocoding request failed for '%s': %s", self.location, e)
+            # Only the type: the text of a requests error can hold the URL with the API key.
+            logger.error("Geocoding request failed for '%s': %s", self.location, type(e).__name__)
             return
 
         if response.get('status') == 'OK':
