@@ -146,7 +146,10 @@ def _diagrams(root: Path, config: Config) -> List[str]:
 def _diagram_problems(root: Path, diagram: mermaid.Diagram) -> List[str]:
     if not diagram.refs:
         return [f"the {diagram.kind} points at no code. Add lines such as: %% Name = src/file.py#function"]
-    found = []
+    found = [
+        f"Mermaid keeps the word {name} for itself in a {diagram.kind}, so nothing is drawn. Give it another name."
+        for name in mermaid.unusable_names(diagram)
+    ]
     fallback = diagram.refs.get("*")
     for name in sorted(diagram.names):
         if name not in diagram.refs and fallback is None:

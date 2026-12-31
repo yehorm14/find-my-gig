@@ -3,9 +3,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Iterator, List, Optional, Tuple
 
-from devteam import autopilot, config
+from devteam import autopilot, config, credit
 from devteam.commandline import simple_commands
 from devteam.errors import Refused
 from devteam.git import Git, find_root
@@ -29,7 +29,7 @@ REPO_SETTINGS = re.compile(
     r"^/?repos/[^/]+/[^/]+/?$|/protection|/rulesets|/collaborators|/keys(/|$)|/hooks(/|$)|/actions/secrets|/environments"
 )
 RECORDS = re.compile(
-    r"\.git/devteam/(tasks|verdicts|reviews|approvals|ready|run)\b|devteam[. ]+(import +)?(approvals|hooks|store)\b"
+    r"\.git/devteam/(tasks|verdicts|reviews|approvals|followups|ready|run)\b|devteam[. ]+(import +)?(approvals|hooks|store)\b"
 )
 
 ROLES = {
@@ -39,6 +39,7 @@ ROLES = {
     "release": "dev-team:integrator",
 }
 WRITES_HISTORY = {"commit", "merge", "cherry-pick", "rebase", "am", "revert", "reset"}
+TEXT_FILE_FLAGS = ("-F", "--file", "--body-file", "--notes-file", "--input")
 
 
 @dataclass(frozen=True)
@@ -143,7 +144,12 @@ def _in_repo(call: Call, commands: List[List[str]]) -> Optional[str]:
         if words[0] == "cd" and len(words) > 1:
             folder = (folder / Path(words[1]).expanduser()).resolve()
             continue
-        reason = _devteam(words, call.agent) or _git(words, folder, root) or _merge_on_github(words, root)
+        reason = (
+            _devteam(words, call.agent)
+            or _git(words, folder, root)
+            or _merge_on_github(words, root)
+            or _credit(words, call.command, folder, root)
+        )
         if reason:
             return reason
     return None
@@ -169,14 +175,19 @@ def _settings(root: Path) -> config.Config:
         return config.Config()
 
 
-def _git(words: List[str], folder: Path, root: Path) -> Optional[str]:
-    if words[0].rsplit("/", 1)[-1] != "git":
-        return None
+def _git_action(words: List[str], folder: Path) -> Tuple[Path, List[str]]:
     rest = words[1:]
     while rest and rest[0].startswith("-"):
         if rest[0] == "-C" and len(rest) > 1:
             folder = folder / rest[1]
         rest = rest[2:] if rest[0] in ("-C", "-c", "--git-dir", "--work-tree") else rest[1:]
+    return folder, rest
+
+
+def _git(words: List[str], folder: Path, root: Path) -> Optional[str]:
+    if words[0].rsplit("/", 1)[-1] != "git":
+        return None
+    folder, rest = _git_action(words, folder)
     if not rest:
         return None
     settings = _settings(root)
@@ -224,3 +235,34 @@ def _merge_on_github(words: List[str], root: Path) -> Optional[str]:
         return None
     return ("Only a tested release may be merged: let the integrator run devteam release, then merge with "
             "--match-head-commit and the commit it names.")
+
+
+def _credit(words: List[str], text: str, folder: Path, root: Path) -> Optional[str]:
+    name = words[0].rsplit("/", 1)[-1]
+    if name not in ("git", "gh") or _settings(root).credit_claude:
+        return None
+    if name == "git":
+        folder, rest = _git_action(words, folder)
+        action = rest[0] if rest else ""
+        if action == "commit" and credit.signs_as_claude(Git(folder)):
+            return credit.SET_A_PERSON
+        if action not in WRITES_HISTORY | {"tag"}:
+            return None
+    elif words[1:2] == ["api"] and not _writes(words):
+        return None
+    if credit.found_in(text) or any(credit.found_in(content) for content in _text_files(words, folder)):
+        return ("Work here carries no credit to Claude. Leave out the co-author line, the session link and the "
+                "\"Generated with\" line, then run it again.")
+    return None
+
+
+def _text_files(words: List[str], folder: Path) -> Iterator[str]:
+    """The files a commit message or a pull request text is read from."""
+    for flag, value in zip(words, words[1:] + [""]):
+        name, _, joined = flag.partition("=")
+        if name not in TEXT_FILE_FLAGS:
+            continue
+        try:
+            yield (folder / (joined or value).rsplit("@", 1)[-1]).read_text(errors="replace")
+        except (OSError, ValueError):
+            continue

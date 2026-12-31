@@ -29,7 +29,11 @@ def approve(git: Git, store: Store, config: Config, words: str) -> List[str]:
 def _commit_for(git: Git, store: Store, config: Config, name: str) -> str:
     if name == RELEASE:
         return base_tip(git, config)
-    return tasks.head(git, _find_task(store, name))
+    task = _find_task(store, name)
+    problem = tasks.why_not_approvable(git, task)
+    if problem:
+        raise Refused(problem)
+    return task.held_at
 
 
 def _find_task(store: Store, name: str) -> tasks.Task:

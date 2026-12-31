@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import List
 
-from devteam import approvals, checks, combined, config, landing, tasks, verdicts
+from devteam import approvals, checks, combined, config, credit, landing, tasks, verdicts, weakened
 from devteam.config import Config
 from devteam.errors import BaseMoved, ChecksFailed, Refused
 from devteam.git import Git
@@ -41,9 +41,10 @@ def _attempt(git: Git, store: Store, task: Task) -> Outcome:
     base = base_tip(git, settings)
     if git.is_ancestor(candidate, base):
         raise Refused(f"{task.id} has nothing that {settings.base_branch} doesn't have already.")
+    _require_no_credit(git, settings, base, candidate)
     changed = git.changed_files(base, candidate)
-    reasons = tasks.reasons_for_high_risk(task, changed, settings)
-    _require_verdicts(store, task, candidate, changed, reasons)
+    reasons = tasks.reasons_for_high_risk(task, changed, settings) + weakened.reasons(git, base, candidate)
+    _require_verdicts(git, store, task, base, candidate, changed, reasons)
 
     message = _message(task, candidate, reasons)
     worktree = combined.merge(git, base, candidate, message)
@@ -72,18 +73,27 @@ def _settings(git: Git, candidate: str) -> Config:
     return config.load_at(git, base) if config.is_committed(git, base) else own
 
 
-def _require_verdicts(store: Store, task: Task, candidate: str, changed: List[str], reasons: List[str]) -> None:
+def _require_no_credit(git: Git, settings: Config, base: str, candidate: str) -> None:
+    credited = credit.problems(git, settings, base, candidate)
+    if credited:
+        raise Refused("\n".join([*credited, "Send it back to its builder. The new commit needs a new verdict."]))
+    if not settings.credit_claude and credit.signs_as_claude(git):
+        raise Refused(credit.SET_A_PERSON)
+
+
+def _require_verdicts(git: Git, store: Store, task: Task, base: str, candidate: str, changed: List[str],
+                     reasons: List[str]) -> None:
     needs_no_run = task.kind == "docs" and tasks.is_only_prose(changed)
-    if not needs_no_run and not verdicts.is_verified(store, candidate):
+    if not needs_no_run and verdicts.verdict_of(git, store, base, candidate).record.get("result") != "pass":
         raise Refused(f"{task.id} has no passing verdict for {candidate[:10]}. Send it to a verifier.")
-    if reasons and verdicts.second_review(store, candidate).get("decision") != "approve":
+    if reasons and verdicts.review_of(git, store, base, candidate).record.get("decision") != "approve":
         raise Refused(
             f"{task.id} is high risk ({'; '.join(reasons)}), so {candidate[:10]} needs a second review first."
         )
 
 
 def _hold(store: Store, task: Task, candidate: str, reasons: List[str], results: List[checks.Result]) -> Outcome:
-    task.status, task.note = "held", "; ".join(reasons)
+    task.status, task.note, task.held_at = "held", "; ".join(reasons), candidate
     tasks.save(store, task)
     return Outcome("held", candidate, reasons, results)
 
